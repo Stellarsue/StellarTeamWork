@@ -1,0 +1,92 @@
+"""Synthetic fixtures only. Never load the developer's Codex data during unit tests."""
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+
+from reader import Reader, STATE, HISTORY, SETTINGS
+
+
+class LocalReaderTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.reader = Reader(self.root)
+        for dbname, schema in [
+            (STATE, """
+                CREATE TABLE projects(id, name, position);
+                CREATE TABLE project_roots(project_id, path, position);
+                INSERT INTO projects VALUES ('a', 'Alpha', 1), ('b', 'Beta', 2), ('c', 'Empty', 3);
+                INSERT INTO project_roots VALUES ('a', '/projects/a', 1), ('b', '/projects/a/sub', 1);
+                CREATE TABLE threads(id, cwd, project_id, archived, source, thread_source,
+                    attached_thread_parent_id, title DEFAULT 'Title', name, model, git_branch,
+                    updated_at, updated_at_ms, recency_at_ms);
+                INSERT INTO threads (id,cwd,project_id,archived,source,thread_source) VALUES
+                  ('one','/projects/a/sub/src',NULL,0,'vscode','user'),
+                  ('two','/projects/alpha',NULL,0,'cli',NULL),
+                  ('three','/projects/a/sub',NULL,1,'vscode','user'),
+                  ('four','/projects/a',NULL,0,'vscode','user'),
+                  ('five','/projects/a','b',0,'vscode','user'),
+                  ('child','/projects/a',NULL,0,'vscode','subagent'),
+                  ('guardian','/projects/a',NULL,0,'internal',NULL);
+            """),
+            (SETTINGS, "CREATE TABLE settings(key,value);"),
+            (HISTORY, "CREATE TABLE thread_items(thread_id, item_type, rollout_ordinal, item_json, created_at_ms);"),
+        ]:
+            db = sqlite3.connect(self.root / dbname)
+            db.executescript(schema)
+            if dbname == SETTINGS:
+                settings = {
+                    'app-server-project-id-by-legacy-project-id-by-host': {'host': {'old': 'a'}},
+                    'thread-project-assignments': {'three': {'projectKind': 'local', 'projectId': 'old'}},
+                    'projectless-thread-ids': ['four'],
+                }
+                db.executemany("INSERT INTO settings VALUES(?,?)",
+                               [(k, json.dumps(v)) for k, v in settings.items()])
+            if dbname == HISTORY:
+                messages = [
+                    ('one', 'userMessage', {'content': [{'type': 'text', 'text': '<img src=/>'},
+                                                        {'type': 'image', 'text': 'attachment'}]}),
+                    ('one', 'reasoning', {'text': 'private'}),
+                    ('one', 'commandExecution', {'text': 'private'}),
+                    ('one', 'agentMessage', {'text': 'Progress', 'phase': 'commentary'}),
+                    ('one', 'agentMessage', {'text': 'private', 'phase': 'unknown'}),
+                    ('one', 'agentMessage', {'text': 'Answer', 'phase': 'final_answer'}),
+                    ('child', 'agentMessage', {'text': 'private'}),
+                ]
+                db.executemany("INSERT INTO thread_items VALUES(?,?,?,?,?)", [
+                    (tid, kind, i, json.dumps(dict(type=kind, **payload)), 1000 + i)
+                    for i, (tid, kind, payload) in reversed(list(enumerate(messages)))
+                ])
+            db.commit()
+            db.close()
+
+    def test_project_mapping_and_source_allowlist(self):
+        result = self.reader.index()
+        self.assertEqual(len(result['projects']), 3)
+        self.assertEqual({t['id']: t['project'] for t in result['threads']},
+                         {'one': 'b', 'two': None, 'three': 'a', 'four': None, 'five': 'b'})
+        self.assertEqual([t['id'] for t in result['threads'] if t['archived']], ['three'])
+
+    def test_messages_and_search(self):
+        rows = self.reader.thread('one')['messages']
+        self.assertEqual([m['text'] for m in rows], ['<img src=/>', 'Progress', 'Answer'])
+        self.assertEqual(self.reader.search('ANsWer')['ids'], ['one'])
+        self.assertEqual(self.reader.search('progress')['ids'], [])
+        self.assertEqual(self.reader.search('progress', True)['ids'], ['one'])
+        for term in ['private', 'attachment']:
+            self.assertEqual(self.reader.search(term, True)['ids'], [])
+
+    def test_invalid_threads_and_read_only_mode(self):
+        for tid in ['child', 'guardian', 'bogus', "' OR 1=1 --"]:
+            with self.assertRaises(KeyError):
+                self.reader.thread(tid)
+        with self.reader.connect(STATE) as db:
+            with self.assertRaises(sqlite3.OperationalError):
+                db.execute("DELETE FROM threads")
+
+
+if __name__ == '__main__':
+    unittest.main()

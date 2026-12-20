@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>本地 Codex · Multica</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="./app.css">
+  <script defer src="./app.js"></script>
+</head>
+<body data-pane="sessions" spellcheck="false">
+  <header>
+    <a href="/" class="back" title="返回 Multica 工作台"><span aria-hidden="true">←</span> 工作台</a>
+    <h1>本地 Codex</h1>
+    <span class="badge">只读</span>
+    <span id="time" role="status"></span>
+    <button id="refresh" class="outlined">刷新</button>
+  </header>
+  <section id="notice" hidden>
+    <div>
+      <h2 id="reason"></h2>
+      <p id="explain"></p>
+      <button id="retry" class="outlined">重试</button>
+    </div>
+  </section>
+  <main hidden>
+    <nav aria-label="本机项目" id="projects">
+      <div class="heading"><h2>项目</h2><small id="project-count"></small>
+        <button class="mobile" id="cancel">返回会话 →</button>
+      </div>
+      <div class="inset"><input id="filter" type="search" autocomplete="off" placeholder="查找项目或目录" aria-label="查找项目或目录"></div>
+      <div class="list" id="project-list"></div>
+    </nav>
+    <section id="sessions" aria-label="会话">
+      <div class="heading">
+        <button class="mobile" id="choose">← 项目</button>
+        <h2 id="project-title">全部项目</h2><small id="total"></small>
+      </div>
+      <div class="inset">
+        <form id="search">
+          <input id="query" type="search" autocomplete="off" maxlength="160" placeholder="搜索标题，回车搜正文" aria-label="搜索会话">
+          <button id="submit" class="outlined">全文</button>
+        </form>
+        <div class="tabs" aria-label="会话状态">
+          <button data-tab="active" aria-pressed="true">未归档</button>
+          <button data-tab="archived" aria-pressed="false">已归档</button>
+          <button data-tab="all" aria-pressed="false">全部</button>
+        </div>
+        <p hidden id="search-status" role="status"></p>
+      </div>
+      <div class="list" id="thread-list"></div>
+    </section>
+    <section id="detail" aria-label="会话内容">
+      <div id="info">
+        <div class="heading">
+          <button class="mobile" id="back">← 会话</button>
+          <h2 id="title">会话记录</h2>
+        </div>
+        <div class="tools">
+          <span id="meta"></span>
+          <label><input type="checkbox" id="progress"> 显示进度</label>
+          <button id="bottom">到末尾 ↓</button>
+        </div>
+      </div>
+      <div id="messages" tabindex="0"></div>
+    </section>
+  </main>
+</body>
+</html>

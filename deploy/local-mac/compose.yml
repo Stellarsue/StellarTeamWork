@@ -1,0 +1,29 @@
+# Personal, loopback-only overlay for this checkout. Do not expose via a tunnel.
+services:
+  backend:
+    environment:
+      APP_ENV: local
+      MULTICA_DEV_VERIFICATION_CODE: ${LOCAL_LOGIN_PIN:?missing local configuration}
+      ACCESS_ALLOWED_EMAILS: ${LOCAL_LOGIN_ACCOUNT:?missing local account}
+      FRONTEND_ORIGIN: http://localhost:3000
+  frontend:
+    image: multica-web:core
+    ports: !reset []
+  local-login:
+    image: ${MULTICA_WEB_IMAGE:-ghcr.io/multica-ai/multica-web}:${MULTICA_IMAGE_TAG:-latest}
+    depends_on: [frontend]
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      LOCAL_LOGIN_PIN: ${LOCAL_LOGIN_PIN:?missing local configuration}
+      LOCAL_LOGIN_ACCOUNT: ${LOCAL_LOGIN_ACCOUNT:?missing local account}
+      LOCAL_CODEX_READER_KEY: ${LOCAL_CODEX_READER_KEY:?missing reader key}
+      LOCAL_CODEX_DEVICE_KEY: ${LOCAL_CODEX_DEVICE_KEY:?missing device key}
+    entrypoint: ["/local-login"]
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./.multica/local-login/login:/local-login:ro
+    restart: unless-stopped
