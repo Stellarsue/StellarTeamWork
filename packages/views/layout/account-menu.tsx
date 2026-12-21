@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   ArrowUpRight,
   BookOpen,
@@ -9,6 +11,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  Server,
   Settings2,
   Sun,
   User,
@@ -44,6 +47,7 @@ import { AppLink } from "../navigation";
 import { ThemeSwatch, useAppliedMode, useColorThemes, useThemeLabel } from "../settings/components/theme-swatch";
 import { DOCS_URL } from "./help-links";
 import { RAIL_ICON_BUTTON_CLASS } from "./rail-styles";
+import { ConnectionSettingsDialog } from "./connection-settings-dialog";
 
 const THEMES = [
   { value: "light", icon: Sun },
@@ -75,7 +79,7 @@ function ExternalItem({ href, icon, label }: { href: string; icon: React.ReactNo
 }
 
 /** The signed-in user's menu at the foot of the rail. */
-export function AccountMenu() {
+export function AccountMenu({ connectionSettingsEnabled = false }: { connectionSettingsEnabled?: boolean }) {
   const { t, i18n } = useT("layout");
   const user = useAuthStore((s) => s.user);
   const p = useWorkspacePaths();
@@ -85,6 +89,7 @@ export function AccountMenu() {
   const setAppearance = useAppearanceStore((s) => s.set);
   const { themes: colorThemes, selected: selectedTheme } = useColorThemes();
   const themeLabel = useThemeLabel();
+  const [connectionSettingsOpen, setConnectionSettingsOpen] = useState(false);
   const language = useLanguageSwitch();
   const modeValue = (mode ?? "system") as (typeof THEMES)[number]["value"];
   const name = user?.name ?? "";
@@ -196,6 +201,12 @@ export function AccountMenu() {
             <Keyboard />
             {t(($) => $.account.shortcuts)}
           </DropdownMenuItem>
+        {connectionSettingsEnabled && (
+          <DropdownMenuItem onClick={() => setConnectionSettingsOpen(true)}>
+            <Server />
+            {t(($) => $.account.connection)}
+          </DropdownMenuItem>
+        )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
@@ -213,6 +224,9 @@ export function AccountMenu() {
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
+      {connectionSettingsEnabled && (
+        <ConnectionSettingsDialog open={connectionSettingsOpen} onOpenChange={setConnectionSettingsOpen} />
+      )}
     </DropdownMenu>
   );
 }

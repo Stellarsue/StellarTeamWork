@@ -22,6 +22,7 @@ interface DashboardLayoutProps {
   extra?: ReactNode;
   /** Web-only or desktop-only actions at the bottom of both navigation rails. */
   railFooterSlot?: ReactNode;
+  connectionSettingsEnabled?: boolean;
   localCodexHref?: string;
   /** Loading indicator */
   loadingIndicator?: ReactNode;
@@ -47,6 +48,7 @@ export function DashboardLayout({
   extra,
   loadingIndicator,
   railFooterSlot,
+  connectionSettingsEnabled = false,
   localCodexHref,
 }: DashboardLayoutProps) {
   return (
@@ -75,8 +77,8 @@ export function DashboardLayout({
             <ShellRouteDataPrefetch>
               <GlobalShortcuts />
               <WorkspacePresencePrefetch />
-              <AppRail className="hidden md:flex" footerSlot={railFooterSlot} />
-              <CompactNavSheet railFooterSlot={railFooterSlot} />
+              <AppRail className="hidden md:flex" footerSlot={railFooterSlot} connectionSettingsEnabled={connectionSettingsEnabled} />
+              <CompactNavSheet railFooterSlot={railFooterSlot} connectionSettingsEnabled={connectionSettingsEnabled} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <AppShellCard>
                   <NavigationProgress />

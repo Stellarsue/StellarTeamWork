@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { CoreProvider } from "@multica/core/platform";
+import { CoreProvider, readConnectionSettings, resolveConnectionApiBaseUrl } from "@multica/core/platform";
 import { installUserTimingCap } from "@multica/core/diagnostics";
 import { registerEE } from "@multica/ee";
 import { createBrowserCookieLocaleAdapter } from "@multica/core/i18n/browser";
@@ -50,6 +50,19 @@ function deriveWsUrl(): string | undefined {
   return `${proto}//${window.location.host}/ws`;
 }
 
+function deriveWsUrlFromApiBase(apiBaseUrl: string): string | undefined {
+  try {
+    const url = new URL(apiBaseUrl);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    url.pathname = `${url.pathname.replace(/\/+$/, "")}/ws`;
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return undefined;
+  }
+}
+
 // Build-time version preferred (CI sets NEXT_PUBLIC_APP_VERSION to a git tag
 // or sha so different deploys are distinguishable in server logs); fall back
 // to the package.json version so local dev still reports something useful.
@@ -74,6 +87,8 @@ export function WebProviders({
 }) {
   const cookieAuth = !hasLegacyToken();
   const syncUserLocale = useUserLocaleSyncEnabled();
+  const connectionSettings = readConnectionSettings();
+  const effectiveApiBaseUrl = resolveConnectionApiBaseUrl(connectionSettings);
   // Stable identity reference so downstream effects keyed on it don't see a
   // new object on every parent render.
   const identity = useMemo(
@@ -91,8 +106,8 @@ export function WebProviders({
       <LocaleBundle locale={locale}>
         {(resources) => (
           <CoreProvider
-            apiBaseUrl={apiBaseUrl}
-            wsUrl={wsUrl || deriveWsUrl()}
+            apiBaseUrl={effectiveApiBaseUrl || apiBaseUrl}
+            wsUrl={wsUrl || deriveWsUrlFromApiBase(effectiveApiBaseUrl) || deriveWsUrl()}
             cookieAuth={cookieAuth}
             onLogin={setLoggedInCookie}
             onLogout={clearLoggedInCookie}

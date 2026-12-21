@@ -36,6 +36,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </Suspense>
       <DashboardLayout
         localCodexHref={localCodexHref}
+        connectionSettingsEnabled
         railFooterSlot={localCodexHref ? <LocalCodexLink href={localCodexHref} /> : null}
         extra={
           <>

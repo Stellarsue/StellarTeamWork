@@ -240,7 +240,21 @@
     "mode": "模式",
     "appearance_settings": "外观设置",
     "language": "语言",
-    "shortcuts": "快捷键"
+    "shortcuts": "快捷键",
+    "connection": "连接模式",
+    "connection_settings": {
+      "title": "连接模式",
+      "description": "选择此浏览器使用的后端。SQLite 文件只由本地后端访问，不会暴露给前端。",
+      "local_title": "本地后端",
+      "local_description": "使用当前电脑上的后端。后端可以配置为访问本地 SQLite 文件。",
+      "local_url": "本地后端地址",
+      "remote_title": "远程后端",
+      "remote_description": "通过 API 地址连接远程 Multica 后端。",
+      "remote_url": "远程 API 地址",
+      "reload_hint": "保存后会刷新页面并重新建立 API 会话。",
+      "cancel": "取消",
+      "save": "保存并刷新"
+    }
   },
   "collection": {
     "filter": "筛选",

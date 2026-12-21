@@ -1493,7 +1493,12 @@ export class ApiClient {
       else if (res.status === 403 && isAccessNotAllowedBody(body)) {
         this.handleUnauthorized(credentialUsed, ACCESS_NOT_ALLOWED_CODE);
       }
-      const logLevel = res.status === 404 ? "warn" : "error";
+      // A 401 is a normal response for the boot-time identity probe when the
+      // visitor has not signed in yet. Logging it as an error makes Next.js's
+      // development overlay cover the page, and that overlay can remain visible
+      // after a later login or navigation. Session expiry is still handled
+      // above through `handleUnauthorized`.
+      const logLevel = res.status === 404 || res.status === 401 ? "warn" : "error";
       this.logger[logLevel](`← ${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms`, error: message });
       observer?.onEnd({ requestId: rid, status: res.status, error: message });
       throw new ApiError(message, res.status, res.statusText, body, parseRetryAfter(res.headers.get("Retry-After")));

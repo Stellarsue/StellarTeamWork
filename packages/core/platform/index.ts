@@ -7,6 +7,16 @@ export { createWorkspaceAwareStorage, setCurrentWorkspace, getCurrentSlug, getCu
 export { clearWorkspaceStorage } from "./storage-cleanup";
 export { clearClientSessionData } from "./session-cleanup";
 export {
+  CONNECTION_SETTINGS_KEY,
+  DEFAULT_CONNECTION_SETTINGS,
+  DEFAULT_LOCAL_API_URL,
+  readConnectionSettings,
+  resolveConnectionApiBaseUrl,
+  sanitizeConnectionSettings,
+  saveConnectionSettings,
+} from "./connection-settings";
+export type { ConnectionMode, ConnectionSettings } from "./connection-settings";
+export {
   registerSystemNotificationClickHandler,
   isWebNotificationSupported,
   getWebNotificationPermission,

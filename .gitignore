@@ -50,6 +50,12 @@ server/migrate
 server/daemon
 server/multica
 
+# Local single-machine package artifacts. The build script creates these files
+# from the checked-out source so the package can be copied to another machine
+# without downloading the CLI from GitHub.
+/deploy/single-machine/bin/
+/deploy/single-machine/*.zip
+
 # Test artifacts
 test-results/
 apps/web/test-results/

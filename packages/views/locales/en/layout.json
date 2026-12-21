@@ -249,7 +249,21 @@
     "mode": "Mode",
     "appearance_settings": "Appearance settings",
     "language": "Language",
-    "shortcuts": "Keyboard shortcuts"
+    "shortcuts": "Keyboard shortcuts",
+    "connection": "Connection mode",
+    "connection_settings": {
+      "title": "Connection mode",
+      "description": "Choose the backend this browser should use. SQLite stays behind the local backend and is never exposed to the browser.",
+      "local_title": "Local backend",
+      "local_description": "Use the backend running on this computer. Configure that backend to use the local SQLite file.",
+      "local_url": "Local backend URL",
+      "remote_title": "Remote backend",
+      "remote_description": "Send requests to a remote Multica backend through its API origin.",
+      "remote_url": "Remote API URL",
+      "reload_hint": "Saving reloads the page and starts a new API session.",
+      "cancel": "Cancel",
+      "save": "Save and reload"
+    }
   },
   "collection": {
     "filter": "Filter",

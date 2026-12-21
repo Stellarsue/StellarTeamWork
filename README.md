@@ -1,12 +1,31 @@
 # StellarTeamWork
 
-这是基于 [Multica](https://github.com/multica-ai/multica/tree/499642a7d65c1b03931d450f28ff2515c5965d54) 的本地个人使用版本。此次修改精简了 Web 端宣传和定价页面，增加本机登录、工作台左侧「本地 Codex」菜单和只读的项目与会话检索功能。
+这是基于 [`multica`](https://github.com/multica-ai/multica) 的本地个人使用版本，基础代码对应上游提交 [`499642a7d65c1b03931d450f28ff2515c5965d54`](https://github.com/multica-ai/multica/tree/499642a7d65c1b03931d450f28ff2515c5965d54)。此次修改精简了 Web 端宣传和定价页面，增加本机登录、工作台左侧「本地 Codex」菜单、只读的项目与会话检索功能，以及本地单机运行所需的 CLI 打包和连接配置。
 
 [本机部署与使用说明](deploy/local-mac/README.md) · [Multica 许可证](LICENSE) · [版权声明](NOTICE)
 
 本机登录仅适合单用户环境，请勿将服务暴露到公网。仓库不包含个人登录配置、设备密钥或会话数据。
 
 上游 GitHub Actions 工作流原文件保存在 [`.github/upstream-workflows/`](.github/upstream-workflows/)，当前未启用自动构建和发布。
+
+## 本地改造内容
+
+本版本面向单机使用场景，当前包含以下改动：
+
+- 右下角账号菜单新增「连接模式」。可以选择本地后端或远程后端 API，保存后自动刷新并重新建立会话。
+- 本地模式默认使用前端同源代理，后端仍在本机访问数据库。也可以填写本地后端地址直接连接。
+- 远程模式只保存远程 API 地址。数据库连接串始终留在后端配置中，不会进入前端公开配置。
+- 新增 [`deploy/single-machine/`](deploy/single-machine/) 单机打包目录。
+  [构建脚本](deploy/single-machine/build.ps1) 会把 CLI、后端和迁移命令编译到 `bin/`，并可生成 `multica-single-machine-cli.zip`。
+- 解压单机包后可以使用 [`setup.ps1`](deploy/single-machine/setup.ps1) 连接本地或远程后端，使用 [`status.ps1`](deploy/single-machine/status.ps1) 查看守护进程状态。
+
+构建单机包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\single-machine\build.ps1 -Zip
+```
+
+当前后端仍使用 PostgreSQL。SQLite 模式的前端连接入口已经预留，但后端的 `pgxpool`、sqlc 生成代码和 PostgreSQL 专用迁移还需要单独完成 SQLite 驱动与迁移适配，不能只通过修改连接串启用。
 
 ---
 

@@ -387,10 +387,12 @@ const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncesto
 export function AppRail({
   topSlot,
   footerSlot,
+  connectionSettingsEnabled = false,
   className,
 }: {
   topSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
+  connectionSettingsEnabled?: boolean;
   className?: string;
 }) {
   const { t } = useT("layout");
@@ -516,7 +518,7 @@ export function AppRail({
             <Settings />
           </AppLink>
         </TooltipHint>
-        <AccountMenu />
+        <AccountMenu connectionSettingsEnabled={connectionSettingsEnabled} />
       </div>
     </nav>
   );
