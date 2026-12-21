@@ -76,11 +76,14 @@ function renderProjects() {
   const list = $("project-list");
   list.replaceChildren();
   function row(id, name, paths = []) {
-    const button = el("button");
+    const button = el("button", "project-row");
     button.title = [name, ...paths].join("\n");
     button.setAttribute("aria-current", String(id === project));
-    if (paths.length) button.append(el("span", "folder"));
-    button.append(el("span", "name", name), el("small", "", id === "all" ? total : counts.get(id) || 0));
+    button.append(
+      el("span", "folder project-folder"),
+      el("span", "name project-name", name),
+      el("small", "project-count", id === "all" ? total : counts.get(id) || 0),
+    );
     button.onclick = () => {
       project = id;
       pane("sessions");
@@ -114,13 +117,15 @@ function renderThreads() {
   $("total").textContent = items.length + " 条";
   list.replaceChildren();
   for (const thread of items) {
-    const button = el("button");
+    const button = el("button", "thread-row");
     button.setAttribute("aria-current", String(thread.id === selected?.id));
     button.title = subject(thread);
     const meta = el("small", "summary");
-    meta.append(el("span", "name", (thread.archived ? "已归档 · " : "") + projectName(thread.project)),
-      el("span", "", date(thread.updated)));
-    button.append(el("span", "subject", subject(thread)), meta);
+    meta.append(
+      el("span", "thread-project", (thread.archived ? "已归档 · " : "") + projectName(thread.project)),
+      el("span", "thread-date", date(thread.updated)),
+    );
+    button.append(el("span", "thread-marker"), el("span", "subject", subject(thread)), meta);
     button.onclick = () => {
       pane("detail");
       list.querySelector('[aria-current="true"]')?.setAttribute("aria-current", "false");

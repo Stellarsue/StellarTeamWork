@@ -97,8 +97,10 @@ export function LoginPage({
   const { t } = useT("auth");
   const qc = useQueryClient();
   const reduceMotion = useReducedMotion();
-  const [step, setStep] = useState<"email" | "code" | "cli_confirm">("email");
+  const [step, setStep] = useState<"email" | "code" | "password" | "cli_confirm">("email");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [otpShakeKey, setOtpShakeKey] = useState(0);
@@ -129,6 +131,7 @@ export function LoginPage({
   // The Terms of Service cover the hosted service only; a self-hosted
   // instance is governed by its operator, so it shows no consent line.
   const hostedService = useConfigStore((s) => s.daemonSetupTarget === "cloud");
+  const passwordLoginEnabled = useConfigStore((s) => s.passwordLoginEnabled);
 
   // Check for existing session when CLI callback is present.
   // Prioritises cookie auth (= current browser session) to avoid authorising
@@ -204,6 +207,30 @@ export function LoginPage({
       }
     },
     [email, t],
+  );
+
+  const handlePasswordLogin = useCallback(
+    async (e?: React.FormEvent) => {
+      e?.preventDefault();
+      if (!username || !password) {
+        setError(t(($) => $.errors.credentials_required));
+        return;
+      }
+      setLoading(true);
+      setError("");
+      try {
+        await useAuthStore.getState().loginWithPassword(username, password);
+        const wsList = await api.listWorkspaces();
+        qc.setQueryData(workspaceKeys.list(), wsList);
+        onTokenObtained?.();
+        onSuccess();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t(($) => $.errors.password_invalid));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [username, password, onSuccess, onTokenObtained, qc, t],
   );
 
   const handleVerify = useCallback(
@@ -331,6 +358,8 @@ export function LoginPage({
   const activeStep =
     step === "cli_confirm" && existingUser && cliCallback
       ? "cli_confirm"
+      : passwordLoginEnabled && !cliCallback && step === "email"
+        ? "password"
       : step === "code"
         ? "code"
         : "email";
@@ -370,6 +399,49 @@ export function LoginPage({
                   setStep("email");
                 }}
               />
+            ) : activeStep === "password" ? (
+              <>
+                <CardHeader className="text-center">
+                  {logo && <div className="mx-auto mb-4">{logo}</div>}
+                  <CardTitle className="text-display-sm">
+                    {t(($) => $.signin.title)}
+                  </CardTitle>
+                  <CardDescription>{t(($) => $.signin.password_description)}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <form id="password-login-form" onSubmit={handlePasswordLogin} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="login-username">{t(($) => $.common.username)}</Label>
+                      <Input
+                        id="login-username"
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        autoFocus
+                        autoComplete="username"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="login-password">{t(($) => $.common.password)}</Label>
+                      <Input
+                        id="login-password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        required
+                      />
+                    </div>
+                    {error && <p role="alert" className="text-body text-destructive">{error}</p>}
+                  </form>
+                </CardContent>
+                <CardFooter>
+                  <Button type="submit" form="password-login-form" className="w-full" size="lg" disabled={!username || !password || loading}>
+                    {loading ? t(($) => $.signin.signing_in) : t(($) => $.signin.continue)}
+                  </Button>
+                </CardFooter>
+              </>
             ) : activeStep === "code" ? (
               <>
                 <CardHeader className="text-center">

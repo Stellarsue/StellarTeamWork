@@ -27,8 +27,9 @@ type AppConfig struct {
 	// Public auth config consumed by the web app at runtime so self-hosted
 	// deployments do not need to rebuild the frontend image when operators
 	// toggle signup or wire Google OAuth.
-	AllowSignup    bool   `json:"allow_signup"`
-	GoogleClientID string `json:"google_client_id,omitempty"`
+	AllowSignup          bool   `json:"allow_signup"`
+	GoogleClientID       string `json:"google_client_id,omitempty"`
+	PasswordLoginEnabled bool   `json:"password_login_enabled,omitempty"`
 	// AllowPrivateCliCallback mirrors ALLOW_PRIVATE_CLI_CALLBACK so self-hosted
 	// deployments on a private LAN can explicitly opt in to RFC 1918 IPv4 CLI
 	// callbacks. Omitted when false so loopback-only remains the safe default.
@@ -145,6 +146,7 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 		IssueBatchOpsSupported:             true,
 		AllowSignup:                        os.Getenv("ALLOW_SIGNUP") != "false",
 		GoogleClientID:                     os.Getenv("GOOGLE_CLIENT_ID"),
+		PasswordLoginEnabled:               h.cfg.SelfHostLoginUsername != "" && h.cfg.SelfHostLoginPassword != "" && h.cfg.SelfHostLoginEmail != "",
 		AllowPrivateCliCallback:            os.Getenv("ALLOW_PRIVATE_CLI_CALLBACK") == "true",
 		WorkspaceCreationDisabled:          os.Getenv("DISABLE_WORKSPACE_CREATION") == "true",
 	}

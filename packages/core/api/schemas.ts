@@ -1061,6 +1061,7 @@ export interface AppConfigResponse {
   cdn_signed?: boolean;
   allow_signup: boolean;
   google_client_id?: string;
+  password_login_enabled?: boolean;
   /** Whether this deployment explicitly opts in to RFC 1918 IPv4 CLI callbacks
    * (self-host LAN only; off by default so only loopback callbacks are allowed). */
   allow_private_cli_callback?: boolean;
@@ -1442,6 +1443,7 @@ export const AppConfigSchema = z.object({
   cdn_signed: BooleanWithDefaultSchema(false),
   allow_signup: BooleanWithDefaultSchema(true),
   google_client_id: OptionalStringSchema,
+  password_login_enabled: BooleanWithDefaultSchema(false).optional(),
   allow_private_cli_callback: BooleanWithDefaultSchema(false).optional(),
   posthog_key: OptionalStringSchema,
   posthog_host: OptionalStringSchema,
@@ -1467,6 +1469,7 @@ export const EMPTY_APP_CONFIG: AppConfigResponse = {
   cdn_signed: false,
   allow_signup: true,
   google_client_id: "",
+  password_login_enabled: false,
   allow_private_cli_callback: false,
   daemon_server_url: "",
   daemon_app_url: "",
@@ -5425,6 +5428,9 @@ export const RuntimeProfileSchema = z
     visibility: z.string().catch("workspace"),
     created_by: z.string().nullable().catch(null),
     enabled: z.boolean().catch(true),
+    profile_kind: z.enum(["cli", "openai_compatible"]).catch("cli"),
+    openai_base_url: z.string().nullable().catch(null),
+    openai_model: z.string().nullable().catch(null),
     created_at: z.string().catch(""),
     updated_at: z.string().catch(""),
   })

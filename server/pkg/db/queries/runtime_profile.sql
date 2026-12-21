@@ -14,8 +14,13 @@ INSERT INTO runtime_profile (
     created_by,
     enabled,
     runtime_type,
-    daemon_id
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    daemon_id,
+    profile_kind,
+    openai_base_url,
+    openai_model,
+    env,
+    env_sealed
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 RETURNING *;
 
 -- name: GetRuntimeProfile :one
@@ -99,6 +104,11 @@ SET display_name = COALESCE(sqlc.narg('display_name'), display_name),
     visibility   = COALESCE(sqlc.narg('visibility'), visibility),
     enabled      = COALESCE(sqlc.narg('enabled'), enabled),
     daemon_id    = COALESCE(sqlc.narg('daemon_id'), daemon_id),
+    openai_base_url = COALESCE(sqlc.narg('openai_base_url'), openai_base_url),
+    openai_model = COALESCE(sqlc.narg('openai_model'), openai_model),
+    profile_kind = COALESCE(sqlc.narg('profile_kind'), profile_kind),
+    env = COALESCE(sqlc.narg('env'), env),
+    env_sealed = COALESCE(sqlc.narg('env_sealed'), env_sealed),
     updated_at   = now()
 WHERE id = @id AND workspace_id = @workspace_id
 RETURNING *;

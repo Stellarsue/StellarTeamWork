@@ -8,6 +8,10 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 
 Multica はデフォルトでメール認証コードによるログインを使い、Google OAuth を追加することもできます。サインアップ制限は新しいアカウントを作成できるかどうかだけを決めます。`ACCESS_ALLOWED_EMAILS` でインスタンス全体のアクセス allowlist を設定しない限り、既存のユーザーはいつでも再ログインできます。
 
+## Account and password sign-in
+
+A self-hosted instance can use one operator account with a password. Set `SELF_HOST_LOGIN_USERNAME`, `SELF_HOST_LOGIN_EMAIL`, and `SELF_HOST_LOGIN_PASSWORD` to show only the account/password form on the sign-in page and disable email-code and Google sign-in endpoints. The password is checked on the server and is never returned to the browser. Restart the backend after changing these values.
+
 ## メール認証コード
 
 ユーザーがメールアドレスを入力すると、Multica は 6 桁の認証コードを送信します（メールアドレスごとに 60 秒につき最大 1 回。新しいコードを発行すると未使用の古いコードは無効になります）。コードは 10 分間有効で最大 5 回まで検証でき、複数のコードをまたいで 10 回連続して失敗するとそのメールアドレスの検証が 15 分間ロックされます。コードはメールアドレスに紐付いた HMAC-SHA256 ダイジェストとして保存されます（`MULTICA_VERIFICATION_CODE_SECRET`、未設定時は `JWT_SECRET` から導出）。検証に成功するとブラウザにログイン cookie が発行されます。

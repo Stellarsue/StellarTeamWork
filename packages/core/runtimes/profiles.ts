@@ -34,6 +34,7 @@ export function useCreateRuntimeProfile(wsId: string) {
       api.createRuntimeProfile(wsId, body),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: runtimeProfileKeys.all(wsId) });
+      qc.invalidateQueries({ queryKey: runtimeKeys.all(wsId) });
     },
   });
 }

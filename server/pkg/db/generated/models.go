@@ -2081,6 +2081,11 @@ type RuntimeProfile struct {
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 	RuntimeType    string             `json:"runtime_type"`
 	DaemonID       pgtype.Text        `json:"daemon_id"`
+	ProfileKind    string             `json:"profile_kind"`
+	OpenAIBaseURL  pgtype.Text        `json:"openai_base_url"`
+	OpenAIModel    pgtype.Text        `json:"openai_model"`
+	Env            []byte             `json:"env"`
+	EnvSealed      []byte             `json:"env_sealed"`
 }
 
 type RuntimeRateLimit struct {

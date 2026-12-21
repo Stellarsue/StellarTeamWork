@@ -24,9 +24,14 @@ INSERT INTO runtime_profile (
     created_by,
     enabled,
     runtime_type,
-    daemon_id
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id
+    daemon_id,
+    profile_kind,
+    openai_base_url,
+    openai_model,
+    env,
+    env_sealed
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+RETURNING id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id, profile_kind, openai_base_url, openai_model, env, env_sealed
 `
 
 type CreateRuntimeProfileParams struct {
@@ -41,6 +46,11 @@ type CreateRuntimeProfileParams struct {
 	Enabled        bool        `json:"enabled"`
 	RuntimeType    string      `json:"runtime_type"`
 	DaemonID       pgtype.Text `json:"daemon_id"`
+	ProfileKind    string      `json:"profile_kind"`
+	OpenAIBaseURL  pgtype.Text `json:"openai_base_url"`
+	OpenAIModel    pgtype.Text `json:"openai_model"`
+	Env            []byte      `json:"env"`
+	EnvSealed      []byte      `json:"env_sealed"`
 }
 
 // Custom Runtime profiles, bound to one daemon in a workspace.
@@ -59,6 +69,11 @@ func (q *Queries) CreateRuntimeProfile(ctx context.Context, arg CreateRuntimePro
 		arg.Enabled,
 		arg.RuntimeType,
 		arg.DaemonID,
+		arg.ProfileKind,
+		arg.OpenAIBaseURL,
+		arg.OpenAIModel,
+		arg.Env,
+		arg.EnvSealed,
 	)
 	var i RuntimeProfile
 	err := row.Scan(
@@ -76,6 +91,11 @@ func (q *Queries) CreateRuntimeProfile(ctx context.Context, arg CreateRuntimePro
 		&i.UpdatedAt,
 		&i.RuntimeType,
 		&i.DaemonID,
+		&i.ProfileKind,
+		&i.OpenAIBaseURL,
+		&i.OpenAIModel,
+		&i.Env,
+		&i.EnvSealed,
 	)
 	return i, err
 }
@@ -152,7 +172,7 @@ func (q *Queries) DeleteRuntimeProfile(ctx context.Context, arg DeleteRuntimePro
 }
 
 const getRuntimeProfile = `-- name: GetRuntimeProfile :one
-SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id FROM runtime_profile
+SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id, profile_kind, openai_base_url, openai_model, env, env_sealed FROM runtime_profile
 WHERE id = $1
 `
 
@@ -174,12 +194,17 @@ func (q *Queries) GetRuntimeProfile(ctx context.Context, id pgtype.UUID) (Runtim
 		&i.UpdatedAt,
 		&i.RuntimeType,
 		&i.DaemonID,
+		&i.ProfileKind,
+		&i.OpenAIBaseURL,
+		&i.OpenAIModel,
+		&i.Env,
+		&i.EnvSealed,
 	)
 	return i, err
 }
 
 const getRuntimeProfileForWorkspace = `-- name: GetRuntimeProfileForWorkspace :one
-SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id FROM runtime_profile
+SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id, profile_kind, openai_base_url, openai_model, env, env_sealed FROM runtime_profile
 WHERE id = $1 AND workspace_id = $2
 `
 
@@ -206,6 +231,11 @@ func (q *Queries) GetRuntimeProfileForWorkspace(ctx context.Context, arg GetRunt
 		&i.UpdatedAt,
 		&i.RuntimeType,
 		&i.DaemonID,
+		&i.ProfileKind,
+		&i.OpenAIBaseURL,
+		&i.OpenAIModel,
+		&i.Env,
+		&i.EnvSealed,
 	)
 	return i, err
 }
@@ -386,7 +416,7 @@ func (q *Queries) ListAgentRuntimeIDsByProfile(ctx context.Context, arg ListAgen
 }
 
 const listEnabledRuntimeProfilesForDaemon = `-- name: ListEnabledRuntimeProfilesForDaemon :many
-SELECT p.id, p.workspace_id, p.display_name, p.protocol_family, p.command_name, p.description, p.fixed_args, p.visibility, p.created_by, p.enabled, p.created_at, p.updated_at, p.runtime_type, p.daemon_id FROM runtime_profile p
+SELECT p.id, p.workspace_id, p.display_name, p.protocol_family, p.command_name, p.description, p.fixed_args, p.visibility, p.created_by, p.enabled, p.created_at, p.updated_at, p.runtime_type, p.daemon_id, p.profile_kind, p.openai_base_url, p.openai_model, p.env, p.env_sealed FROM runtime_profile p
 WHERE p.workspace_id = $1 AND p.enabled = true
   AND (p.daemon_id = $2 OR (p.daemon_id IS NULL AND EXISTS (
     SELECT 1 FROM agent_runtime ar
@@ -426,6 +456,11 @@ func (q *Queries) ListEnabledRuntimeProfilesForDaemon(ctx context.Context, arg L
 			&i.UpdatedAt,
 			&i.RuntimeType,
 			&i.DaemonID,
+			&i.ProfileKind,
+			&i.OpenAIBaseURL,
+			&i.OpenAIModel,
+			&i.Env,
+			&i.EnvSealed,
 		); err != nil {
 			return nil, err
 		}
@@ -438,7 +473,7 @@ func (q *Queries) ListEnabledRuntimeProfilesForDaemon(ctx context.Context, arg L
 }
 
 const listEnabledRuntimeProfilesForOwner = `-- name: ListEnabledRuntimeProfilesForOwner :many
-SELECT p.id, p.workspace_id, p.display_name, p.protocol_family, p.command_name, p.description, p.fixed_args, p.visibility, p.created_by, p.enabled, p.created_at, p.updated_at, p.runtime_type, p.daemon_id FROM runtime_profile p
+SELECT p.id, p.workspace_id, p.display_name, p.protocol_family, p.command_name, p.description, p.fixed_args, p.visibility, p.created_by, p.enabled, p.created_at, p.updated_at, p.runtime_type, p.daemon_id, p.profile_kind, p.openai_base_url, p.openai_model, p.env, p.env_sealed FROM runtime_profile p
 WHERE p.workspace_id = $1 AND p.enabled = true
   AND (p.created_by = $2 OR EXISTS (
     SELECT 1 FROM agent_runtime ar
@@ -480,6 +515,11 @@ func (q *Queries) ListEnabledRuntimeProfilesForOwner(ctx context.Context, arg Li
 			&i.UpdatedAt,
 			&i.RuntimeType,
 			&i.DaemonID,
+			&i.ProfileKind,
+			&i.OpenAIBaseURL,
+			&i.OpenAIModel,
+			&i.Env,
+			&i.EnvSealed,
 		); err != nil {
 			return nil, err
 		}
@@ -528,7 +568,7 @@ func (q *Queries) ListRuntimeProfileMachines(ctx context.Context, arg ListRuntim
 }
 
 const listRuntimeProfiles = `-- name: ListRuntimeProfiles :many
-SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id FROM runtime_profile
+SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id, profile_kind, openai_base_url, openai_model, env, env_sealed FROM runtime_profile
 WHERE workspace_id = $1
 ORDER BY created_at ASC
 `
@@ -557,6 +597,11 @@ func (q *Queries) ListRuntimeProfiles(ctx context.Context, workspaceID pgtype.UU
 			&i.UpdatedAt,
 			&i.RuntimeType,
 			&i.DaemonID,
+			&i.ProfileKind,
+			&i.OpenAIBaseURL,
+			&i.OpenAIModel,
+			&i.Env,
+			&i.EnvSealed,
 		); err != nil {
 			return nil, err
 		}
@@ -569,7 +614,7 @@ func (q *Queries) ListRuntimeProfiles(ctx context.Context, workspaceID pgtype.UU
 }
 
 const lockRuntimeProfileForDelete = `-- name: LockRuntimeProfileForDelete :one
-SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id FROM runtime_profile
+SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id, profile_kind, openai_base_url, openai_model, env, env_sealed FROM runtime_profile
 WHERE id = $1 AND workspace_id = $2
 FOR UPDATE
 `
@@ -599,12 +644,17 @@ func (q *Queries) LockRuntimeProfileForDelete(ctx context.Context, arg LockRunti
 		&i.UpdatedAt,
 		&i.RuntimeType,
 		&i.DaemonID,
+		&i.ProfileKind,
+		&i.OpenAIBaseURL,
+		&i.OpenAIModel,
+		&i.Env,
+		&i.EnvSealed,
 	)
 	return i, err
 }
 
 const lockRuntimeProfileForRegistration = `-- name: LockRuntimeProfileForRegistration :one
-SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id FROM runtime_profile
+SELECT id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id, profile_kind, openai_base_url, openai_model, env, env_sealed FROM runtime_profile
 WHERE id = $1 AND workspace_id = $2
 FOR KEY SHARE
 `
@@ -636,6 +686,11 @@ func (q *Queries) LockRuntimeProfileForRegistration(ctx context.Context, arg Loc
 		&i.UpdatedAt,
 		&i.RuntimeType,
 		&i.DaemonID,
+		&i.ProfileKind,
+		&i.OpenAIBaseURL,
+		&i.OpenAIModel,
+		&i.Env,
+		&i.EnvSealed,
 	)
 	return i, err
 }
@@ -669,21 +724,31 @@ SET display_name = COALESCE($1, display_name),
     visibility   = COALESCE($5, visibility),
     enabled      = COALESCE($6, enabled),
     daemon_id    = COALESCE($7, daemon_id),
+    openai_base_url = COALESCE($8, openai_base_url),
+    openai_model = COALESCE($9, openai_model),
+    profile_kind = COALESCE($10, profile_kind),
+    env = COALESCE($11, env),
+    env_sealed = COALESCE($12, env_sealed),
     updated_at   = now()
-WHERE id = $8 AND workspace_id = $9
-RETURNING id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id
+WHERE id = $13 AND workspace_id = $14
+RETURNING id, workspace_id, display_name, protocol_family, command_name, description, fixed_args, visibility, created_by, enabled, created_at, updated_at, runtime_type, daemon_id, profile_kind, openai_base_url, openai_model, env, env_sealed
 `
 
 type UpdateRuntimeProfileParams struct {
-	DisplayName pgtype.Text `json:"display_name"`
-	CommandName pgtype.Text `json:"command_name"`
-	Description pgtype.Text `json:"description"`
-	FixedArgs   []byte      `json:"fixed_args"`
-	Visibility  pgtype.Text `json:"visibility"`
-	Enabled     pgtype.Bool `json:"enabled"`
-	DaemonID    pgtype.Text `json:"daemon_id"`
-	ID          pgtype.UUID `json:"id"`
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	DisplayName   pgtype.Text `json:"display_name"`
+	CommandName   pgtype.Text `json:"command_name"`
+	Description   pgtype.Text `json:"description"`
+	FixedArgs     []byte      `json:"fixed_args"`
+	Visibility    pgtype.Text `json:"visibility"`
+	Enabled       pgtype.Bool `json:"enabled"`
+	DaemonID      pgtype.Text `json:"daemon_id"`
+	OpenAIBaseURL pgtype.Text `json:"openai_base_url"`
+	OpenAIModel   pgtype.Text `json:"openai_model"`
+	ProfileKind   pgtype.Text `json:"profile_kind"`
+	Env           []byte      `json:"env"`
+	EnvSealed     []byte      `json:"env_sealed"`
+	ID            pgtype.UUID `json:"id"`
+	WorkspaceID   pgtype.UUID `json:"workspace_id"`
 }
 
 // Partial update via COALESCE: NULL args leave the column unchanged. The
@@ -699,6 +764,11 @@ func (q *Queries) UpdateRuntimeProfile(ctx context.Context, arg UpdateRuntimePro
 		arg.Visibility,
 		arg.Enabled,
 		arg.DaemonID,
+		arg.OpenAIBaseURL,
+		arg.OpenAIModel,
+		arg.ProfileKind,
+		arg.Env,
+		arg.EnvSealed,
 		arg.ID,
 		arg.WorkspaceID,
 	)
@@ -718,6 +788,11 @@ func (q *Queries) UpdateRuntimeProfile(ctx context.Context, arg UpdateRuntimePro
 		&i.UpdatedAt,
 		&i.RuntimeType,
 		&i.DaemonID,
+		&i.ProfileKind,
+		&i.OpenAIBaseURL,
+		&i.OpenAIModel,
+		&i.Env,
+		&i.EnvSealed,
 	)
 	return i, err
 }

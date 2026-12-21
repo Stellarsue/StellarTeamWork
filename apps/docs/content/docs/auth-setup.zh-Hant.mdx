@@ -8,6 +8,10 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 
 Multica 預設使用信箱驗證碼登入，也可以增加 Google OAuth。註冊限制只決定是否允許建立新帳號；除非同時配置了全實例訪問白名單 `ACCESS_ALLOWED_EMAILS`，否則既有使用者始終可以再次登入。
 
+## 帳戶密碼登入
+
+自託管實例可以配置專用的帳戶密碼登入。設定 `SELF_HOST_LOGIN_USERNAME`、`SELF_HOST_LOGIN_EMAIL` 和 `SELF_HOST_LOGIN_PASSWORD` 後，登入頁只顯示帳戶密碼表單，電子郵件驗證碼和 Google 登入介面也會關閉。密碼只用於伺服器端驗證，不會傳回瀏覽器。修改設定後請重新啟動後端服務。
+
 ## 信箱驗證碼
 
 使用者輸入信箱後，Multica 會傳送一個 6 位驗證碼（每個信箱每 60 秒最多傳送一次；重新申請會使先前未使用的驗證碼失效）。驗證碼 10 分鐘內有效，單次驗證碼最多允許 5 次校驗嘗試；同一信箱跨驗證碼連續失敗 10 次後會鎖定驗證 15 分鐘。驗證碼以繫結信箱的 HMAC-SHA256 摘要儲存（透過 `MULTICA_VERIFICATION_CODE_SECRET` 計算，未設定時從 `JWT_SECRET` 派生）。驗證成功後瀏覽器獲得登入 cookie。

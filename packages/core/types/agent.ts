@@ -163,6 +163,7 @@ export type RuntimeProfileType = (typeof RUNTIME_PROFILE_RUNTIME_TYPES)[number];
 // Profile visibility mirrors RuntimeVisibility's vocabulary but uses the
 // workspace/private axis the server documents for profiles.
 export type RuntimeProfileVisibility = "workspace" | "private";
+export type RuntimeProfileKind = "cli" | "openai_compatible";
 
 export interface RuntimeProfile {
   id: string;
@@ -177,6 +178,9 @@ export interface RuntimeProfile {
   visibility: RuntimeProfileVisibility;
   created_by: string | null;
   enabled: boolean;
+  profile_kind?: RuntimeProfileKind;
+  openai_base_url?: string | null;
+  openai_model?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -195,6 +199,10 @@ export interface CreateRuntimeProfileRequest {
   fixed_args?: string[];
   visibility?: RuntimeProfileVisibility;
   enabled?: boolean;
+  profile_kind?: RuntimeProfileKind;
+  openai_base_url?: string;
+  openai_model?: string;
+  openai_api_key?: string;
 }
 
 // PATCH body — every field optional; `protocol_family` is intentionally

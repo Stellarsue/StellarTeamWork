@@ -77,6 +77,13 @@ type Config struct {
 	AllowSignup         bool
 	AllowedEmails       []string
 	AllowedEmailDomains []string
+	// SelfHostLoginUsername, SelfHostLoginEmail and SelfHostLoginPassword
+	// enable the operator-configured account/password sign-in used by a
+	// self-hosted instance. The password is kept in process memory only and is
+	// never returned to clients.
+	SelfHostLoginUsername string
+	SelfHostLoginEmail    string
+	SelfHostLoginPassword string
 	// DisableWorkspaceCreation, when true, makes POST /api/workspaces return
 	// 403 for every caller. There is no role/owner exception because the repo
 	// has no platform-admin concept; operators bootstrap the workspace with

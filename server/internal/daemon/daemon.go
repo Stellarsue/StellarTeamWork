@@ -958,6 +958,7 @@ type profileLaunchSpec struct {
 	path      string
 	version   string
 	fixedArgs []string
+	env       map[string]string
 }
 
 // New creates a new Daemon instance.
@@ -2509,7 +2510,7 @@ func (d *Daemon) findRuntime(id string) *Runtime {
 // args resolved for a custom runtime profile. Called from
 // registerRuntimesForWorkspace. Lazily initializes the map so test fixtures
 // that build a Daemon literal without seeding every map don't panic.
-func (d *Daemon) recordProfileLaunch(profileID, path, version string, fixedArgs []string) {
+func (d *Daemon) recordProfileLaunch(profileID, path, version string, fixedArgs []string, profileEnv ...map[string]string) {
 	if profileID == "" || path == "" {
 		return
 	}
@@ -2518,10 +2519,18 @@ func (d *Daemon) recordProfileLaunch(profileID, path, version string, fixedArgs 
 	if d.profileLaunchSpecs == nil {
 		d.profileLaunchSpecs = make(map[string]profileLaunchSpec)
 	}
+	var env map[string]string
+	if len(profileEnv) > 0 && profileEnv[0] != nil {
+		env = make(map[string]string, len(profileEnv[0]))
+		for key, value := range profileEnv[0] {
+			env[key] = value
+		}
+	}
 	d.profileLaunchSpecs[profileID] = profileLaunchSpec{
 		path:      path,
 		version:   version,
 		fixedArgs: append([]string(nil), fixedArgs...),
+		env:       env,
 	}
 }
 
@@ -2544,6 +2553,13 @@ func (d *Daemon) customProfileLaunchForRuntime(runtimeID string) (profileLaunchS
 		return profileLaunchSpec{}, false
 	}
 	spec.fixedArgs = append([]string(nil), spec.fixedArgs...)
+	if spec.env != nil {
+		env := make(map[string]string, len(spec.env))
+		for key, value := range spec.env {
+			env[key] = value
+		}
+		spec.env = env
+	}
 	return spec, true
 }
 
@@ -3478,7 +3494,7 @@ func (d *Daemon) appendProfileRuntimes(ctx context.Context, workspaceID string, 
 		if d.cfg.DeviceName != "" {
 			displayName = fmt.Sprintf("%s (%s)", displayName, d.cfg.DeviceName)
 		}
-		d.recordProfileLaunch(profile.ID, resolved, version, profile.FixedArgs)
+		d.recordProfileLaunch(profile.ID, resolved, version, profile.FixedArgs, profile.Env)
 		d.logger.Info("registering custom runtime profile",
 			"workspace_id", workspaceID, "profile_id", profile.ID,
 			"protocol_family", profile.ProtocolFamily, "command_path", resolved)
@@ -3493,6 +3509,22 @@ func (d *Daemon) appendProfileRuntimes(ctx context.Context, workspaceID string, 
 	return profileSetSignature(resp.RuntimeProfiles)
 }
 
+func runtimeProfileOptionalString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+func sortedRuntimeProfileEnvKeys(values map[string]string) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
 // profileSetSignature is a stable content hash of the workspace's custom
 // runtime profile list (MUL-3332). An on-demand refresh diffs this against the
 // cached value after the server reports a create, edit, disable, or delete; a
@@ -3501,10 +3533,10 @@ func (d *Daemon) appendProfileRuntimes(ctx context.Context, workspaceID string, 
 //
 // The hashed projection covers exactly the fields that affect what the
 // daemon sends in a Register call: ID, Enabled, runtime identity, CommandName,
-// FixedArgs (the launch args every agent on this runtime inherits) and
-// Visibility (so a hypothetical future per-creator filter still triggers
-// drift). Profiles are sorted by ID first so the digest is order-independent
-// (the server is allowed to return them in any order).
+// FixedArgs (the launch args every agent on this runtime inherits), profile
+// metadata, and the isolated environment. Profiles are sorted by ID first so
+// the digest is order-independent (the server is allowed to return them in any
+// order).
 func profileSetSignature(profiles []RuntimeProfile) string {
 	if len(profiles) == 0 {
 		return "0"
@@ -3515,13 +3547,17 @@ func profileSetSignature(profiles []RuntimeProfile) string {
 	// Field separator chosen to never appear in a UUID, slug, or arg.
 	const sep = "\x1f"
 	for _, p := range sorted {
-		fmt.Fprintf(h, "%s%s%t%s%s%s%s%s%s%s",
-			p.ID, sep,
-			p.Enabled, sep,
-			agent.ProfileRuntimeType(p.RuntimeType, p.ProtocolFamily), sep,
-			p.CommandName, sep,
-			p.Visibility, sep,
-		)
+		fmt.Fprintf(h, "%s%s", p.ID, sep)
+		fmt.Fprintf(h, "%t%s", p.Enabled, sep)
+		fmt.Fprintf(h, "%s%s", agent.ProfileRuntimeType(p.RuntimeType, p.ProtocolFamily), sep)
+		fmt.Fprintf(h, "%s%s", p.CommandName, sep)
+		fmt.Fprintf(h, "%s%s", p.Visibility, sep)
+		fmt.Fprintf(h, "%s%s", p.ProfileKind, sep)
+		fmt.Fprintf(h, "%s%s", runtimeProfileOptionalString(p.OpenAIBaseURL), sep)
+		fmt.Fprintf(h, "%s%s", runtimeProfileOptionalString(p.OpenAIModel), sep)
+		for _, key := range sortedRuntimeProfileEnvKeys(p.Env) {
+			fmt.Fprintf(h, "%s%s%s%s", key, sep, p.Env[key], sep)
+		}
 		for _, a := range p.FixedArgs {
 			fmt.Fprintf(h, "%s%s", a, sep)
 		}
@@ -9125,6 +9161,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// agent of the same provider installed, so when the runtime is custom we
 	// synthesize an AgentEntry instead of hard-failing on the !ok lookup.
 	var profileFixedArgs []string
+	var profileEnv map[string]string
 	// resolvedVersion is the CLI version of the built-in binary entry.Path
 	// resolves to, paired with the path by resolveAgentEntry so a just-upgraded
 	// codex is never launched under the previous version's policy (MUL-4486).
@@ -9143,6 +9180,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		// a discovery memo keyed on the command, and two spellings of the same
 		// runtime would key two entries.
 		profileFixedArgs = agent.FilterLaunchPrefix(provider, customSpec.fixedArgs, d.logger)
+		profileEnv = customSpec.env
 		ok = true
 		d.logger.Info("task uses custom runtime profile command",
 			"task_id", task.ID, "runtime_id", task.RuntimeID,
@@ -10262,6 +10300,13 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		agentCustomEnv = task.Agent.CustomEnv
 	}
 	layerCustomEnvAndHermesHome(agentEnv, agentCustomEnv, env.HermesHome, d.logger)
+	// Runtime profile credentials are isolated per profile and are authoritative
+	// over per-agent custom_env so one profile cannot accidentally use another
+	// provider's key.
+	for key, value := range profileEnv {
+		agentEnv[key] = value
+		daemonManagedEnvKeys = append(daemonManagedEnvKeys, key)
+	}
 	// Inject Lark auth sidecar env vars AFTER custom_env so agent settings
 	// cannot override the loopback proxy address, ephemeral CA, or token.
 	if larkSidecar != nil {

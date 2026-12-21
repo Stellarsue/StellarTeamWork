@@ -8,6 +8,10 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 
 Multica signs users in with email verification codes by default; Google OAuth can be added on top. Signup restrictions only decide whether new accounts can be created — existing users can keep signing in unless you also configure an instance-wide access allowlist with `ACCESS_ALLOWED_EMAILS`.
 
+## Account and password sign-in
+
+A self-hosted instance can use one operator account with a password. Set `SELF_HOST_LOGIN_USERNAME`, `SELF_HOST_LOGIN_EMAIL`, and `SELF_HOST_LOGIN_PASSWORD` to show only the account/password form on the sign-in page and disable email-code and Google sign-in endpoints. The password is checked on the server and is never returned to the browser. Restart the backend after changing these values.
+
 ## Email verification codes
 
 After the user enters an email address, Multica sends a 6-digit verification code (at most one code per 60 seconds per email; requesting a new code invalidates earlier unused ones). The code is valid for 10 minutes and allows up to 5 verification attempts; 10 consecutive failed attempts across codes lock verification for that email for 15 minutes. Codes are stored as HMAC-SHA256 digests bound to the email (`MULTICA_VERIFICATION_CODE_SECRET`, or derived from `JWT_SECRET` when unset). Once the code verifies, the browser receives a sign-in cookie.

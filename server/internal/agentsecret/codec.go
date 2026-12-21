@@ -49,6 +49,7 @@ const (
 	FieldAgentCustomArgs          Field = "agent.custom_args"
 	FieldAgentMcpConfig           Field = "agent.mcp_config"
 	FieldWorkspaceMcpServerConfig Field = "workspace_mcp_server.config"
+	FieldRuntimeProfileEnv        Field = "runtime_profile.env"
 	FieldTaskRuntimeMcpOverlay    Field = "agent_task_queue.runtime_mcp_overlay"
 )
 

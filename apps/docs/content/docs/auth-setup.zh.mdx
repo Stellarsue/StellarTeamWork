@@ -8,6 +8,10 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 
 Multica 默认使用邮箱验证码登录，也可以增加 Google OAuth。注册限制只决定是否允许创建新账号；除非同时配置了全实例访问白名单 `ACCESS_ALLOWED_EMAILS`，否则已有用户始终可以再次登录。
 
+## 账户密码登录
+
+自托管实例可以配置一个专用账户密码登录。设置 `SELF_HOST_LOGIN_USERNAME`、`SELF_HOST_LOGIN_EMAIL` 和 `SELF_HOST_LOGIN_PASSWORD` 后，登录页只显示账户密码表单，邮箱验证码和 Google 登录接口也会关闭。密码只用于服务端校验，不会返回给浏览器。修改配置后请重启后端服务。
+
 ## 邮箱验证码
 
 用户输入邮箱后，Multica 会发送一个 6 位验证码（每个邮箱每 60 秒最多发送一次；重新申请会使此前未使用的验证码失效）。验证码 10 分钟内有效，单次验证码最多允许 5 次校验尝试；同一邮箱跨验证码连续失败 10 次后会锁定验证 15 分钟。验证码以绑定邮箱的 HMAC-SHA256 摘要存储（通过 `MULTICA_VERIFICATION_CODE_SECRET` 计算，未设置时从 `JWT_SECRET` 派生）。验证成功后浏览器获得登录 cookie。

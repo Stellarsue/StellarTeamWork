@@ -16,7 +16,7 @@ import {
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CheckCheck, ExternalLink, Link2, RotateCcw, Settings, Users, type IconComponent } from "@multica/ui/icons";
+import { CheckCheck, ExternalLink, Link2, RotateCcw, Settings, SquareTerminal, Users, type IconComponent } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { useChatStore } from "@multica/core/chat";
 import { useMarkAllChatSessionsRead } from "@multica/core/chat/mutations";
@@ -376,6 +376,22 @@ function SortableRailItem({ id, children }: { id: RailSpaceId; children: React.R
   );
 }
 
+function LocalCodexRailLink({ href, label, shortLabel }: { href: string; label: string; shortLabel: string }) {
+  return (
+    <TooltipHint label={label} side="right">
+      <a
+        href={href}
+        data-local-codex="true"
+        aria-label={label}
+        className="group relative flex size-12 flex-col items-center justify-center gap-1 rounded-rail-item text-rail-item transition-colors outline-none hover:bg-rail-item-hover hover:text-rail-item-active-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+      >
+        <SquareTerminal className="size-5" />
+        <span className="max-w-full truncate px-0.5 text-micro leading-[14px]">{shortLabel}</span>
+      </a>
+    </TooltipHint>
+  );
+}
+
 const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 
 /**
@@ -501,6 +517,13 @@ export function AppRail({
             </ul>
           </SortableContext>
         </DndContext>
+      )}
+      {shell?.localCodexHref && (
+        <LocalCodexRailLink
+          href={shell.localCodexHref}
+          label={t(($) => $.nav.local_codex)}
+          shortLabel={t(($) => $.nav.local_codex_short)}
+        />
       )}
       <div className="mt-auto flex flex-col items-center gap-1 pt-2">
         {footerSlot}

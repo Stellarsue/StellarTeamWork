@@ -1,5 +1,6 @@
 {
   "nav": {
+    "local_codex_short": "Codex",
     "local_codex": "ローカル Codex",
     "inbox": "インボックス",
     "chat": "チャット",
@@ -240,7 +241,21 @@
     "mode": "モード",
     "appearance_settings": "外観の設定",
     "language": "言語",
-    "shortcuts": "キーボードショートカット"
+    "shortcuts": "キーボードショートカット",
+    "connection": "接続モード",
+    "connection_settings": {
+      "title": "接続モード",
+      "description": "このブラウザーで使用するバックエンドを選択します。SQLite はローカルバックエンドの背後に置かれ、ブラウザーには公開されません。",
+      "local_title": "ローカルバックエンド",
+      "local_description": "このコンピューターで実行中のバックエンドを使用します。ローカル SQLite ファイルを使うように設定してください。",
+      "local_url": "ローカルバックエンド URL",
+      "remote_title": "リモートバックエンド",
+      "remote_description": "API オリジンを通じてリモート Multica バックエンドに接続します。",
+      "remote_url": "リモート API URL",
+      "reload_hint": "保存するとページを再読み込みし、新しい API セッションを開始します。",
+      "cancel": "キャンセル",
+      "save": "保存して再読み込み"
+    }
   },
   "collection": {
     "filter": "フィルター",

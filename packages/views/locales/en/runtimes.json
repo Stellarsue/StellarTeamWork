@@ -27,7 +27,9 @@
       "other_machine": "Other machine or server",
       "other_machine_hint": "Run two commands on that machine",
       "cloud_services": "Cloud services",
-      "qoder_manage_hint": "Connected · manage connection"
+      "qoder_manage_hint": "Connected · manage connection",
+      "openai_compatible": "OpenAI-compatible API",
+      "openai_compatible_hint": "Configure another model provider"
     },
     "columns": {
       "name": "Name",
@@ -729,5 +731,24 @@
     "group_shared": "Shared with workspace",
     "empty_my_online": "No online personal runtimes",
     "manage_runtimes": "Manage runtimes"
+  },
+  "openai_compatible": {
+    "title": "OpenAI-compatible API",
+    "description": "Use the local Codex runtime with any OpenAI-compatible API.",
+    "dialog_description": "Each configuration creates an isolated runtime. API keys are stored securely on the server.",
+    "name_label": "Configuration name",
+    "name_placeholder": "For example, Company model",
+    "base_url_label": "API base URL",
+    "base_url_placeholder": "https://api.example.com/v1",
+    "model_label": "Model name",
+    "model_placeholder": "For example, gpt-4o-mini",
+    "api_key_label": "API key",
+    "api_key_placeholder": "Enter an API key",
+    "api_key_hint": "The key is injected only into this runtime and is never shown to other members.",
+    "submit": "Add API",
+    "cancel": "Cancel",
+    "success": "OpenAI-compatible runtime added",
+    "error": "Failed to add the OpenAI-compatible runtime",
+    "no_machine": "Connect a local runtime first."
   }
 }

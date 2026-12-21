@@ -27,7 +27,9 @@
       "other_machine": "其他机器或服务器",
       "other_machine_hint": "在那台机器上运行两条命令",
       "cloud_services": "云服务",
-      "qoder_manage_hint": "已连接 · 管理连接"
+      "qoder_manage_hint": "已连接 · 管理连接",
+      "openai_compatible": "OpenAI 兼容接口",
+      "openai_compatible_hint": "配置其他大模型 API"
     },
     "columns": {
       "name": "名称",
@@ -712,5 +714,24 @@
     "group_shared": "团队共享",
     "empty_my_online": "暂无在线的个人运行时",
     "manage_runtimes": "管理运行时"
+  },
+  "openai_compatible": {
+    "title": "OpenAI 兼容接口",
+    "description": "使用本机 Codex 运行时连接任意 OpenAI 兼容 API。",
+    "dialog_description": "每个配置会创建一个独立运行时。API Key 只会安全地存储在服务器端。",
+    "name_label": "配置名称",
+    "name_placeholder": "例如：公司模型",
+    "base_url_label": "API Base URL",
+    "base_url_placeholder": "https://api.example.com/v1",
+    "model_label": "模型名称",
+    "model_placeholder": "例如：gpt-4o-mini",
+    "api_key_label": "API Key",
+    "api_key_placeholder": "输入 API Key",
+    "api_key_hint": "密钥会按运行时单独注入，不会显示给其他成员。",
+    "submit": "添加接口",
+    "cancel": "取消",
+    "success": "OpenAI 兼容运行时已添加",
+    "error": "添加 OpenAI 兼容运行时失败",
+    "no_machine": "请先连接一台本机运行时。"
   }
 }

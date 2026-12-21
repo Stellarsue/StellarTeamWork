@@ -1,5 +1,6 @@
 {
   "nav": {
+    "local_codex_short": "Codex",
     "local_codex": "로컬 Codex",
     "inbox": "인박스",
     "chat": "채팅",
@@ -240,7 +241,21 @@
     "mode": "모드",
     "appearance_settings": "모양 설정",
     "language": "언어",
-    "shortcuts": "키보드 단축키"
+    "shortcuts": "키보드 단축키",
+    "connection": "연결 모드",
+    "connection_settings": {
+      "title": "연결 모드",
+      "description": "이 브라우저에서 사용할 백엔드를 선택합니다. SQLite는 로컬 백엔드 뒤에 유지되며 브라우저에 노출되지 않습니다.",
+      "local_title": "로컬 백엔드",
+      "local_description": "이 컴퓨터에서 실행 중인 백엔드를 사용합니다. 로컬 SQLite 파일을 사용하도록 백엔드를 구성하세요.",
+      "local_url": "로컬 백엔드 URL",
+      "remote_title": "원격 백엔드",
+      "remote_description": "API 주소를 통해 원격 Multica 백엔드로 요청을 보냅니다.",
+      "remote_url": "원격 API URL",
+      "reload_hint": "저장하면 페이지를 새로 고치고 새 API 세션을 시작합니다.",
+      "cancel": "취소",
+      "save": "저장하고 새로 고침"
+    }
   },
   "collection": {
     "filter": "필터",

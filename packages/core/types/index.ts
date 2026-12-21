@@ -63,6 +63,7 @@ export type {
   RuntimeProtocolFamily,
   RuntimeProfileType,
   RuntimeProfileVisibility,
+  RuntimeProfileKind,
   CreateRuntimeProfileRequest,
   UpdateRuntimeProfileRequest,
   CreateAgentRequest,

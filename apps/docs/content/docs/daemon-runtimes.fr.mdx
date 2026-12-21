@@ -291,6 +291,8 @@ Sur la page de détail du runtime, ouvrez le menu d’actions et choisissez la s
 
 ## Profils de runtime personnalisés
 
+La page **Runtimes** permet également d’ajouter plusieurs profils d’**API compatibles avec OpenAI**. Chaque profil devient un runtime Codex local isolé avec sa propre URL de base, son modèle et sa clé API. Les clés sont conservées de manière sécurisée par le serveur et injectées uniquement pour ce profil.
+
 Si votre équipe utilise un wrapper interne, un exécutable à version figée, ou a besoin d'arguments supplémentaires fixes pour un outil compatible, créez un **profil de runtime personnalisé**.
 
 Un profil personnalisé n'ajoute pas de nouveau protocole de communication. Vous choisissez toujours l'une des familles de protocoles que Multica prend déjà en charge (le type de protocole d'intégration de l'outil ; voir [Comparatif des outils de codage IA](/providers)), et la commande elle-même doit être compatible avec cette famille.

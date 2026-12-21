@@ -1,5 +1,6 @@
 {
   "nav": {
+    "local_codex_short": "Codex",
     "local_codex": "本機 Codex",
     "inbox": "收件箱",
     "chat": "聊天",
@@ -240,7 +241,21 @@
     "mode": "模式",
     "appearance_settings": "外觀設定",
     "language": "語言",
-    "shortcuts": "快捷鍵"
+    "shortcuts": "快捷鍵",
+    "connection": "連線模式",
+    "connection_settings": {
+      "title": "連線模式",
+      "description": "選擇此瀏覽器使用的後端。SQLite 僅由本機後端存取，不會暴露給瀏覽器。",
+      "local_title": "本機後端",
+      "local_description": "使用這台電腦上的後端。請將後端設定為使用本機 SQLite 檔案。",
+      "local_url": "本機後端網址",
+      "remote_title": "遠端後端",
+      "remote_description": "透過 API 網址連線到遠端 Multica 後端。",
+      "remote_url": "遠端 API 網址",
+      "reload_hint": "儲存後會重新載入頁面並建立新的 API 工作階段。",
+      "cancel": "取消",
+      "save": "儲存並重新載入"
+    }
   },
   "collection": {
     "filter": "篩選",

@@ -14,16 +14,13 @@ import { useSidebarTreeStore } from "@multica/core/issues/stores/sidebar-tree-st
 import { useShowsProjectActivity } from "@multica/core/projects";
 import { projectListOptions } from "@multica/core/projects/queries";
 import type { Project } from "@multica/core/types";
-import { SquareTerminal } from "@multica/ui/icons";
-import { cn } from "@multica/ui/lib/utils";
 import { resolveClickIntent, useHeldUntilArrival, useNavigation } from "../../navigation";
 import { AutoArchivePromptDialog } from "../../inbox/components/auto-archive-prompt-dialog";
 import { inboxTabFromParam } from "../../inbox/components/inbox-view";
 import { IssueContextMenuProvider } from "../../issues/actions";
 import { useIssueViewActions } from "../../issue-views/use-view-actions";
 import { useT } from "../../i18n";
-import { useAppShell } from "../app-shell-context";
-import { PANEL_ROW_CLASS, PanelBody, PanelHeader, isPathWithin, panelRowAnchor, panelRowStateClass } from "../panel-nav";
+import { PanelBody, PanelHeader, isPathWithin } from "../panel-nav";
 import { INBOX_LIST, InboxSection, useInboxSectionRows } from "./inbox-section";
 import { PinnedSection, usePanelPins } from "./pinned-section";
 import { useKeptActiveItem } from "./sidebar-tree";
@@ -97,7 +94,6 @@ export function KeptRowsRelease() {
 }
 
 export function WorkPanel() {
-  const localCodexHref = useAppShell()?.localCodexHref;
   const { t } = useT("layout");
   const p = useWorkspacePaths();
   const { pathname, searchParams, openInNewTab } = useNavigation();
@@ -236,19 +232,6 @@ export function WorkPanel() {
   return (
     <>
       <PanelHeader title={t(($) => $.spaces.work)} />
-      {wsId && localCodexHref && (
-        <div className="mb-2 shrink-0 border-b pb-2">
-          {/* The reader runs outside the app router and needs a full document navigation. */}
-          <a
-            href={localCodexHref}
-            {...panelRowAnchor(false)}
-            className={cn(PANEL_ROW_CLASS, panelRowStateClass(false))}
-          >
-            <SquareTerminal aria-hidden className="size-4 shrink-0" />
-            <span className="truncate">{t(($) => $.nav.local_codex)}</span>
-          </a>
-        </div>
-      )}
       {/* Outside PanelBody: clicks inside the menu's portal still bubble
           through the React tree, and must not reach rememberClickedIssue. */}
       <IssueContextMenuProvider variant="sidebar">

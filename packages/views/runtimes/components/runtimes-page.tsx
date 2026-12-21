@@ -13,6 +13,7 @@ import {
   Laptop,
   Loader2,
   Plus,
+  Plug,
   Server,
   SquareTerminal,
 } from "@multica/ui/icons";
@@ -88,6 +89,7 @@ import { qoderOptions } from "@multica/core/runtimes/qoder";
 import { QODER_RUNTIME_LOCATOR } from "./qoder-detail-page";
 import { RemoteRuntimeDialog } from "./remote-runtime-dialog";
 import { ConnectRemoteDialog } from "./connect-remote-dialog";
+import { OpenAICompatibleDialog } from "./openai-compatible-dialog";
 import { ProviderLogo } from "./provider-logo";
 import { RuntimeList, buildWorkloadIndex } from "./runtime-list";
 import { RuntimesIntro } from "./runtimes-intro";
@@ -183,6 +185,7 @@ export function RuntimesPage({
   const { data: qoderConnection, isLoading: qoderLoading } = useQuery(qoderOptions(wsId));
   const navigation = useNavigation();
   const [qoderDialogOpen, setQoderDialogOpen] = useState(false);
+  const [openAICompatibleDialogOpen, setOpenAICompatibleDialogOpen] = useState(false);
   const [showConnectDialog, setShowConnectDialog] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const restoreScrollRef = useRestoredScrollRef("runtimes");
@@ -326,8 +329,10 @@ export function RuntimesPage({
     isDesktop,
     localMachineName: localMachineName ?? localMachine?.title ?? null,
     qoder,
+    localDaemonId,
     onAddMachine: () => setShowConnectDialog(true),
     onQoder: openQoder,
+    onOpenOpenAI: () => setOpenAICompatibleDialogOpen(true),
   };
 
   const columns = useMemo<CollectionColumn<RuntimeRow>[]>(
@@ -540,6 +545,12 @@ export function RuntimesPage({
       {showConnectDialog && (
         <ConnectRemoteDialog onClose={() => setShowConnectDialog(false)} />
       )}
+      {openAICompatibleDialogOpen && (
+        <OpenAICompatibleDialog
+          daemonId={localDaemonId}
+          onClose={() => setOpenAICompatibleDialogOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -550,6 +561,7 @@ function AddRuntimeMenu({
   qoder,
   onAddMachine,
   onQoder,
+  onOpenOpenAI,
   trigger,
   align = "end",
 }: {
@@ -558,6 +570,7 @@ function AddRuntimeMenu({
   qoder: QoderConnection | null;
   onAddMachine: () => void;
   onQoder: () => void;
+  onOpenOpenAI: () => void;
   trigger?: ReactElement;
   align?: "start" | "end";
 }) {
@@ -592,29 +605,33 @@ function AddRuntimeMenu({
             onClick={onAddMachine}
           />
         </DropdownMenuGroup>
-        {qoder && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{t(($) => $.page.add_menu.cloud_services)}</DropdownMenuLabel>
-              <AddMenuItem
-                icon={<ProviderLogo provider="qoder_cloud" className="size-4" />}
-                title={t(($) => $.qoder.cloud_title)}
-                description={
-                  qoder.configured
-                    ? t(($) => $.page.add_menu.qoder_manage_hint)
-                    : t(($) => $.page.rows.provided_by, { vendor: "Qoder" })
-                }
-                trailing={
-                  qoder.configured ? (
-                    <Check className="size-4 text-muted-foreground" />
-                  ) : undefined
-                }
-                onClick={onQoder}
-              />
-            </DropdownMenuGroup>
-          </>
-        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{t(($) => $.page.add_menu.cloud_services)}</DropdownMenuLabel>
+          <AddMenuItem
+            icon={<Plug className="size-4 text-muted-foreground" />}
+            title={t(($) => $.page.add_menu.openai_compatible)}
+            description={t(($) => $.page.add_menu.openai_compatible_hint)}
+            onClick={onOpenOpenAI}
+          />
+          {qoder && (
+            <AddMenuItem
+              icon={<ProviderLogo provider="qoder_cloud" className="size-4" />}
+              title={t(($) => $.qoder.cloud_title)}
+              description={
+                qoder.configured
+                  ? t(($) => $.page.add_menu.qoder_manage_hint)
+                  : t(($) => $.page.rows.provided_by, { vendor: "Qoder" })
+              }
+              trailing={
+                qoder.configured ? (
+                  <Check className="size-4 text-muted-foreground" />
+                ) : undefined
+              }
+              onClick={onQoder}
+            />
+          )}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

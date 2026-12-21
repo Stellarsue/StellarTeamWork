@@ -153,6 +153,11 @@ type VerifyCodeRequest struct {
 	Code  string `json:"code"`
 }
 
+type PasswordLoginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
 func generateCode() (string, error) {
 	var buf [4]byte
 	if _, err := rand.Read(buf[:]); err != nil {
@@ -212,6 +217,12 @@ func isSixDigitCode(code string) bool {
 		}
 	}
 	return true
+}
+
+func (h *Handler) passwordLoginConfigured() bool {
+	return strings.TrimSpace(h.cfg.SelfHostLoginUsername) != "" &&
+		strings.TrimSpace(h.cfg.SelfHostLoginEmail) != "" &&
+		h.cfg.SelfHostLoginPassword != ""
 }
 
 func (h *Handler) issueJWT(user db.User) (string, error) {
@@ -278,6 +289,37 @@ func (h *Handler) findOrCreateUser(ctx context.Context, email string) (user db.U
 		Name:  name,
 		Email: email,
 	})
+	if err != nil {
+		return db.User{}, false, err
+	}
+	return created, true, nil
+}
+
+// findOrCreatePasswordUser bootstraps the single operator account configured
+// for password sign-in. Unlike email-code signup, its creation is authorized
+// by possession of the deployment secret and does not depend on ALLOW_SIGNUP.
+func (h *Handler) findOrCreatePasswordUser(ctx context.Context, email string) (user db.User, isNew bool, err error) {
+	if auth.IsTemporarilyDisabledUserEmail(email) {
+		return db.User{}, false, auth.ErrTemporarilyDisabledUser
+	}
+	if !auth.IsEmailAccessAllowed(email) {
+		return db.User{}, false, ErrEmailNotAllowed
+	}
+	user, err = h.Queries.GetUserByEmail(ctx, email)
+	if err == nil {
+		if auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email) {
+			return db.User{}, false, auth.ErrTemporarilyDisabledUser
+		}
+		return user, false, nil
+	}
+	if !isNotFound(err) {
+		return db.User{}, false, err
+	}
+	name := email
+	if at := strings.Index(email, "@"); at > 0 {
+		name = email[:at]
+	}
+	created, err := h.Queries.CreateUser(ctx, db.CreateUserParams{Name: name, Email: email})
 	if err != nil {
 		return db.User{}, false, err
 	}
@@ -366,6 +408,10 @@ func contains(slice []string, s string) bool {
 }
 
 func (h *Handler) SendCode(w http.ResponseWriter, r *http.Request) {
+	if h.passwordLoginConfigured() {
+		writeError(w, http.StatusForbidden, "email sign-in is disabled on this instance")
+		return
+	}
 	var req SendCodeRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -476,6 +522,10 @@ func (h *Handler) SendCode(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) VerifyCode(w http.ResponseWriter, r *http.Request) {
+	if h.passwordLoginConfigured() {
+		writeError(w, http.StatusForbidden, "email sign-in is disabled on this instance")
+		return
+	}
 	var req VerifyCodeRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -611,6 +661,63 @@ func (h *Handler) VerifyCode(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// PasswordLogin authenticates the single operator account configured through
+// SELF_HOST_LOGIN_USERNAME, SELF_HOST_LOGIN_EMAIL and SELF_HOST_LOGIN_PASSWORD.
+// It is deliberately disabled when any of those values is missing.
+func (h *Handler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
+	var req PasswordLoginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	username := strings.TrimSpace(req.Username)
+	configuredUsername := strings.TrimSpace(h.cfg.SelfHostLoginUsername)
+	configuredPassword := h.cfg.SelfHostLoginPassword
+	if !h.passwordLoginConfigured() {
+		writeError(w, http.StatusNotFound, "password login is not configured")
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(username), []byte(configuredUsername)) != 1 ||
+		subtle.ConstantTimeCompare([]byte(req.Password), []byte(configuredPassword)) != 1 {
+		writeError(w, http.StatusUnauthorized, "invalid username or password")
+		return
+	}
+
+	email := strings.ToLower(strings.TrimSpace(h.cfg.SelfHostLoginEmail))
+	user, isNew, err := h.findOrCreatePasswordUser(r.Context(), email)
+	if err != nil {
+		if errors.Is(err, auth.ErrTemporarilyDisabledUser) || errors.Is(err, ErrEmailNotAllowed) {
+			writeError(w, http.StatusForbidden, err.Error())
+			return
+		}
+		slog.Warn("password login user lookup or creation failed", append(logger.RequestAttrs(r), "error", err, "email", email)...)
+		writeError(w, http.StatusInternalServerError, "failed to create user")
+		return
+	}
+	if isNew {
+		obsmetrics.RecordEvent(h.Analytics, h.Metrics, analytics.Signup(uuidToString(user.ID), user.Email, signupSourceFromRequest(r)))
+	}
+
+	tokenString, err := h.issueJWT(user)
+	if err != nil {
+		if errors.Is(err, auth.ErrTemporarilyDisabledUser) {
+			writeError(w, http.StatusForbidden, auth.TemporarilyDisabledUserError)
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to generate token")
+		return
+	}
+	if err := auth.SetAuthCookies(w, tokenString); err != nil {
+		slog.Warn("failed to set auth cookies", "error", err)
+	}
+	if h.CFSigner != nil {
+		for _, cookie := range h.CFSigner.SignedCookies(time.Now().Add(auth.AuthTokenTTL())) {
+			http.SetCookie(w, cookie)
+		}
+	}
+	writeJSON(w, http.StatusOK, LoginResponse{Token: tokenString, User: h.userToResponse(user)})
+}
+
 func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -692,6 +799,10 @@ func (h *Handler) googleHTTPClient() *http.Client {
 }
 
 func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
+	if h.passwordLoginConfigured() {
+		writeError(w, http.StatusForbidden, "Google sign-in is disabled on this instance")
+		return
+	}
 	var req GoogleLoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")

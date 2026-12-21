@@ -1,5 +1,6 @@
 {
   "nav": {
+    "local_codex_short": "Codex",
     "local_codex": "Codex local",
     "inbox": "Caixa de entrada",
     "chat": "Chat",
@@ -249,7 +250,21 @@
     "mode": "Modo",
     "appearance_settings": "Configurações de aparência",
     "language": "Idioma",
-    "shortcuts": "Atalhos de teclado"
+    "shortcuts": "Atalhos de teclado",
+    "connection": "Modo de conexão",
+    "connection_settings": {
+      "title": "Modo de conexão",
+      "description": "Escolha o backend que este navegador deve usar. O SQLite permanece atrás do backend local e nunca é exposto ao navegador.",
+      "local_title": "Backend local",
+      "local_description": "Use o backend executado neste computador. Configure-o para usar o arquivo SQLite local.",
+      "local_url": "URL do backend local",
+      "remote_title": "Backend remoto",
+      "remote_description": "Envie solicitações para um backend Multica remoto pela origem da API.",
+      "remote_url": "URL da API remota",
+      "reload_hint": "Salvar recarrega a página e inicia uma nova sessão de API.",
+      "cancel": "Cancelar",
+      "save": "Salvar e recarregar"
+    }
   },
   "collection": {
     "filter": "Filtrar",

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -45,8 +47,14 @@ type RuntimeProfileResponse struct {
 	Visibility     string   `json:"visibility"`
 	CreatedBy      *string  `json:"created_by"`
 	Enabled        bool     `json:"enabled"`
-	CreatedAt      string   `json:"created_at"`
-	UpdatedAt      string   `json:"updated_at"`
+	ProfileKind    string   `json:"profile_kind"`
+	OpenAIBaseURL  *string  `json:"openai_base_url,omitempty"`
+	OpenAIModel    *string  `json:"openai_model,omitempty"`
+	// Env is populated only by the daemon-token endpoint. Workspace member
+	// responses leave it nil so credentials never reach the UI.
+	Env       map[string]string `json:"env,omitempty"`
+	CreatedAt string            `json:"created_at"`
+	UpdatedAt string            `json:"updated_at"`
 }
 
 func runtimeProfileToResponse(p db.RuntimeProfile) RuntimeProfileResponse {
@@ -70,8 +78,54 @@ func runtimeProfileToResponse(p db.RuntimeProfile) RuntimeProfileResponse {
 		Visibility:     p.Visibility,
 		CreatedBy:      uuidToPtr(p.CreatedBy),
 		Enabled:        p.Enabled,
+		ProfileKind:    profileKindOrDefault(p.ProfileKind),
+		OpenAIBaseURL:  nullableTextPtr(p.OpenAIBaseURL),
+		OpenAIModel:    nullableTextPtr(p.OpenAIModel),
 		CreatedAt:      timestampToString(p.CreatedAt),
 		UpdatedAt:      timestampToString(p.UpdatedAt),
+	}
+}
+
+func profileKindOrDefault(kind string) string {
+	if strings.TrimSpace(kind) == "" {
+		return "cli"
+	}
+	return kind
+}
+
+func nullableTextPtr(value pgtype.Text) *string {
+	if !value.Valid {
+		return nil
+	}
+	text := strings.TrimSpace(value.String)
+	if text == "" {
+		return nil
+	}
+	return &text
+}
+
+const (
+	openAICompatibleProfileKind = "openai_compatible"
+	openAICompatibleProvider    = "multica_openai_compatible"
+	openAICompatibleAPIKeyEnv   = "MULTICA_OPENAI_COMPATIBLE_API_KEY"
+)
+
+func validateOpenAICompatibleBaseURL(raw string) (string, error) {
+	baseURL := strings.TrimRight(strings.TrimSpace(raw), "/")
+	parsed, err := url.ParseRequestURI(baseURL)
+	if err != nil || parsed.Scheme != "http" && parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", errors.New("openai_base_url must be an http(s) URL without credentials, query, or fragment")
+	}
+	return baseURL, nil
+}
+
+func openAICompatibleFixedArgs(baseURL, model string) []string {
+	providerKey := "model_providers." + openAICompatibleProvider
+	return []string{
+		"-c", "model_provider=" + openAICompatibleProvider,
+		"-c", providerKey + ".base_url=" + strconv.Quote(baseURL),
+		"-c", providerKey + ".env_key=" + strconv.Quote(openAICompatibleAPIKeyEnv),
+		"-c", "model=" + strconv.Quote(model),
 	}
 }
 
@@ -133,6 +187,10 @@ type createRuntimeProfileRequest struct {
 	Description    *string  `json:"description"`
 	FixedArgs      []string `json:"fixed_args"`
 	Enabled        *bool    `json:"enabled"`
+	ProfileKind    string   `json:"profile_kind"`
+	OpenAIBaseURL  string   `json:"openai_base_url"`
+	OpenAIModel    string   `json:"openai_model"`
+	OpenAIAPIKey   string   `json:"openai_api_key"`
 }
 
 // CreateRuntimeProfile creates a machine-bound runtime profile. Admin-gated by the
@@ -157,10 +215,45 @@ func (h *Handler) CreateRuntimeProfile(w http.ResponseWriter, r *http.Request) {
 	req.DisplayName = strings.TrimSpace(req.DisplayName)
 	req.ProtocolFamily = strings.TrimSpace(req.ProtocolFamily)
 	req.CommandName = strings.TrimSpace(req.CommandName)
+	req.ProfileKind = profileKindOrDefault(strings.TrimSpace(req.ProfileKind))
+	if req.ProfileKind == openAICompatibleProfileKind {
+		req.ProtocolFamily = "codex"
+		req.RuntimeType = "codex"
+		req.CommandName = "codex"
+	}
 
 	if req.DisplayName == "" {
 		writeError(w, http.StatusBadRequest, "display_name is required")
 		return
+	}
+	if req.ProfileKind != "cli" && req.ProfileKind != openAICompatibleProfileKind {
+		writeError(w, http.StatusBadRequest, "unsupported profile_kind")
+		return
+	}
+	var openAIBaseURL string
+	var openAIModel string
+	profileEnv := []byte(`{}`)
+	var profileEnvSealed []byte
+	var err error
+	if req.ProfileKind == openAICompatibleProfileKind {
+		openAIBaseURL, err = validateOpenAICompatibleBaseURL(req.OpenAIBaseURL)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		openAIModel = strings.TrimSpace(req.OpenAIModel)
+		if openAIModel == "" {
+			writeError(w, http.StatusBadRequest, "openai_model is required")
+			return
+		}
+		if strings.TrimSpace(req.OpenAIAPIKey) == "" {
+			writeError(w, http.StatusBadRequest, "openai_api_key is required")
+			return
+		}
+		if strings.ContainsRune(req.OpenAIAPIKey, '\x00') {
+			writeError(w, http.StatusBadRequest, "openai_api_key cannot contain NUL bytes")
+			return
+		}
 	}
 	req.RuntimeType = agent.ProfileRuntimeType(strings.TrimSpace(req.RuntimeType), req.ProtocolFamily)
 	// museapp is a builtin HTTP backend, not a CLI that can be wrapped
@@ -188,6 +281,20 @@ func (h *Handler) CreateRuntimeProfile(w http.ResponseWriter, r *http.Request) {
 	if err := validateRuntimeProfileCommandName(req.CommandName); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if req.ProfileKind == openAICompatibleProfileKind {
+		req.FixedArgs = openAICompatibleFixedArgs(openAIBaseURL, openAIModel)
+		envJSON, marshalErr := json.Marshal(map[string]string{openAICompatibleAPIKeyEnv: req.OpenAIAPIKey})
+		if marshalErr != nil {
+			writeError(w, http.StatusInternalServerError, "failed to prepare OpenAI API key")
+			return
+		}
+		profileEnv, profileEnvSealed, err = h.AgentSecrets.Write(agentsecret.FieldRuntimeProfileEnv, wsUUID, envJSON, []byte(`{}`))
+		if err != nil {
+			slog.Error("CreateRuntimeProfile secret write failed", "error", err, "workspace_id", wsID)
+			writeError(w, http.StatusInternalServerError, "failed to protect OpenAI API key")
+			return
+		}
 	}
 	fixedArgs, err := marshalFixedArgs(req.FixedArgs)
 	if err != nil {
@@ -237,6 +344,11 @@ func (h *Handler) CreateRuntimeProfile(w http.ResponseWriter, r *http.Request) {
 		Visibility:     runtimeProfileDefaultVisibility,
 		CreatedBy:      member.UserID,
 		Enabled:        enabled,
+		ProfileKind:    req.ProfileKind,
+		OpenAIBaseURL:  strToText(openAIBaseURL),
+		OpenAIModel:    strToText(openAIModel),
+		Env:            profileEnv,
+		EnvSealed:      profileEnvSealed,
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -775,8 +887,27 @@ func (h *Handler) DaemonListRuntimeProfiles(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	resp := make([]RuntimeProfileResponse, len(profiles))
+	// Only daemon-token callers receive decrypted profile credentials. PAT/JWT
+	// fallback is retained for older profile discovery, but it must not turn a
+	// workspace member's read access into an API-key export.
+	includeCredentials := middleware.DaemonWorkspaceIDFromContext(r.Context()) != ""
 	for i, p := range profiles {
-		resp[i] = runtimeProfileToResponse(p)
+		item := runtimeProfileToResponse(p)
+		if includeCredentials {
+			rawEnv, readErr := h.AgentSecrets.Read(agentsecret.FieldRuntimeProfileEnv, p.WorkspaceID, p.Env, p.EnvSealed)
+			if readErr != nil {
+				slog.Error("DaemonListRuntimeProfiles secret read failed", "error", readErr, "profile_id", uuidToString(p.ID))
+				writeError(w, http.StatusInternalServerError, "failed to load runtime profile credentials")
+				return
+			}
+			if len(rawEnv) > 0 {
+				if err := json.Unmarshal(rawEnv, &item.Env); err != nil {
+					writeError(w, http.StatusInternalServerError, "runtime profile credentials are malformed")
+					return
+				}
+			}
+		}
+		resp[i] = item
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"workspace_id":     workspaceID,
