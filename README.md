@@ -6,7 +6,7 @@
 
 本机登录仅适合单用户环境，请勿将服务暴露到公网。仓库不包含个人登录配置、设备密钥或会话数据。
 
-上游 GitHub Actions 工作流原文件保存在 [`.github/upstream-workflows/`](.github/upstream-workflows/)，当前未启用自动构建和发布。
+GitHub Actions 工作流已启用在 [`.github/workflows/`](.github/workflows/)。上游原文件仍保存在 [`.github/upstream-workflows/`](.github/upstream-workflows/)，后续同步时先更新原文件，再复制到活动目录。发布工作流只匹配版本 tag，不会因普通代码提交自动发布。
 
 ## 本地改造内容
 
