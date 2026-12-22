@@ -4,7 +4,6 @@ import (
 	"crypto/subtle"
 	"net/http"
 	"net/http/httputil"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -13,11 +12,11 @@ import (
 const readerPath = "/auth/local-codex/"
 
 var deviceKey = os.Getenv("LOCAL_CODEX_DEVICE_KEY")
+var readerURL = configuredURL("LOCAL_CODEX_READER_URL", "http://host.docker.internal:47361")
 
 func codexHandler() http.Handler {
 	readerKey := os.Getenv("LOCAL_CODEX_READER_KEY")
-	target, _ := url.Parse("http://host.docker.internal:47361")
-	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy := httputil.NewSingleHostReverseProxy(readerURL)
 	// Local data must never be routed through HTTP_PROXY.
 	proxy.Transport = &http.Transport{Proxy: nil, ResponseHeaderTimeout: 30 * time.Second}
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) {
@@ -78,7 +77,7 @@ func codexHandler() http.Handler {
 		r.Header.Set("Authorization", "Bearer "+readerKey)
 		r.Header.Set("Content-Type", "application/json")
 		r.URL.Path = "/" + path
-		r.Host = target.Host
+		r.Host = readerURL.Host
 		proxy.ServeHTTP(w, r)
 	})
 }
