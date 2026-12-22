@@ -8,6 +8,7 @@ import {
   runtimeModelsOptions,
 } from "@multica/core/runtimes";
 import type { RuntimeModel } from "@multica/core/types";
+import { runtimeModelOptions } from "./runtime-model-options";
 import {
   Popover,
   PopoverTrigger,
@@ -34,6 +35,7 @@ import { ModelSearchHeader } from "./model-search-header";
 // needs when their runtime could not enumerate anything (MUL-6606).
 export function ModelDropdown({
   runtimeId,
+  runtimeDefaultModel,
   workspaceSlug,
   runtimeOnline,
   value,
@@ -42,6 +44,8 @@ export function ModelDropdown({
   disabled,
 }: {
   runtimeId: string | null;
+  /** Model configured by an OpenAI-compatible runtime profile. */
+  runtimeDefaultModel?: string | null;
   /** Target workspace when rendered before a workspace route is active. */
   workspaceSlug?: string;
   runtimeOnline: boolean;
@@ -56,22 +60,26 @@ export function ModelDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
+  const configuredModel = runtimeDefaultModel?.trim() || "";
   const modelsQuery = useQuery(
-    runtimeModelsOptions(runtimeOnline ? runtimeId : null, workspaceSlug),
+    runtimeModelsOptions(runtimeOnline && !configuredModel ? runtimeId : null, workspaceSlug),
   );
 
-  const supported = modelsQuery.data?.supported ?? true;
+  const supported = Boolean(configuredModel) || (modelsQuery.data?.supported ?? true);
   // Stable reference for the model list — `?? []` would mint a fresh
   // array each render and force every downstream useMemo to invalidate.
-  const models = useMemo(
-    () => modelsQuery.data?.models ?? [],
-    [modelsQuery.data],
+  const selectableModels = useMemo(
+    () => runtimeModelOptions(configuredModel, modelsQuery.data?.models),
+    [configuredModel, modelsQuery.data],
   );
-  const grouped = useMemo(() => groupByProvider(models), [models]);
+  const grouped = useMemo(
+    () => groupByProvider(selectableModels),
+    [selectableModels],
+  );
   // Advisory only — never merged into `models`, so nothing below can select one.
   const unavailableModels = useMemo(
-    () => modelsQuery.data?.unavailableModels ?? [],
-    [modelsQuery.data],
+    () => (configuredModel ? [] : modelsQuery.data?.unavailableModels ?? []),
+    [configuredModel, modelsQuery.data],
   );
   // resolveRuntimeModels throws the daemon's reported error text, so this is
   // the runtime's own message (plus any hint the daemon appended). It is only
@@ -90,6 +98,12 @@ export function ModelDropdown({
     }
   }, [supported, value, onAutomaticChange]);
 
+  useEffect(() => {
+    if (configuredModel && !disabled && !value) {
+      onAutomaticChange(configuredModel);
+    }
+  }, [configuredModel, disabled, onAutomaticChange, value]);
+
   const filtered = useMemo(() => {
     if (!search.trim()) return grouped;
     const needle = search.toLowerCase();
@@ -106,7 +120,7 @@ export function ModelDropdown({
   }, [grouped, search]);
 
   const trimmedSearch = search.trim();
-  const exactMatch = models.some(
+  const exactMatch = selectableModels.some(
     (m) => m.id === trimmedSearch || m.label === trimmedSearch,
   );
   const canCreate = trimmedSearch.length > 0 && !exactMatch;
@@ -127,6 +141,7 @@ export function ModelDropdown({
 
   const triggerLabel =
     value ||
+    configuredModel ||
     (disabled
       ? t(($) => $.model_dropdown.select_runtime_first)
       : runtimeOnline
@@ -180,7 +195,7 @@ export function ModelDropdown({
             </div>
             {value && (
               <div className="truncate text-caption text-muted-foreground">
-                {modelLabel(models, value)}
+                {modelLabel(selectableModels, value)}
               </div>
             )}
           </div>
@@ -223,7 +238,7 @@ export function ModelDropdown({
                       key={m.id}
                       onClick={() => select(m.id)}
                       className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-body transition-colors ${
-                        m.id === value ? "bg-accent" : "hover:bg-accent/50"
+                        m.id === (value || configuredModel) ? "bg-accent" : "hover:bg-accent/50"
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -234,7 +249,7 @@ export function ModelDropdown({
                           </div>
                         )}
                       </div>
-                      {m.id === value && (
+                      {m.id === (value || configuredModel) && (
                         <Check className="h-4 w-4 shrink-0 text-primary" />
                       )}
                     </button>

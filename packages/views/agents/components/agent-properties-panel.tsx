@@ -81,6 +81,7 @@ export function AgentPropertiesPanel({
     qoderRuntime,
     canDiscoverRuntimeModels,
     runtimeOptions,
+    runtimeDefaultModel,
     changeModel,
     changeRuntime,
   } = useExecutionControls({ agent, runtime, runtimes, currentUserId, update });
@@ -163,6 +164,7 @@ export function AgentPropertiesPanel({
             <ObjectProperty label={t(($) => $.inspector.prop_model)}>
               <ModelPicker
                 runtimeId={agent.runtime_id}
+                runtimeDefaultModel={runtimeDefaultModel}
                 runtimeOnline={canDiscoverRuntimeModels}
                 value={agent.model ?? ""}
                 canEdit={canEdit}

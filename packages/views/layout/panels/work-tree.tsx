@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { Folder, FolderKanban, FolderMinus, FolderOpen, Plus } from "@multica/ui/icons";
+import { Folder, FolderKanban, FolderMinus, FolderOpen, MessageSquare, Plus } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
@@ -53,7 +53,7 @@ import {
   type SidebarFolderRow,
   type SidebarProjectRow,
 } from "@multica/core/projects/folder-tree";
-import type { Issue, ListIssuesResponse, Project } from "@multica/core/types";
+import type { ChatSession, Issue, ListIssuesResponse, Project } from "@multica/core/types";
 import { useT } from "../../i18n";
 import {
   PANEL_ROW_CLASS,
@@ -73,8 +73,11 @@ import { CollectionRowContext } from "../collection-list/row-context";
 import { useDragClickGuard } from "../use-drag-click-guard";
 import { ProjectsSectionSettings, SECTION_SETTINGS_REVEAL_CLASS } from "./sidebar-settings";
 import { PrivateProjectLock, SidebarIssueList, TreeRow, TreeToggleRow } from "./sidebar-tree";
+import { localCodexThreadHref, type LocalCodexThread } from "../local-codex-projects";
+import { useAppShell } from "../app-shell-context";
 
 const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
+const EMPTY_CHAT_SESSIONS: ChatSession[] = [];
 
 function useExpanded(key: string) {
   const expanded = useSidebarTreeStore((s) => s.expanded.includes(key));
@@ -183,6 +186,14 @@ interface ProjectsSectionProps {
   litSource: string | null;
   /** The row, a project's or "No project", that marks the open issue no list shows. */
   locatedSource: string | null;
+  /** Chat sessions shown under their associated project row. */
+  sessions?: readonly ChatSession[];
+  /** The active chat session query parameter, when the chat page is open. */
+  activeChatSessionId?: string | null;
+  /** Read-only conversations from the imported local Codex project. */
+  localCodexThreads?: readonly LocalCodexThread[];
+  /** Maps a Multica project id to its imported local Codex project id. */
+  localCodexProjectLinks?: Readonly<Record<string, string>>;
 }
 
 export function ProjectsSection({
@@ -195,6 +206,10 @@ export function ProjectsSection({
   activeIssueId,
   litSource,
   locatedSource,
+  sessions = EMPTY_CHAT_SESSIONS,
+  activeChatSessionId = null,
+  localCodexThreads = [],
+  localCodexProjectLinks = {},
 }: ProjectsSectionProps) {
   const { t } = useT("layout");
   const p = useWorkspacePaths();
@@ -281,6 +296,11 @@ export function ProjectsSection({
       activeIssueId={litSource === projectSidebarSource(project.id) ? activeIssueId : null}
       openIssueId={activeIssueId}
       located={locatedSource === projectSidebarSource(project.id)}
+      sessions={sessions.filter((session) => session.project_id === project.id && session.status === "active")}
+      activeChatSessionId={activeChatSessionId}
+      localCodexThreads={localCodexThreads.filter(
+        (thread) => thread.project === localCodexProjectLinks[project.id],
+      )}
     />
   );
 
@@ -726,6 +746,9 @@ function ProjectTreeItem({
   activeIssueId,
   openIssueId,
   located,
+  sessions,
+  activeChatSessionId,
+  localCodexThreads,
 }: {
   wsId: string;
   userId: string | undefined;
@@ -737,9 +760,13 @@ function ProjectTreeItem({
   activeIssueId: string | null;
   openIssueId: string | null;
   located: boolean;
+  sessions: readonly ChatSession[];
+  activeChatSessionId: string | null;
+  localCodexThreads: readonly LocalCodexThread[];
 }) {
   const { t } = useT("layout");
   const p = useWorkspacePaths();
+  const shell = useAppShell();
   const listId = useId();
   const linkRef = useRef<HTMLAnchorElement>(null);
   const source = projectSidebarSource(project.id);
@@ -826,6 +853,51 @@ function ProjectTreeItem({
         </CollectionRowContext.Provider>
       )}
       <PanelDisclosure open={expanded}>
+        {sessions.length > 0 && (
+          <ul className="ml-5 space-y-px border-l border-surface-border pl-[5px]">
+            {sessions.map((session) => {
+              const href = p.chatSession(session.id);
+              return (
+                <PanelLink
+                  key={session.id}
+                  href={href}
+                  label={session.title || t(($) => $.sidebar.local_codex_unnamed_session)}
+                  description={session.last_message?.content}
+                  active={activeChatSessionId === session.id}
+                  icon={<MessageSquare className="size-3.5" />}
+                  trailing={
+                    session.has_unread ? (
+                      <span
+                        className="size-1.5 rounded-full bg-brand"
+                        aria-label={t(($) => $.sidebar.local_codex_unread)}
+                      />
+                    ) : undefined
+                  }
+                  className="min-h-7 px-2.5 text-caption"
+                />
+              );
+            })}
+          </ul>
+        )}
+        {localCodexThreads.length > 0 && (
+          <ul className="ml-5 space-y-px border-l border-surface-border pl-[5px]">
+            {localCodexThreads.map((thread) => (
+              <PanelLink
+                key={thread.id}
+                href={localCodexThreadHref(thread)}
+                label={thread.title}
+                description={thread.model ?? undefined}
+                active={shell?.selectedLocalCodexThread?.id === thread.id}
+                icon={<MessageSquare className="size-3.5" />}
+                onClick={(event) => {
+                  event.preventDefault();
+                  shell?.openLocalCodexThread(thread);
+                }}
+                className="min-h-7 px-2.5 text-caption"
+              />
+            ))}
+          </ul>
+        )}
         <SidebarIssueList
           id={listId}
           wsId={wsId}

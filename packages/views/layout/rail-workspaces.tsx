@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AppWindow, Check, Link2, Mail, Pin, PinOff, Plus, Settings, UserPlus } from "@multica/ui/icons";
+import { AppWindow, Check, Link2, Mail, Pin, PinOff, Plus, Scan, Settings, UserPlus } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { copyText } from "@multica/ui/lib/clipboard";
 import type { api } from "@multica/core/api";
@@ -37,6 +37,7 @@ import { useRowMenu } from "../common/point-menu";
 import { useT } from "../i18n";
 import { AppLink, useNavigation } from "../navigation";
 import { WorkspaceAvatar } from "../workspace/workspace-avatar";
+import { LocalCodexProjectDialog } from "./local-codex-project-dialog";
 
 // Stable empty defaults: an inline `= []` is a new array every render.
 const EMPTY_WORKSPACES: Workspace[] = [];
@@ -148,6 +149,7 @@ export function RailWorkspaces() {
   const { openWorkspaceInNewWindow, workspacesInOtherWindows } = useNavigation();
   // Read when the menu opens: other windows switch workspaces independently.
   const [inOtherWindows, setInOtherWindows] = useState(EMPTY_SLUGS);
+  const [localCodexScanOpen, setLocalCodexScanOpen] = useState(false);
 
   // Right-click on the tile opens a menu for the current workspace itself.
   const tileMenu = useRowMenu();
@@ -259,8 +261,16 @@ export function RailWorkspaces() {
               </DropdownMenuGroup>
             </>
           )}
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setLocalCodexScanOpen(true)}>
+              <Scan />
+              {t(($) => $.sidebar.scan_local_codex_projects)}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <LocalCodexProjectDialog open={localCodexScanOpen} onOpenChange={setLocalCodexScanOpen} />
     </>
   );
 }

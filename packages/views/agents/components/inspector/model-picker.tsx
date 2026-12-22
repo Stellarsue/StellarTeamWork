@@ -7,6 +7,7 @@ import {
   refreshRuntimeModels,
   runtimeModelsOptions,
 } from "@multica/core/runtimes";
+import { runtimeModelOptions } from "../runtime-model-options";
 import { Label } from "@multica/ui/components/ui/label";
 import {
   PickerItem,
@@ -33,6 +34,7 @@ import { TooltipHint } from "@multica/ui/components/common/tooltip-hint";
  */
 export function ModelPicker({
   runtimeId,
+  runtimeDefaultModel,
   runtimeOnline,
   value,
   canEdit = true,
@@ -41,6 +43,8 @@ export function ModelPicker({
   onChange,
 }: {
   runtimeId: string | null;
+  /** Model configured by an OpenAI-compatible runtime profile. */
+  runtimeDefaultModel?: string | null;
   runtimeOnline: boolean;
   value: string;
   /** When false, render a static read-only display and skip the popover. */
@@ -54,10 +58,11 @@ export function ModelPicker({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
+  const configuredModel = runtimeDefaultModel?.trim() || "";
   const modelsQuery = useQuery(
-    runtimeModelsOptions(runtimeOnline ? runtimeId : null),
+    runtimeModelsOptions(runtimeOnline && !configuredModel ? runtimeId : null),
   );
-  const supported = modelsQuery.data?.supported ?? true;
+  const supported = Boolean(configuredModel) || (modelsQuery.data?.supported ?? true);
   const discoveryError =
     modelsQuery.error instanceof Error
       ? modelsQuery.error.message.trim() || null
@@ -67,30 +72,30 @@ export function ModelPicker({
   // invalidate filters needlessly.
   // Advisory only — never merged into `models`, so no row below can select one.
   const unavailableModels = useMemo(
-    () => modelsQuery.data?.unavailableModels ?? [],
-    [modelsQuery.data],
+    () => (configuredModel ? [] : modelsQuery.data?.unavailableModels ?? []),
+    [configuredModel, modelsQuery.data],
   );
-  const models = useMemo(
-    () => modelsQuery.data?.models ?? [],
-    [modelsQuery.data],
+  const selectableModels = useMemo(
+    () => runtimeModelOptions(configuredModel, modelsQuery.data?.models),
+    [configuredModel, modelsQuery.data],
   );
-
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
-    if (!s) return models;
-    return models.filter(
+    if (!s) return selectableModels;
+    return selectableModels.filter(
       (m) =>
         m.id.toLowerCase().includes(s) || m.label.toLowerCase().includes(s),
     );
-  }, [models, search]);
+  }, [search, selectableModels]);
 
   const trimmedSearch = search.trim();
-  const exactMatch = models.some(
+  const exactMatch = selectableModels.some(
     (m) => m.id === trimmedSearch || m.label === trimmedSearch,
   );
   const canCreate = trimmedSearch.length > 0 && !exactMatch;
 
-  const triggerLabel = value || t(($) => $.pickers.model_default);
+  const triggerLabel =
+    value || configuredModel || t(($) => $.pickers.model_default);
   const triggerTitle = t(($) => $.pickers.model_tooltip, { value: triggerLabel });
 
   const select = async (id: string) => {
@@ -232,7 +237,7 @@ export function ModelPicker({
         filtered.map((m) => (
           <PickerItem
             key={m.id}
-            selected={m.id === value}
+            selected={m.id === (value || configuredModel)}
             onClick={() => void select(m.id)}
             // Tooltip carries the canonical model id even when the chip
             // shows the friendlier label, so users can always see what

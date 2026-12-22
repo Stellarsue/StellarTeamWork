@@ -291,7 +291,7 @@ On the runtime detail page, open the actions menu and choose **Delete runtime**.
 
 ## Custom runtime profiles
 
-The **Runtimes** page also lets you add multiple **OpenAI-compatible API** profiles. Each profile becomes an isolated local Codex runtime with its own base URL, model, and API key. API keys are stored securely by the server and injected only when that profile runs.
+In **Runtimes**, add an **OpenAI-compatible API** with its own base URL, model, and API key. The Multica daemon coordinates tasks. The server calls Chat Completions directly and keeps the key on the server. Direct API runtimes handle text only. To work with local files or run commands, choose a separately configured CLI runtime such as Codex.
 
 If your team uses an internal wrapper, a version-pinned executable, or needs fixed extra arguments for a compatible tool, create a **custom runtime profile**.
 

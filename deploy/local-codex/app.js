@@ -1,6 +1,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
+const LOCAL_CODEX_PATH = "/auth/local-codex/";
 const main = document.querySelector("main");
 const stamp = new Intl.DateTimeFormat("zh-CN", {
   year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
@@ -43,7 +44,7 @@ function notice(reason, message) {
 }
 
 async function api(route, body = {}) {
-  const response = await fetch("./" + route, {
+  const response = await fetch(LOCAL_CODEX_PATH + route, {
     method: "POST", cache: "no-store", redirect: "error",
     headers: { "Content-Type": "application/json", "X-Multica-Local": "1" },
     body: JSON.stringify(body),
@@ -54,7 +55,7 @@ async function api(route, body = {}) {
   }
   if (response.status === 403) {
     notice("请先授权此浏览器",
-      "在这台 Mac 上打开 Multica 项目，双击 deploy/local-codex 文件夹里的「打开本地Codex.command」。默认浏览器会自动打开，仅此浏览器可读取会话，有效期 30 天。");
+      "在这台电脑上运行对应平台的本地 Codex 授权程序。默认浏览器会自动打开，仅此浏览器可读取会话，有效期 30 天。");
     return null;
   }
   if (response.status === 429) throw new Error("上一次检索仍在进行，请稍后重试");
@@ -261,6 +262,10 @@ async function refresh() {
     if (!data || id !== indexId) return;
     projects = new Map(data.projects.map((p) => [p.id, p]));
     threads = data.threads;
+    const deepLink = new URLSearchParams(location.hash.slice(1));
+    const requestedProject = deepLink.get("project");
+    const requestedThread = deepLink.get("thread");
+    if (requestedProject && projects.has(requestedProject)) project = requestedProject;
     if (project && !projects.has(project)) project = "all";
     $("notice").hidden = true;
     main.hidden = false;
@@ -268,9 +273,14 @@ async function refresh() {
     renderProjects();
     if (matches) await fullSearch();
     renderThreads();
-    const item = threads.find((t) => t.id === selected?.id);
-    if (item) await openThread(item);
-    else clearThread();
+    const item = threads.find((t) => t.id === selected?.id || t.id === requestedThread);
+    if (item) {
+      if (item.project && projects.has(item.project)) project = item.project;
+      renderProjects();
+      renderThreads();
+      pane("detail");
+      await openThread(item);
+    } else clearThread();
   } catch (e) {
     if (id === indexId) notice("无法读取本机记录", e.message);
   } finally {

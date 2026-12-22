@@ -45,7 +45,7 @@ vi.mock("@multica/core/runtimes", () => ({
     mockRefreshRuntimeModels(...args),
 }));
 
-function renderPicker() {
+function renderPicker(runtimeDefaultModel?: string, value = "") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -56,7 +56,8 @@ function renderPicker() {
         <ModelPicker
           runtimeId="rt-claude"
           runtimeOnline
-          value=""
+          runtimeDefaultModel={runtimeDefaultModel}
+          value={value}
           onChange={onChange}
         />
       </QueryClientProvider>
@@ -77,6 +78,15 @@ describe("ModelPicker (inspector)", () => {
     discovery = async () => CLAUDE_CATALOG;
     discoveryKey += 1;
     mockRefreshRuntimeModels.mockReset();
+  });
+
+  it("shows a direct API model without changing an existing agent on mount", async () => {
+    const { container, onChange } = renderPicker("MiniMax-M4", "my-model");
+    expect(screen.getByText("my-model")).toBeTruthy();
+    openPicker(container);
+    expect(await screen.findByText("MiniMax-M4")).toBeTruthy();
+    expect(screen.queryByText("Fable")).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("offers the runnable model", async () => {

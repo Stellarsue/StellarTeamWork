@@ -55,6 +55,7 @@ server/multica
 # without downloading the CLI from GitHub.
 /deploy/single-machine/bin/
 /deploy/single-machine/*.zip
+/deploy/local-windows/*.exe
 
 # Test artifacts
 test-results/

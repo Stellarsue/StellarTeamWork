@@ -35,7 +35,7 @@ import { getCurrentWsId } from "@multica/core/platform";
 import { attachmentToDraftUpload, type DraftUpload } from "@multica/core/drafts";
 import { createLogger } from "@multica/core/logger";
 import { hasActiveSkillRef } from "@multica/core/markdown";
-import { useShortcut, type ShortcutChord } from "@multica/core/shortcuts";
+import { createShortcutChord, type ShortcutChord } from "@multica/core/shortcuts";
 import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import type { MentionItem } from "../../editor/extensions/mention-suggestion";
 import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
@@ -238,7 +238,8 @@ export function ChatInput({
   const { t } = useT("chat");
   const { t: tEditor } = useT("editor");
   const { t: tIssues } = useT("issues");
-  const sendShortcut = useShortcut("send");
+  // Chat sends on Enter. Shift+Enter is replayed as the editor's native newline.
+  const sendShortcut = useMemo(() => createShortcutChord("Enter"), []);
   const altSendShortcut = useMemo(() => alternateSubmitShortcut(sendShortcut), [sendShortcut]);
   const defaultRunReply = useCommentComposerStore((s) => s.runningAgentReply);
   const runModeOverrideSeqRef = useRef(0);
@@ -1041,6 +1042,7 @@ export function ChatInput({
               commitDraft(editorDraftKeyRef.current, md);
             }}
             onSubmit={submit}
+            submitShortcut={sendShortcut}
             onAlternateSubmit={canChooseRunMode ? submitAlternate : undefined}
             onUploadFile={uploadEnabled ? handleUpload : undefined}
             pasteAsFileThreshold={PASTE_AS_FILE_THRESHOLD}

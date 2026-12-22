@@ -1601,25 +1601,23 @@ func (c *Client) IssueGitHubReposToken(ctx context.Context, workspaceID string, 
 // (MUL-3284). runtime_type selects the compatibility target, while
 // protocol_family identifies its execution backend. command_name is the executable
 // the daemon resolves on PATH and launches. fixed_args are launch arguments
-// every agent on this runtime inherits. For OpenAI-compatible profiles, Env
-// carries the server-decrypted credentials only on this daemon-authenticated
-// endpoint.
+// every agent on this runtime inherits. API profiles carry model metadata
+// without a command, launch arguments or credentials.
 type RuntimeProfile struct {
-	ID             string            `json:"id"`
-	WorkspaceID    string            `json:"workspace_id"`
-	DaemonID       *string           `json:"daemon_id"`
-	DisplayName    string            `json:"display_name"`
-	ProtocolFamily string            `json:"protocol_family"`
-	RuntimeType    string            `json:"runtime_type"`
-	CommandName    string            `json:"command_name"`
-	Description    *string           `json:"description"`
-	FixedArgs      []string          `json:"fixed_args"`
-	Visibility     string            `json:"visibility"`
-	Enabled        bool              `json:"enabled"`
-	ProfileKind    string            `json:"profile_kind"`
-	OpenAIBaseURL  *string           `json:"openai_base_url"`
-	OpenAIModel    *string           `json:"openai_model"`
-	Env            map[string]string `json:"env"`
+	ID             string   `json:"id"`
+	WorkspaceID    string   `json:"workspace_id"`
+	DaemonID       *string  `json:"daemon_id"`
+	DisplayName    string   `json:"display_name"`
+	ProtocolFamily string   `json:"protocol_family"`
+	RuntimeType    string   `json:"runtime_type"`
+	CommandName    string   `json:"command_name"`
+	Description    *string  `json:"description"`
+	FixedArgs      []string `json:"fixed_args"`
+	Visibility     string   `json:"visibility"`
+	Enabled        bool     `json:"enabled"`
+	ProfileKind    string   `json:"profile_kind"`
+	OpenAIBaseURL  *string  `json:"openai_base_url"`
+	OpenAIModel    *string  `json:"openai_model"`
 }
 
 // RuntimeProfilesResponse is the body of

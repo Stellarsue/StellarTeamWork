@@ -13,7 +13,8 @@ import { useSidebarKeptStore } from "@multica/core/issues/stores/sidebar-kept-st
 import { useSidebarTreeStore } from "@multica/core/issues/stores/sidebar-tree-store";
 import { useShowsProjectActivity } from "@multica/core/projects";
 import { projectListOptions } from "@multica/core/projects/queries";
-import type { Project } from "@multica/core/types";
+import { chatSessionsOptions } from "@multica/core/chat/queries";
+import type { ChatSession, Project } from "@multica/core/types";
 import { resolveClickIntent, useHeldUntilArrival, useNavigation } from "../../navigation";
 import { AutoArchivePromptDialog } from "../../inbox/components/auto-archive-prompt-dialog";
 import { inboxTabFromParam } from "../../inbox/components/inbox-view";
@@ -26,8 +27,15 @@ import { PinnedSection, usePanelPins } from "./pinned-section";
 import { useKeptActiveItem } from "./sidebar-tree";
 import { ProjectsSection, useIssueInTree } from "./work-tree";
 import { ViewsSection, sidebarViewItemSource } from "./views-section";
+import {
+  fetchLocalCodexIndex,
+  LOCAL_CODEX_INDEX_KEY,
+  LOCAL_CODEX_PROJECT_LINKS_KEY,
+  readLocalCodexProjectLinks,
+} from "../local-codex-projects";
 
 const EMPTY_PROJECTS: Project[] = [];
+const EMPTY_CHAT_SESSIONS: ChatSession[] = [];
 /** The Projects section's key in the kept-rows store, apart from every sidebar source. */
 const PROJECTS_LIST = "projects";
 /** Pinned rows' place in the clicked-issue record, apart from every sidebar source. */
@@ -105,6 +113,22 @@ export function WorkPanel() {
     ...projectListOptions(wsId ?? ""),
     enabled: !!wsId,
   });
+  const { data: chatSessions = EMPTY_CHAT_SESSIONS } = useQuery({
+    ...chatSessionsOptions(wsId ?? ""),
+    enabled: !!wsId,
+  });
+  const { data: localCodexProjectLinks = {} } = useQuery({
+    queryKey: LOCAL_CODEX_PROJECT_LINKS_KEY,
+    queryFn: readLocalCodexProjectLinks,
+    staleTime: Infinity,
+  });
+  const { data: localCodexIndex } = useQuery({
+    queryKey: LOCAL_CODEX_INDEX_KEY,
+    queryFn: fetchLocalCodexIndex,
+    enabled: Object.keys(localCodexProjectLinks).length > 0,
+    retry: false,
+    staleTime: 30_000,
+  });
   // Cache read only: the detail page owns resolving the route's issue.
   const issueSegment = routeSegment(pathname, p.issues());
   const { data: currentIssue } = useQuery({
@@ -176,6 +200,7 @@ export function WorkPanel() {
   const openProject = projects.find((project) => isPathWithin(pathname, p.projectDetail(project.id)));
   const shownProjects = useKeptActiveItem(PROJECTS_LIST, filteredProjects, openProject?.id ?? null, openProject);
   const plainRowsLit = !pins.isActivePinnedRoute;
+  const activeChatSessionId = pathname === p.chat() ? searchParams.get("session") : null;
 
   // Opening an issue never opens its project: the tree changes only when the
   // user toggles a row or asks to show the issue there.
@@ -265,6 +290,10 @@ export function WorkPanel() {
               userId={userId}
               pathname={pathname}
               projects={shownProjects}
+              sessions={chatSessions}
+              activeChatSessionId={activeChatSessionId}
+              localCodexThreads={localCodexIndex?.threads}
+              localCodexProjectLinks={localCodexProjectLinks}
               totalProjects={activeProjectCount}
               plainRowsLit={plainRowsLit}
               activeIssueId={currentIssueId}

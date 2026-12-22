@@ -47,6 +47,7 @@ import { ReactNodeViewRenderer } from "@tiptap/react";
 import type { AnyExtension } from "@tiptap/core";
 import type { UploadResult } from "@multica/core/hooks/use-file-upload";
 import type { AgentSkillSummary } from "@multica/core/types";
+import type { ShortcutChord } from "@multica/core/shortcuts";
 import { shouldAutoLink } from "@multica/ui/markdown/linkify";
 import { BaseMentionExtension } from "./mention-extension";
 import { createMentionSuggestion, type MentionItem } from "./mention-suggestion";
@@ -125,6 +126,8 @@ export interface EditorExtensionsOptions {
   queryClient?: import("@tanstack/react-query").QueryClient;
   onEscapeRef?: RefObject<(() => void) | null> | null;
   onSubmitRef?: RefObject<(() => void) | undefined>;
+  /** Override the send chord for a host without changing the global preference. */
+  getSubmitShortcut?: () => ShortcutChord | undefined;
   onAlternateSubmitRef?: RefObject<(() => void) | undefined>;
   onEnterRef?: RefObject<(() => void) | undefined>;
   onUploadFileRef?: RefObject<
@@ -330,6 +333,7 @@ export function createEditorExtensions(
         fn();
         return true;
       },
+      options.getSubmitShortcut,
     ),
     createBlurShortcutExtension(options.onEscapeRef),
     createFileUploadExtension(options.onUploadFileRef!, options.pasteAsFileThresholdRef),

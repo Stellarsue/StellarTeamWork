@@ -4,6 +4,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState }
 import { spaceForPath, type AppSpaceId } from "@multica/core/paths";
 import { useSidebarSafe } from "@multica/ui/components/ui/sidebar";
 import { useNavigation } from "../navigation";
+import type { LocalCodexThread } from "./local-codex-projects";
 
 /**
  * Spaces whose navigation lives in the shell panel. Chat and Settings are
@@ -21,6 +22,9 @@ const PEEK_CLOSE_DELAY_MS = 200;
 interface AppShellContextValue {
   /** Only the local web gateway provides the read-only Codex document. */
   localCodexHref?: string;
+  selectedLocalCodexThread: LocalCodexThread | null;
+  openLocalCodexThread: (thread: LocalCodexThread) => void;
+  closeLocalCodexThread: () => void;
   space: AppSpaceId | null;
   /** The current space has a shell panel (collapsible with the sidebar toggle). */
   hasPanel: boolean;
@@ -77,6 +81,7 @@ export function AppShellProvider({
   // Keyed by `${workspaceSlug}/${space}`. The fragment is left out so a
   // comment deep link is not replayed on every return to the space.
   const [spaceUrls, setSpaceUrls] = useState<Record<string, string>>({});
+  const [selectedLocalCodexThread, setSelectedLocalCodexThread] = useState<LocalCodexThread | null>(null);
   const hasPanel = space !== null && PANEL_SPACES.has(space);
   const [listCollapsed, setListCollapsed] = useState(false);
   const [peekSpace, setPeekSpace] = useState<AppSpaceId | null>(null);
@@ -133,11 +138,17 @@ export function AppShellProvider({
     setSpaceUrls((urls) => (urls[key] === url ? urls : { ...urls, [key]: url }));
   }, [pathname, search, navSpace, workspaceSlug]);
 
+  useEffect(() => {
+    if (space !== "work") setSelectedLocalCodexThread(null);
+  }, [space]);
+
   const spaceHref = useCallback(
     (target: AppSpaceId, home: string) =>
       target === navSpace ? home : (spaceUrls[`${workspaceSlug}/${target}`] ?? home),
     [navSpace, spaceUrls, workspaceSlug],
   );
+  const openLocalCodexThread = useCallback((thread: LocalCodexThread) => setSelectedLocalCodexThread(thread), []);
+  const closeLocalCodexThread = useCallback(() => setSelectedLocalCodexThread(null), []);
 
   const toggleSidebar = sidebar?.toggleSidebar;
   const setSidebarOpen = sidebar?.setOpen;
@@ -161,6 +172,9 @@ export function AppShellProvider({
     () => ({
       space,
       localCodexHref,
+      selectedLocalCodexThread,
+      openLocalCodexThread,
+      closeLocalCodexThread,
       hasPanel,
       listCollapsed,
       setListCollapsed,
@@ -176,6 +190,9 @@ export function AppShellProvider({
     [
       space,
       localCodexHref,
+      selectedLocalCodexThread,
+      openLocalCodexThread,
+      closeLocalCodexThread,
       hasPanel,
       listCollapsed,
       toggleNav,

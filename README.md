@@ -341,7 +341,135 @@ and [Português (Brasil)](https://multica.ai/docs/pt-BR).
 
 Contributors: start with the [Contributing Guide](CONTRIBUTING.md).
 
-**Prerequisites:** [Node.js](https://nodejs.org/) 22, [pnpm](https://pnpm.io/) 10.28.2, [Go](https://go.dev/) 1.26.9, [Docker](https://www.docker.com/)
+**Prerequisites:** [Node.js](https://nodejs.org/) 22, [pnpm](https://pnpm.io/) 10.28.2, [Go](https://go.dev/) 1.26.9, and PostgreSQL 17. Docker remains available for the containerized workflow below.
+
+### Native development without Docker
+
+The local development flow below runs PostgreSQL, the Go API, the agent daemon, and
+the Next.js web app as native processes. Docker is not required. Run each
+terminal block in a separate terminal and keep the API, daemon, and web terminals
+open while developing.
+
+#### Windows PowerShell
+
+Install PostgreSQL 17, Node.js 22, Go 1.26.9, Git, and Corepack first. Create a
+database named `multica` and set `DATABASE_URL` in a local, uncommitted `.env`
+file. You can start PostgreSQL when it is installed as the Windows service shown
+below.
+
+```powershell
+cd C:\path\to\StellarTeamWork
+corepack enable
+corepack pnpm install
+
+Start-Service postgresql-x64-17
+
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([A-Za-z_][A-Za-z_0-9]*)=(.*)$') {
+    [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
+  }
+}
+
+cd server
+go run .\cmd\migrate up
+go run .\cmd\server
+```
+
+In a second PowerShell terminal, build and start the daemon:
+
+```powershell
+cd C:\path\to\StellarTeamWork
+go build -o .\server\bin\multica.exe .\server\cmd\multica
+& .\server\bin\multica.exe daemon restart --server-url http://localhost:8080
+```
+
+In a third PowerShell terminal, start the web app:
+
+```powershell
+cd C:\path\to\StellarTeamWork
+corepack pnpm --dir apps/web exec next dev --port 3000
+```
+
+To scan the current Windows user's local Codex history from the workspace menu, install the
+loopback reader and start the Windows gateway in another PowerShell terminal. The first scan
+automatically pairs the currently signed-in browser through the local gateway.
+
+```powershell
+cd C:\path\to\StellarTeamWork
+.\deploy\local-windows\install-reader.ps1 -RegisterTask
+.\deploy\local-windows\install-gateway.ps1
+python .\deploy\local-windows\authorize.py
+```
+
+The reader stays on this computer and reads `%USERPROFILE%\.codex` in read-only mode. The
+gateway listens on `127.0.0.1:47362`; the development web app proxies only
+`/auth/local-codex/*` to it. Restart the Next.js process after changing `next.config.ts`.
+
+#### macOS
+
+Install Homebrew, Node.js 22, Go 1.26.9, Git, and Corepack first. Install and
+start PostgreSQL 17, then create a database named `multica`. Set `DATABASE_URL`
+in a local, uncommitted `.env` file.
+
+```bash
+brew install postgresql@17
+brew services start postgresql@17
+
+cd /path/to/StellarTeamWork
+corepack enable
+corepack pnpm install
+
+set -a
+source .env
+set +a
+
+cd server
+go run ./cmd/migrate up
+go run ./cmd/server
+```
+
+In a second terminal, build and start the daemon:
+
+```bash
+cd /path/to/StellarTeamWork
+go build -o ./server/bin/multica ./server/cmd/multica
+./server/bin/multica daemon restart --server-url http://localhost:8080
+```
+
+In a third terminal, start the web app:
+
+```bash
+cd /path/to/StellarTeamWork
+corepack pnpm --dir apps/web exec next dev --port 3000
+```
+
+Open `http://localhost:3000/login`. Check the two main services with:
+
+```bash
+curl http://localhost:8080/health
+curl http://localhost:3000
+```
+
+The OpenAI-compatible profiles configured in the UI call the configured API
+directly from the Go server and do not start Codex CLI. Agents configured with
+Codex continue to use their own Codex CLI configuration. Stop native processes
+with `Ctrl+C`. On Windows, stop the PostgreSQL service with
+`Stop-Service postgresql-x64-17` when it is no longer needed.
+
+If Codex logs repeated `Reconnecting...` messages and then times out, the network may be blocking its Responses WebSocket. For the official ChatGPT-authenticated Codex provider, back up `~/.codex/config.toml` and use an HTTPS-only provider:
+
+```toml
+model_provider = "openai_http"
+
+[model_providers.openai_http]
+name = "OpenAI HTTPS"
+base_url = "https://chatgpt.com/backend-api/codex"
+wire_api = "responses"
+requires_openai_auth = true
+supports_websockets = false
+```
+
+Keep your existing Codex `auth.json`. This workaround is only for the official OpenAI provider. Keep a separately configured custom provider unchanged.
 
 ```bash
 make dev

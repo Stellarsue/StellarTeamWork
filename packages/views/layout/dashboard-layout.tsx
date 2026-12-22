@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { SidebarProvider } from "@multica/ui/components/ui/sidebar";
 import { AppearanceSync } from "../common/appearance-sync";
 import { ModalRegistry } from "../modals/registry";
@@ -15,6 +16,8 @@ import { SpacePanel } from "./space-panel";
 import { WorkspacePresencePrefetch } from "./workspace-presence-prefetch";
 import { AppShellSkeleton } from "./workspace-loader";
 import { GlobalShortcuts } from "./global-shortcuts";
+import { LocalCodexSessionPanel } from "./local-codex-session-panel";
+import { useAppShell } from "./app-shell-context";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -35,10 +38,28 @@ interface DashboardLayoutProps {
  * window. Desktop builds the same card in its own layout, under the tab bar.
  */
 export function AppShellCard({ children }: { children: ReactNode }) {
+  const shell = useAppShell();
+  const selectedLocalCodexThread = shell?.selectedLocalCodexThread;
   return (
     <main data-mc="page" className="relative flex min-h-0 min-w-0 flex-1 flex-row overflow-hidden bg-page-canvas md:mt-2 md:mr-2 md:rounded-page md:shadow-page md:ring-1 md:ring-page-border">
       <SpacePanel />
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
+      <div className={selectedLocalCodexThread ? "hidden" : "relative flex min-w-0 flex-1 flex-col overflow-hidden"}>
+        {children}
+      </div>
+      <AnimatePresence initial={false} mode="wait">
+        {selectedLocalCodexThread ? (
+          <motion.div
+            key={selectedLocalCodexThread.id}
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 12 }}
+            transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
+            className="flex min-w-0 flex-1 flex-col overflow-hidden"
+          >
+            <LocalCodexSessionPanel thread={selectedLocalCodexThread} />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </main>
   );
 }

@@ -955,10 +955,11 @@ type Daemon struct {
 }
 
 type profileLaunchSpec struct {
-	path      string
-	version   string
-	fixedArgs []string
-	env       map[string]string
+	path        string
+	version     string
+	fixedArgs   []string
+	profileKind string
+	openAIModel string
 }
 
 // New creates a new Daemon instance.
@@ -2506,12 +2507,10 @@ func (d *Daemon) findRuntime(id string) *Runtime {
 	return nil
 }
 
-// recordProfileLaunch remembers the absolute executable path and fixed launch
-// args resolved for a custom runtime profile. Called from
-// registerRuntimesForWorkspace. Lazily initializes the map so test fixtures
-// that build a Daemon literal without seeding every map don't panic.
-func (d *Daemon) recordProfileLaunch(profileID, path, version string, fixedArgs []string, profileEnv ...map[string]string) {
-	if profileID == "" || path == "" {
+// recordProfileLaunch stores CLI launch settings or, for an API profile,
+// only the configured model. An API profile has no executable on this host.
+func (d *Daemon) recordProfileLaunch(profileID, path, version string, fixedArgs []string, profileKind, openAIModel string) {
+	if profileID == "" || (path == "" && profileKind != protocol.DirectModelProvider) {
 		return
 	}
 	d.mu.Lock()
@@ -2519,25 +2518,17 @@ func (d *Daemon) recordProfileLaunch(profileID, path, version string, fixedArgs 
 	if d.profileLaunchSpecs == nil {
 		d.profileLaunchSpecs = make(map[string]profileLaunchSpec)
 	}
-	var env map[string]string
-	if len(profileEnv) > 0 && profileEnv[0] != nil {
-		env = make(map[string]string, len(profileEnv[0]))
-		for key, value := range profileEnv[0] {
-			env[key] = value
-		}
-	}
 	d.profileLaunchSpecs[profileID] = profileLaunchSpec{
-		path:      path,
-		version:   version,
-		fixedArgs: append([]string(nil), fixedArgs...),
-		env:       env,
+		path:        path,
+		version:     version,
+		fixedArgs:   append([]string(nil), fixedArgs...),
+		profileKind: profileKind,
+		openAIModel: strings.TrimSpace(openAIModel),
 	}
 }
 
-// customProfileLaunchForRuntime returns the resolved custom executable path and
-// fixed args for a claimed task's RuntimeID, and whether the runtime is a
-// custom-profile runtime. It returns false for built-in runtimes (no profile)
-// and for runtimes whose profile command was never resolved on this host.
+// customProfileLaunchForRuntime resolves configuration for a registered
+// custom runtime. Built-in runtimes do not have profile metadata.
 func (d *Daemon) customProfileLaunchForRuntime(runtimeID string) (profileLaunchSpec, bool) {
 	if runtimeID == "" {
 		return profileLaunchSpec{}, false
@@ -2549,17 +2540,10 @@ func (d *Daemon) customProfileLaunchForRuntime(runtimeID string) (profileLaunchS
 		return profileLaunchSpec{}, false
 	}
 	spec, ok := d.profileLaunchSpecs[rt.ProfileID]
-	if !ok || spec.path == "" {
+	if !ok || (spec.path == "" && spec.profileKind != protocol.DirectModelProvider) {
 		return profileLaunchSpec{}, false
 	}
 	spec.fixedArgs = append([]string(nil), spec.fixedArgs...)
-	if spec.env != nil {
-		env := make(map[string]string, len(spec.env))
-		for key, value := range spec.env {
-			env[key] = value
-		}
-		spec.env = env
-	}
 	return spec, true
 }
 
@@ -3398,6 +3382,22 @@ func (d *Daemon) appendProfileRuntimes(ctx context.Context, workspaceID string, 
 		return profileSetSignature(nil)
 	}
 	for _, profile := range resp.RuntimeProfiles {
+
+		displayName := profile.DisplayName
+		if d.cfg.DeviceName != "" {
+			displayName = fmt.Sprintf("%s (%s)", displayName, d.cfg.DeviceName)
+		}
+		if profile.ProfileKind == protocol.DirectModelProvider {
+			model := runtimeProfileOptionalString(profile.OpenAIModel)
+			if model == "" || runtimeProfileOptionalString(profile.OpenAIBaseURL) == "" {
+				registration.Failed = append(registration.Failed, profile.DisplayName)
+				*failedProfiles = append(*failedProfiles, map[string]string{"profile_id": profile.ID, "reason": "missing API base URL or model"})
+				continue
+			}
+			d.recordProfileLaunch(profile.ID, "", "", nil, profile.ProfileKind, model)
+			*runtimes = append(*runtimes, map[string]string{"name": displayName, "type": protocol.DirectModelProvider, "status": "online", "profile_id": profile.ID})
+			continue
+		}
 		runtimeType := agent.ProfileRuntimeType(profile.RuntimeType, profile.ProtocolFamily)
 		if profile.CommandName == "" || profile.ProtocolFamily == "" {
 			registration.Failed = append(registration.Failed, profile.DisplayName)
@@ -3490,11 +3490,14 @@ func (d *Daemon) appendProfileRuntimes(ctx context.Context, workspaceID string, 
 				"workspace_id", workspaceID, "profile_id", profile.ID, "path", resolved, "error", verErr)
 			version = ""
 		}
-		displayName := profile.DisplayName
-		if d.cfg.DeviceName != "" {
-			displayName = fmt.Sprintf("%s (%s)", displayName, d.cfg.DeviceName)
-		}
-		d.recordProfileLaunch(profile.ID, resolved, version, profile.FixedArgs, profile.Env)
+		d.recordProfileLaunch(
+			profile.ID,
+			resolved,
+			version,
+			profile.FixedArgs,
+			profile.ProfileKind,
+			runtimeProfileOptionalString(profile.OpenAIModel),
+		)
 		d.logger.Info("registering custom runtime profile",
 			"workspace_id", workspaceID, "profile_id", profile.ID,
 			"protocol_family", profile.ProtocolFamily, "command_path", resolved)
@@ -3516,15 +3519,6 @@ func runtimeProfileOptionalString(value *string) string {
 	return *value
 }
 
-func sortedRuntimeProfileEnvKeys(values map[string]string) []string {
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
 // profileSetSignature is a stable content hash of the workspace's custom
 // runtime profile list (MUL-3332). An on-demand refresh diffs this against the
 // cached value after the server reports a create, edit, disable, or delete; a
@@ -3534,7 +3528,7 @@ func sortedRuntimeProfileEnvKeys(values map[string]string) []string {
 // The hashed projection covers exactly the fields that affect what the
 // daemon sends in a Register call: ID, Enabled, runtime identity, CommandName,
 // FixedArgs (the launch args every agent on this runtime inherits), profile
-// metadata, and the isolated environment. Profiles are sorted by ID first so
+// metadata. Profiles are sorted by ID first so
 // the digest is order-independent (the server is allowed to return them in any
 // order).
 func profileSetSignature(profiles []RuntimeProfile) string {
@@ -3555,9 +3549,6 @@ func profileSetSignature(profiles []RuntimeProfile) string {
 		fmt.Fprintf(h, "%s%s", p.ProfileKind, sep)
 		fmt.Fprintf(h, "%s%s", runtimeProfileOptionalString(p.OpenAIBaseURL), sep)
 		fmt.Fprintf(h, "%s%s", runtimeProfileOptionalString(p.OpenAIModel), sep)
-		for _, key := range sortedRuntimeProfileEnvKeys(p.Env) {
-			fmt.Fprintf(h, "%s%s%s%s", key, sep, p.Env[key], sep)
-		}
 		for _, a := range p.FixedArgs {
 			fmt.Fprintf(h, "%s%s", a, sep)
 		}
@@ -5516,16 +5507,22 @@ func (d *Daemon) handleModelList(ctx context.Context, rt Runtime, requestID stri
 	// path is also never re-resolved: like runTask, we don't second-guess a
 	// path the profile pinned.
 	var execPath string
+	var customSpec profileLaunchSpec
+	var isCustomProfile bool
 	// fixedArgs mirrors the launch prefix runTask would use. Discovery has to
 	// enumerate the CLI the profile actually runs, so a subcommand wrapper is
 	// probed as `ccms start q36 models`, not `ccms models` (GH #7046).
 	var fixedArgs []string
-	if customSpec, isCustom := d.customProfileLaunchForRuntime(rt.ID); isCustom {
-		execPath = customSpec.path
-		fixedArgs = agent.FilterLaunchPrefix(rt.Provider, customSpec.fixedArgs, d.logger)
-		d.logger.Info("model list uses custom runtime profile command",
-			"runtime_id", rt.ID, "provider", rt.Provider, "command_path", execPath,
-			"fixed_args", len(fixedArgs))
+	if spec, isCustom := d.customProfileLaunchForRuntime(rt.ID); isCustom {
+		customSpec = spec
+		isCustomProfile = true
+		if customSpec.profileKind != protocol.DirectModelProvider {
+			execPath = customSpec.path
+			fixedArgs = agent.FilterLaunchPrefix(rt.Provider, customSpec.fixedArgs, d.logger)
+			d.logger.Info("model list uses custom runtime profile command",
+				"runtime_id", rt.ID, "provider", rt.Provider, "command_path", execPath,
+				"fixed_args", len(fixedArgs))
+		}
 	} else if entry, ok := d.agents()[rt.Provider]; ok {
 		// Built-in provider: self-heal a pinned executable path an in-place
 		// upgrade deleted (MUL-4486).
@@ -5539,13 +5536,25 @@ func (d *Daemon) handleModelList(ctx context.Context, rt Runtime, requestID stri
 		return
 	}
 
-	catalog, err := listModels(ctx, rt.Provider, agent.NewCommand(execPath, fixedArgs))
-	if err != nil {
-		d.reportModelListResult(ctx, rt, requestID, map[string]any{
-			"status": "failed",
-			"error":  err.Error(),
-		})
-		return
+	var catalog agent.Catalog
+	if isCustomProfile && customSpec.profileKind == protocol.DirectModelProvider {
+		// A configured API has its own model catalog and no executable.
+		catalog = agent.Catalog{Models: []agent.Model{{
+			ID:       customSpec.openAIModel,
+			Label:    customSpec.openAIModel,
+			Provider: openAICompatibleModelProvider(customSpec.openAIModel),
+			Default:  true,
+		}}}
+	} else {
+		var err error
+		catalog, err = listModels(ctx, rt.Provider, agent.NewCommand(execPath, fixedArgs))
+		if err != nil {
+			d.reportModelListResult(ctx, rt, requestID, map[string]any{
+				"status": "failed",
+				"error":  err.Error(),
+			})
+			return
+		}
 	}
 	models := catalog.Models
 	if catalog.Fallback {
@@ -5657,6 +5666,18 @@ func (d *Daemon) handleModelList(ctx context.Context, rt Runtime, requestID stri
 		"fallback":                    catalog.Fallback,
 		"effort_discovery_incomplete": catalog.EffortDiscoveryIncomplete,
 	})
+}
+
+// openAICompatibleModelProvider gives the UI a useful provider group for a
+// profile model while keeping the model ID exactly as configured by the user.
+// Profile model IDs are intentionally opaque to the daemon, so this only uses
+// the well-known MiniMax prefix and otherwise falls back to a generic group.
+func openAICompatibleModelProvider(modelID string) string {
+	lower := strings.ToLower(strings.TrimSpace(modelID))
+	if strings.Contains(lower, "minimax") {
+		return "minimax"
+	}
+	return "openai-compatible"
 }
 
 func (d *Daemon) handleLocalSkillList(ctx context.Context, rt Runtime, requestID string) {
@@ -7658,18 +7679,19 @@ func taskRootDirParams(workspacesRoot string, task Task) execenv.RootDirParams {
 // this map at init so their display names stay in lockstep with the
 // descriptor.
 var runtimeDisplayNameOverrides = map[string]string{
-	"codearts":   "CodeArts",
-	"dsh":        "DeepSeek Harness",
-	"traecli":    "Trae",
-	"grok":       "Grok",
-	"qoderclicn": "Qoder CN",
-	"qwen":       "Qwen Code",
-	"qwenpaw":    "QwenPaw",
-	"mcode":      "MiniMax Code",
-	"muse":       "Muse Code",
-	"museapp":    "Muse app",
-	"zcode":      "ZCode",
-	"zeroclaw":   "ZeroClaw",
+	protocol.DirectModelProvider: "OpenAI-compatible API",
+	"codearts":                   "CodeArts",
+	"dsh":                        "DeepSeek Harness",
+	"traecli":                    "Trae",
+	"grok":                       "Grok",
+	"qoderclicn":                 "Qoder CN",
+	"qwen":                       "Qwen Code",
+	"qwenpaw":                    "QwenPaw",
+	"mcode":                      "MiniMax Code",
+	"muse":                       "Muse Code",
+	"museapp":                    "Muse app",
+	"zcode":                      "ZCode",
+	"zeroclaw":                   "ZeroClaw",
 }
 
 func init() {
@@ -9128,6 +9150,14 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		return TaskResult{}, fmt.Errorf("refusing to spawn agent: task has no workspace_id (task_id=%s)", task.ID)
 	}
 
+	// Direct API profiles have no executable, worktree, credentials or shell on this machine.
+	if provider == protocol.DirectModelProvider {
+		return d.runDirectModelTask(ctx, task, taskLog)
+	}
+	if spec, ok := d.customProfileLaunchForRuntime(task.RuntimeID); ok && spec.profileKind == protocol.DirectModelProvider {
+		return TaskResult{}, fmt.Errorf("direct API profile requires an updated server runtime binding")
+	}
+
 	prepareTimeout := d.effectiveTaskPrepareTimeout()
 	prepareCtx, cancelPrepare := context.WithTimeoutCause(ctx, prepareTimeout, errTaskPrepareTimeout)
 	prepareComplete := false
@@ -9161,7 +9191,6 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// agent of the same provider installed, so when the runtime is custom we
 	// synthesize an AgentEntry instead of hard-failing on the !ok lookup.
 	var profileFixedArgs []string
-	var profileEnv map[string]string
 	// resolvedVersion is the CLI version of the built-in binary entry.Path
 	// resolves to, paired with the path by resolveAgentEntry so a just-upgraded
 	// codex is never launched under the previous version's policy (MUL-4486).
@@ -9180,7 +9209,6 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		// a discovery memo keyed on the command, and two spellings of the same
 		// runtime would key two entries.
 		profileFixedArgs = agent.FilterLaunchPrefix(provider, customSpec.fixedArgs, d.logger)
-		profileEnv = customSpec.env
 		ok = true
 		d.logger.Info("task uses custom runtime profile command",
 			"task_id", task.ID, "runtime_id", task.RuntimeID,
@@ -10300,13 +10328,6 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		agentCustomEnv = task.Agent.CustomEnv
 	}
 	layerCustomEnvAndHermesHome(agentEnv, agentCustomEnv, env.HermesHome, d.logger)
-	// Runtime profile credentials are isolated per profile and are authoritative
-	// over per-agent custom_env so one profile cannot accidentally use another
-	// provider's key.
-	for key, value := range profileEnv {
-		agentEnv[key] = value
-		daemonManagedEnvKeys = append(daemonManagedEnvKeys, key)
-	}
 	// Inject Lark auth sidecar env vars AFTER custom_env so agent settings
 	// cannot override the loopback proxy address, ephemeral CA, or token.
 	if larkSidecar != nil {

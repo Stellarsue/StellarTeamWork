@@ -22,6 +22,10 @@ const remoteApiUrl = isDev
 const docsUrl = isDev
   ? resolveDevDocsUrl(process.env)
   : resolveDocsUrl(process.env);
+// The Windows local Codex gateway is a loopback helper. In development the
+// default keeps the browser on localhost:3000 while forwarding only the local
+// Codex path to the helper. Production deployments must opt in explicitly.
+const localCodexGatewayUrl = process.env.LOCAL_CODEX_GATEWAY_URL || (isDev ? "http://127.0.0.1:47362" : undefined);
 
 // Parse hostnames from CORS_ALLOWED_ORIGINS so that Next.js dev server
 // allows cross-origin HMR / webpack requests (e.g. from Tailscale IPs).
@@ -62,8 +66,17 @@ const nextConfig: NextConfig = {
     return {
       // Run before file-system routes so /docs isn't shadowed by the
       // [workspaceSlug] dynamic segment.
-      beforeFiles: docsUrl
-        ? [
+      beforeFiles: [
+        ...(localCodexGatewayUrl
+          ? [
+              {
+                source: "/auth/local-codex/:path*",
+                destination: `${localCodexGatewayUrl}/auth/local-codex/:path*`,
+              },
+            ]
+          : []),
+        ...(docsUrl
+          ? [
             {
               source: "/docs",
               destination: `${docsUrl}/docs`,
@@ -73,7 +86,8 @@ const nextConfig: NextConfig = {
               destination: `${docsUrl}/docs/:path*`,
             },
           ]
-        : [],
+          : []),
+      ],
       afterFiles: remoteApiUrl
         ? [
             {

@@ -117,6 +117,22 @@ describe("ModelDropdown", () => {
     expect(onAutomaticChange).not.toHaveBeenCalled();
   });
 
+  it("uses the model configured by an OpenAI-compatible runtime profile", async () => {
+    const onAutomaticChange = vi.fn();
+    const { container } = renderDropdown({
+      runtimeDefaultModel: "MiniMax-M4",
+      onAutomaticChange,
+    });
+
+    await waitFor(() =>
+      expect(onAutomaticChange).toHaveBeenCalledWith("MiniMax-M4"),
+    );
+    openDropdown(container);
+
+    expect((await screen.findAllByText("MiniMax-M4")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("GPT-5.6 Sol")).toBeNull();
+  });
+
   it("routes unsupported model cleanup separately from user selections", async () => {
     discovery = async () => ({ models: [], supported: false });
     const onAutomaticChange = vi.fn();

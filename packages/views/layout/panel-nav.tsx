@@ -347,6 +347,7 @@ interface PanelLinkProps {
   trailing?: React.ReactNode;
   /** Runs before navigation, e.g. to select a list scope the page reads. */
   onNavigate?: () => void;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   onContextMenu?: React.MouseEventHandler<HTMLAnchorElement>;
   /** Rendered beside the link, inside the row's list item: a right-click menu,
    *  which must not nest inside the anchor. */
@@ -362,6 +363,7 @@ export function PanelLink({
   description,
   trailing,
   onNavigate,
+  onClick,
   onContextMenu,
   menu,
   className,
@@ -372,7 +374,7 @@ export function PanelLink({
         href={href}
         newTabTitle={label}
         aria-current={active ? "page" : undefined}
-        onClick={onNavigate}
+        onClick={onClick ?? onNavigate}
         onContextMenu={onContextMenu}
         {...panelRowAnchor(active)}
         className={cn(

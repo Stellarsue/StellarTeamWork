@@ -220,6 +220,7 @@ export function AgentDetailInspector({
     qoderRuntime,
     canDiscoverRuntimeModels,
     runtimeOptions,
+    runtimeDefaultModel,
     changeModel,
     changeRuntime,
   } = useExecutionControls({ agent, runtime, runtimes, currentUserId, update });
@@ -414,6 +415,7 @@ export function AgentDetailInspector({
                       variant="field"
                       showLabel={false}
                       runtimeId={agent.runtime_id}
+                      runtimeDefaultModel={runtimeDefaultModel}
                       runtimeOnline={canDiscoverRuntimeModels}
                       value={agent.model ?? ""}
                       canEdit={canEdit}

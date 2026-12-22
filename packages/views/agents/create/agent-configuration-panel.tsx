@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import {useQuery} from "@tanstack/react-query";
-import {runtimeModelsOptions} from "@multica/core/runtimes";
-import {findModelCapabilityEntry,thinkingLevelRequiredForProvider} from "../components/inspector/model-capability";
+import { useQuery } from "@tanstack/react-query";
+import {
+  runtimeModelsOptions,
+  runtimeProfileListOptions,
+} from "@multica/core/runtimes";
+import {
+  findModelCapabilityEntry,
+  thinkingLevelRequiredForProvider,
+} from "../components/inspector/model-capability";
 import {
   AGENT_DESCRIPTION_MAX_LENGTH,
   agentDescriptionLength,
@@ -98,6 +104,10 @@ export function AgentConfigurationPanel({
   // option unavailable. A draft that already picked people (restored, or
   // seeded before the plan changed) can still drop them or switch away.
   const wsId = useWorkspaceId();
+  const { data: runtimeProfiles = [] } = useQuery({
+    ...runtimeProfileListOptions(wsId),
+    enabled: Boolean(wsId && runtimes.some((runtime) => runtime.profile_id)),
+  });
   const invocationMembers = usePaidFeatureAccess(wsId, "agent_invocation_members", {
     hasExistingConfig: false,
   });
@@ -105,6 +115,15 @@ export function AgentConfigurationPanel({
   // The Qoder bridge refuses tasks from agents with skills or per-agent
   // config, so the fields that would produce them are not offered.
   const qoderRuntime = selectedRuntime?.provider === "qoder_cloud";
+  const selectedRuntimeProfile = selectedRuntime?.profile_id
+    ? runtimeProfiles.find(
+        (profile) => profile.id === selectedRuntime.profile_id,
+      ) ?? null
+    : null;
+  const runtimeDefaultModel =
+    selectedRuntimeProfile?.profile_kind === "openai_compatible"
+      ? selectedRuntimeProfile.openai_model?.trim() || null
+      : null;
   const handleRuntimeSelect = (id: string) => {
     if (id === draft.runtimeId) return;
     if (onRuntimeSelect) {
@@ -266,6 +285,7 @@ export function AgentConfigurationPanel({
             ) : (
               <ModelDropdown
                 runtimeId={selectedRuntime?.id ?? null}
+                runtimeDefaultModel={runtimeDefaultModel}
                 runtimeOnline={selectedRuntime?.status === "online"}
                 value={draft.model}
                 onChange={(value) =>
@@ -475,7 +495,13 @@ export function AgentExecutionOverrides({
 }) {
   const { t } = useT("agents");
   const runtimeOnline = runtime?.status === "online";
-  const modelsQuery = useQuery(runtimeModelsOptions(runtimeOnline && thinkingLevelRequiredForProvider(runtime?.provider ?? "") ? runtime?.id ?? null : null));
+  const modelsQuery = useQuery(
+    runtimeModelsOptions(
+      runtimeOnline && thinkingLevelRequiredForProvider(runtime?.provider ?? "")
+        ? runtime?.id ?? null
+        : null,
+    ),
+  );
   useEffect(() => {
     if (disabled || !thinkingLevelRequiredForProvider(runtime?.provider ?? "")) return;
     if (draft.thinkingLevel || !draft.model || !modelsQuery.isSuccess || !modelsQuery.data?.supported) return;

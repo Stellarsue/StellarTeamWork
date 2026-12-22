@@ -152,13 +152,13 @@ export const RUNTIME_PROFILE_PROTOCOL_FAMILIES = [
 ] as const;
 
 export type RuntimeProtocolFamily =
-  (typeof RUNTIME_PROFILE_PROTOCOL_FAMILIES)[number];
+  (typeof RUNTIME_PROFILE_PROTOCOL_FAMILIES)[number] | "openai_compatible";
 
 export const RUNTIME_PROFILE_RUNTIME_TYPES = [
   ...RUNTIME_PROFILE_PROTOCOL_FAMILIES,
   "omp",
 ] as const;
-export type RuntimeProfileType = (typeof RUNTIME_PROFILE_RUNTIME_TYPES)[number];
+export type RuntimeProfileType = (typeof RUNTIME_PROFILE_RUNTIME_TYPES)[number] | "openai_compatible";
 
 // Profile visibility mirrors RuntimeVisibility's vocabulary but uses the
 // workspace/private axis the server documents for profiles.

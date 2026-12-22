@@ -1,4 +1,4 @@
-"""Loopback-only Mac reader for the authenticated Multica gateway."""
+"""Loopback-only local reader for the authenticated Multica gateway."""
 from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json

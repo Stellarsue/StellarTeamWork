@@ -100,7 +100,7 @@ export function RuntimeProfilesDialog({
     if (intent === "create") {
       return { surface: "form", mode: "create", step: "family" };
     }
-    if (intent === "edit" && initialProfile) {
+    if (intent === "edit" && initialProfile && initialProfile.profile_kind !== "openai_compatible") {
       return { surface: "form", mode: "edit", profile: initialProfile };
     }
     return { surface: "browse" };
@@ -544,6 +544,7 @@ function DetailPanel({
   }
 
   const profile = entry.profile;
+  const direct = profile.profile_kind === "openai_compatible";
   const commandLine = formatCommandLine(
     profile.command_name,
     profile.fixed_args,
@@ -577,9 +578,20 @@ function DetailPanel({
               {runtimeTypeLabel(profileRuntimeType(profile))}
             </span>
           </DetailRow>
-          <DetailRow label={t(($) => $.profiles.detail.command)}>
-            <span className="font-mono text-caption">{commandLine}</span>
-          </DetailRow>
+          {direct ? (
+            <>
+              <DetailRow label={t(($) => $.openai_compatible.base_url_label)}>
+                {profile.openai_base_url}
+              </DetailRow>
+              <DetailRow label={t(($) => $.openai_compatible.model_label)}>
+                {profile.openai_model}
+              </DetailRow>
+            </>
+          ) : (
+            <DetailRow label={t(($) => $.profiles.detail.command)}>
+              <span className="font-mono text-caption">{commandLine}</span>
+            </DetailRow>
+          )}
           <DetailRow label={t(($) => $.profiles.detail.description)}>
             {profile.description ? (
               <span>{profile.description}</span>
@@ -593,15 +605,17 @@ function DetailPanel({
       </div>
 
       <div className="flex shrink-0 justify-end gap-2 border-t bg-muted/30 px-6 py-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onEdit(profile)}
-        >
-          <Pencil className="h-3.5 w-3.5" />
-          {t(($) => $.profiles.detail.edit)}
-        </Button>
+        {!direct && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onEdit(profile)}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            {t(($) => $.profiles.detail.edit)}
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"

@@ -291,7 +291,7 @@ Na página de detalhes do runtime, abra o menu de ações e escolha **Excluir ru
 
 ## Perfis de runtime personalizados
 
-A página de **runtimes** também permite adicionar vários perfis de **API compatível com OpenAI**. Cada perfil se torna um runtime Codex local isolado, com sua própria URL base, modelo e chave de API. As chaves são armazenadas com segurança pelo servidor e injetadas apenas quando esse perfil é executado.
+Em **Runtimes**, adicione uma **API compatível com OpenAI** com URL base, modelo e chave de API próprios. O daemon Multica coordena as tarefas. O servidor chama Chat Completions diretamente e guarda a chave. Este modo só aceita texto. Para editar arquivos locais ou executar comandos, escolha um runtime de CLI configurado separadamente, como o Codex.
 
 Se a sua equipe usa um wrapper interno, um executável com versão fixa ou precisa de argumentos fixos extras para uma ferramenta compatível, crie um **perfil de runtime personalizado**.
 

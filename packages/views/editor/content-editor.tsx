@@ -68,6 +68,7 @@ import {
   settleUploadNode,
 } from "./extensions/file-upload";
 import { configStore } from "@multica/core/config";
+import type { ShortcutChord } from "@multica/core/shortcuts";
 import { preprocessMarkdown } from "./utils/preprocess";
 import { repairEmptyListItems } from "./utils/repair-list-items";
 import { resolveClickIntent, useAppOrigin, useOptionalNavigation } from "../navigation";
@@ -162,6 +163,8 @@ interface ContentEditorBaseProps {
   className?: string;
   debounceMs?: number;
   onSubmit?: () => void;
+  /** Override the send chord for this editor without changing the global preference. */
+  submitShortcut?: ShortcutChord;
   /** Optional Alt/Option + Send chord (e.g. one-shot reverse steer/queue send in chat). */
   onAlternateSubmit?: () => void;
   /** Fixed annotation keys: Enter saves, Shift+Enter breaks, Mod+Enter submits. */
@@ -445,6 +448,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
       className,
       debounceMs = 300,
       onSubmit,
+      submitShortcut,
       onAlternateSubmit,
       onEnter,
       onBlur,
@@ -487,6 +491,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
     const onUpdateRef = useRef(onUpdate);
     const onEscapeRef = use(EditorEscapeContext);
     const onSubmitRef = useRef(onSubmit);
+    const submitShortcutRef = useRef<ShortcutChord | undefined>(submitShortcut);
     const onAlternateSubmitRef = useRef(onAlternateSubmit);
     const onEnterRef = useRef(onEnter);
     const onBlurRef = useRef(onBlur);
@@ -613,6 +618,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
     // Keep refs in sync without recreating editor
     onUpdateRef.current = onUpdate;
     onSubmitRef.current = onSubmit;
+    submitShortcutRef.current = submitShortcut;
     onAlternateSubmitRef.current = onAlternateSubmit;
     onEnterRef.current = onEnter;
     onBlurRef.current = onBlur;
@@ -698,6 +704,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
         placeholder: () => placeholderRef.current,
         queryClient,
         onSubmitRef,
+        getSubmitShortcut: () => submitShortcutRef.current,
         onAlternateSubmitRef,
         onEscapeRef,
         onEnterRef,

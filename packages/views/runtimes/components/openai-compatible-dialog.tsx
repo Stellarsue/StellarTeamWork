@@ -53,9 +53,7 @@ export function OpenAICompatibleDialog({
       const request = {
         display_name: name.trim(),
         profile_kind: "openai_compatible",
-        protocol_family: "codex",
-        runtime_type: "codex",
-        command_name: "codex",
+        command_name: "",
         openai_base_url: normalizedURL,
         openai_model: model.trim(),
         openai_api_key: apiKey,
@@ -101,7 +99,7 @@ export function OpenAICompatibleDialog({
               {openAIProfiles.map((profile) => (
                 <div
                   key={profile.id}
-                  className="flex items-center justify-between gap-3 text-sm"
+                  className="flex items-center justify-between gap-3 text-body"
                 >
                   <span className="truncate font-medium">{profile.display_name}</span>
                   <span className="truncate text-caption text-muted-foreground">
