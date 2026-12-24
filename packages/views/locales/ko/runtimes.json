@@ -184,6 +184,18 @@
     "fact_daemon_id": "데몬 ID",
     "usage_title": "사용량",
     "no_agents": "아직 이 런타임에 연결된 에이전트가 없습니다.",
+    "codex_providers": {
+      "title": "로컬 모델 공급자",
+      "current": "현재",
+      "endpoint": "엔드포인트",
+      "switch": "공급자 전환",
+      "switching": "전환 중...",
+      "after_switch": "새 공급자는 이후 실행에 사용됩니다.",
+      "empty": "데몬에서 로컬 Codex 공급자를 보고하지 않았습니다.",
+      "offline": "로컬 데몬이 오프라인입니다.",
+      "failed": "Codex 공급자를 전환할 수 없습니다.",
+      "switched": "Codex 공급자를 전환했습니다"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "공개 범위",
     "concurrency_title": "동시 실행",

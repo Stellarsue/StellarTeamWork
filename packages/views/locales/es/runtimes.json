@@ -183,6 +183,18 @@
     "fact_daemon_cli": "CLI del daemon",
     "fact_daemon_id": "ID del daemon",
     "no_agents": "Todavía no hay agentes vinculados a este runtime.",
+    "codex_providers": {
+      "title": "Proveedores de modelos locales",
+      "current": "Actual",
+      "endpoint": "Endpoint",
+      "switch": "Cambiar proveedor",
+      "switching": "Cambiando...",
+      "after_switch": "El nuevo proveedor se usará en futuras ejecuciones.",
+      "empty": "El daemon no ha informado de proveedores Codex locales.",
+      "offline": "El daemon local está desconectado.",
+      "failed": "No se pudo cambiar el proveedor de Codex.",
+      "switched": "Proveedor de Codex cambiado"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "Visibilidad",
     "visibility_label": {

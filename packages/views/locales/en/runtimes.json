@@ -184,6 +184,18 @@
     "fact_daemon_id": "Daemon ID",
     "usage_title": "Usage",
     "no_agents": "No agents are bound to this runtime yet.",
+    "codex_providers": {
+      "title": "Local model providers",
+      "current": "Current",
+      "endpoint": "Endpoint",
+      "switch": "Switch provider",
+      "switching": "Switching...",
+      "after_switch": "The new provider will be used for future runs.",
+      "empty": "The daemon has not reported any local Codex providers.",
+      "offline": "The local daemon is offline.",
+      "failed": "Unable to switch the Codex provider.",
+      "switched": "Codex provider switched"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "Visibility",
     "concurrency_title": "Concurrency",

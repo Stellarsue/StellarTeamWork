@@ -113,6 +113,10 @@ When a newer release is available for a standalone CLI daemon, runtime owners an
 
 Installation starts automatically once the last running task finishes. Only one unfinished update is allowed per machine; a queued update expires after 24 hours if the machine never becomes idle, and can be cancelled until installation begins. Daemons on older CLI versions without queue support refuse remote updates while busy; retry once the machine is idle. Daemons launched by Multica Desktop are managed by Desktop and upgraded with the Desktop app instead.
 
+### Switching Codex providers [#switching-codex-providers]
+
+On a local Codex runtime, the runtime detail page lists the providers reported from that machine's `$CODEX_HOME/config.toml`. Runtime owners and workspace admins can choose another configured provider and click **Switch provider**. The daemon updates only the shared `model_provider` setting and keeps credentials and provider definitions on the machine. The change applies to future runs; a run already in progress keeps its current process.
+
 ## Dispatch and online status
 
 Once registered, a runtime keeps a persistent connection. When a new run enters the queue, the server notifies the matching daemon; the daemon also polls periodically so a dropped connection does not lose the notification. When a runtime is online with spare capacity, runs usually start immediately.

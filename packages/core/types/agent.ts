@@ -1416,6 +1416,35 @@ export interface RuntimeModel {
   supports_explicit_standard_service_tier?: boolean;
 }
 
+/** Safe metadata for a provider configured in a local Codex config.toml. */
+export interface CodexModelProvider {
+  id: string;
+  name?: string;
+  base_url?: string;
+  wire_api?: string;
+  requires_openai_auth?: boolean;
+  supports_websockets?: boolean;
+}
+
+export type CodexProviderSwitchStatus =
+  | "pending"
+  | "running"
+  | "completed"
+  | "failed"
+  | "timeout";
+
+export interface CodexProviderSwitchRequest {
+  id: string;
+  runtime_id: string;
+  provider_id: string;
+  status: CodexProviderSwitchStatus;
+  current_provider?: string;
+  providers?: CodexModelProvider[];
+  error?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 /**
  * A model the runtime named but will not run on that host — today only Claude
  * Code, reporting one that needs a newer CLI than the installed one.

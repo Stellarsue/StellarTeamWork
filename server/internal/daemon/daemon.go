@@ -3184,6 +3184,23 @@ func (d *Daemon) registerRuntimesForWorkspaceLocked(ctx context.Context, workspa
 	return resp, profileSig, preserveProvidersFromProbe(unavailable, belowMinimum), err
 }
 
+func (d *Daemon) codexProviderMetadata() (string, []protocol.CodexModelProvider) {
+	current, providers, err := execenv.ListCodexModelProviders()
+	if err != nil {
+		d.logger.Debug("Codex provider metadata unavailable", "error", err)
+		return "", nil
+	}
+	wire := make([]protocol.CodexModelProvider, len(providers))
+	for i, provider := range providers {
+		wire[i] = protocol.CodexModelProvider{
+			ID: provider.ID, Name: provider.Name, BaseURL: provider.BaseURL,
+			WireAPI: provider.WireAPI, RequiresOpenAIAuth: provider.RequiresOpenAIAuth,
+			SupportsWebsockets: provider.SupportsWebsockets,
+		}
+	}
+	return current, wire
+}
+
 // preserveProvidersFromProbe returns the providers whose absence from a
 // registration payload must NOT be read as "this workspace should stop hosting
 // them", keyed by provider.
@@ -3269,16 +3286,19 @@ func (d *Daemon) registerRuntimesForWorkspaceBatchLocked(ctx context.Context, wo
 		return nil, profileSig, ErrNoRuntimesToRegister
 	}
 
+	codexProvider, codexProviders := d.codexProviderMetadata()
 	req := map[string]any{
-		"workspace_id":      workspaceID,
-		"daemon_id":         d.cfg.DaemonID,
-		"legacy_daemon_ids": d.cfg.LegacyDaemonIDs,
-		"device_name":       d.cfg.DeviceName,
-		"cli_version":       d.cfg.CLIVersion,
-		"launched_by":       d.cfg.LaunchedBy,
-		"cli_tools":         d.snapshotCLITools(ctx),
-		"runtimes":          runtimes,
-		"failed_profiles":   failedProfiles,
+		"workspace_id":          workspaceID,
+		"daemon_id":             d.cfg.DaemonID,
+		"legacy_daemon_ids":     d.cfg.LegacyDaemonIDs,
+		"device_name":           d.cfg.DeviceName,
+		"cli_version":           d.cfg.CLIVersion,
+		"launched_by":           d.cfg.LaunchedBy,
+		"cli_tools":             d.snapshotCLITools(ctx),
+		"codex_model_provider":  codexProvider,
+		"codex_model_providers": codexProviders,
+		"runtimes":              runtimes,
+		"failed_profiles":       failedProfiles,
 	}
 
 	resp, err := d.client.Register(ctx, req)
@@ -3317,15 +3337,18 @@ func (d *Daemon) registerBuiltinRuntimesForWorkspaceLocked(ctx context.Context, 
 	if len(runtimes) == 0 {
 		return nil, ErrNoRuntimesToRegister
 	}
+	codexProvider, codexProviders := d.codexProviderMetadata()
 	req := map[string]any{
-		"workspace_id":      workspaceID,
-		"daemon_id":         d.cfg.DaemonID,
-		"legacy_daemon_ids": d.cfg.LegacyDaemonIDs,
-		"device_name":       d.cfg.DeviceName,
-		"cli_version":       d.cfg.CLIVersion,
-		"launched_by":       d.cfg.LaunchedBy,
-		"cli_tools":         d.snapshotCLITools(ctx),
-		"runtimes":          runtimes,
+		"workspace_id":          workspaceID,
+		"daemon_id":             d.cfg.DaemonID,
+		"legacy_daemon_ids":     d.cfg.LegacyDaemonIDs,
+		"device_name":           d.cfg.DeviceName,
+		"cli_version":           d.cfg.CLIVersion,
+		"launched_by":           d.cfg.LaunchedBy,
+		"cli_tools":             d.snapshotCLITools(ctx),
+		"codex_model_provider":  codexProvider,
+		"codex_model_providers": codexProviders,
+		"runtimes":              runtimes,
 		// Deliberately empty: this call carries no profiles, so it must not
 		// report profile failures either.
 		"failed_profiles": []map[string]string{},
@@ -5330,12 +5353,13 @@ func (d *Daemon) handleHeartbeatActions(ctx context.Context, runtimeID string, r
 	if resp == nil {
 		return
 	}
-	if resp.PendingRestart != nil || resp.PendingUpdate != nil || resp.PendingModelList != nil || resp.PendingLocalSkills != nil || resp.PendingLocalSkillImport != nil {
+	if resp.PendingRestart != nil || resp.PendingUpdate != nil || resp.PendingModelList != nil || resp.PendingCodexProviderSwitch != nil || resp.PendingLocalSkills != nil || resp.PendingLocalSkillImport != nil {
 		d.logger.Debug("heartbeat: pending actions",
 			"runtime_id", runtimeID,
 			"restart", resp.PendingRestart != nil,
 			"update", resp.PendingUpdate != nil,
 			"model_list", resp.PendingModelList != nil,
+			"codex_provider_switch", resp.PendingCodexProviderSwitch != nil,
 			"local_skills", resp.PendingLocalSkills != nil,
 			"local_skill_import", resp.PendingLocalSkillImport != nil,
 		)
@@ -5349,6 +5373,11 @@ func (d *Daemon) handleHeartbeatActions(ctx context.Context, runtimeID string, r
 	if resp.PendingModelList != nil {
 		if rt := d.findRuntime(runtimeID); rt != nil {
 			go d.handleModelList(ctx, *rt, resp.PendingModelList.ID)
+		}
+	}
+	if resp.PendingCodexProviderSwitch != nil {
+		if rt := d.findRuntime(runtimeID); rt != nil {
+			go d.handleCodexProviderSwitch(ctx, *rt, *resp.PendingCodexProviderSwitch)
 		}
 	}
 	if resp.PendingLocalSkills != nil {
@@ -5367,6 +5396,33 @@ func (d *Daemon) handleHeartbeatActions(ctx context.Context, runtimeID string, r
 		if rt := d.findRuntime(runtimeID); rt != nil {
 			go d.handleLocalSkillImport(ctx, *rt, *resp.PendingLocalSkillImport)
 		}
+	}
+}
+
+func (d *Daemon) handleCodexProviderSwitch(ctx context.Context, rt Runtime, request protocol.DaemonHeartbeatPendingCodexProviderSwitch) {
+	d.logger.Info("Codex provider switch requested", "runtime_id", rt.ID, "request_id", request.ID, "provider_id", request.ProviderID)
+	current, providers, err := execenv.SwitchCodexModelProvider(request.ProviderID)
+	if err != nil {
+		d.logger.Warn("Codex provider switch failed", "runtime_id", rt.ID, "request_id", request.ID, "error", err)
+		if reportErr := d.client.ReportCodexProviderSwitch(ctx, rt.ID, request.ID, map[string]any{
+			"status": "failed", "error": err.Error(),
+		}); reportErr != nil {
+			d.logger.Warn("report Codex provider switch failure failed", "runtime_id", rt.ID, "request_id", request.ID, "error", reportErr)
+		}
+		return
+	}
+	wireProviders := make([]protocol.CodexModelProvider, len(providers))
+	for i, provider := range providers {
+		wireProviders[i] = protocol.CodexModelProvider{
+			ID: provider.ID, Name: provider.Name, BaseURL: provider.BaseURL,
+			WireAPI: provider.WireAPI, RequiresOpenAIAuth: provider.RequiresOpenAIAuth,
+			SupportsWebsockets: provider.SupportsWebsockets,
+		}
+	}
+	if err := d.client.ReportCodexProviderSwitch(ctx, rt.ID, request.ID, map[string]any{
+		"status": "completed", "current_provider": current, "providers": wireProviders,
+	}); err != nil {
+		d.logger.Warn("report Codex provider switch failed", "runtime_id", rt.ID, "request_id", request.ID, "error", err)
 	}
 }
 

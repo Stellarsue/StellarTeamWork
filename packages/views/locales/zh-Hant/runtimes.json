@@ -184,6 +184,18 @@
     "fact_daemon_id": "守護程序 ID",
     "usage_title": "用量",
     "no_agents": "還沒有 AI 代理繫結到這個執行時。",
+    "codex_providers": {
+      "title": "本機模型供應商",
+      "current": "目前",
+      "endpoint": "端點",
+      "switch": "切換供應商",
+      "switching": "切換中...",
+      "after_switch": "新供應商會在後續執行中生效。",
+      "empty": "守護程式尚未回報本機 Codex 供應商。",
+      "offline": "本機守護程式已離線。",
+      "failed": "無法切換 Codex 供應商。",
+      "switched": "Codex 供應商已切換"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "可見性",
     "concurrency_title": "並行",

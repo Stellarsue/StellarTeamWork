@@ -184,6 +184,18 @@
     "fact_daemon_id": "守护进程 ID",
     "usage_title": "用量",
     "no_agents": "还没有智能体绑定到这个运行时。",
+    "codex_providers": {
+      "title": "本地模型供应商",
+      "current": "当前",
+      "endpoint": "接口地址",
+      "switch": "切换供应商",
+      "switching": "切换中...",
+      "after_switch": "新供应商会在后续运行中生效。",
+      "empty": "守护进程还没有上报本地 Codex 供应商。",
+      "offline": "本地守护进程已离线。",
+      "failed": "无法切换 Codex 供应商。",
+      "switched": "Codex 供应商已切换"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "可见性",
     "concurrency_title": "并发",

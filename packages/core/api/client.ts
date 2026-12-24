@@ -150,6 +150,7 @@ import type {
   DashboardFailureBySquad,
   RuntimeUpdate,
   RuntimeModelListRequest,
+  CodexProviderSwitchRequest,
   RuntimeLocalSkillListRequest,
   CreateRuntimeLocalSkillImportRequest,
   RuntimeLocalSkillImportRequest,
@@ -650,6 +651,8 @@ import {
   EMPTY_LIST_GITHUB_REPOSITORIES_RESPONSE,
   RuntimeModelListRequestSchema,
   MALFORMED_RUNTIME_MODEL_LIST_REQUEST,
+  CodexProviderSwitchRequestSchema,
+  MALFORMED_CODEX_PROVIDER_SWITCH_REQUEST,
   SkillSchema,
   EMPTY_SKILL,
   SkillSummaryListSchema,
@@ -3708,6 +3711,40 @@ export class ApiClient {
         runtime_id: runtimeId,
       },
       { endpoint: "GET /api/runtimes/{id}/models/{requestId}" },
+    );
+  }
+
+  async initiateCodexProviderSwitch(
+    runtimeId: string,
+    providerId: string,
+  ): Promise<CodexProviderSwitchRequest> {
+    const raw = await this.fetch<unknown>(
+      `/api/runtimes/${runtimeId}/codex-providers`,
+      {
+        method: "POST",
+        body: JSON.stringify({ provider_id: providerId }),
+      },
+    );
+    return parseWithFallback(
+      raw,
+      CodexProviderSwitchRequestSchema,
+      { ...MALFORMED_CODEX_PROVIDER_SWITCH_REQUEST, runtime_id: runtimeId, provider_id: providerId },
+      { endpoint: "POST /api/runtimes/:id/codex-providers" },
+    );
+  }
+
+  async getCodexProviderSwitchResult(
+    runtimeId: string,
+    requestId: string,
+  ): Promise<CodexProviderSwitchRequest> {
+    const raw = await this.fetch<unknown>(
+      `/api/runtimes/${runtimeId}/codex-providers/${requestId}`,
+    );
+    return parseWithFallback(
+      raw,
+      CodexProviderSwitchRequestSchema,
+      { ...MALFORMED_CODEX_PROVIDER_SWITCH_REQUEST, id: requestId, runtime_id: runtimeId },
+      { endpoint: "GET /api/runtimes/:id/codex-providers/:requestId" },
     );
   }
 

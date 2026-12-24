@@ -184,6 +184,18 @@
     "fact_daemon_id": "デーモン ID",
     "usage_title": "使用量",
     "no_agents": "まだこのランタイムに紐づいたエージェントがありません。",
+    "codex_providers": {
+      "title": "ローカルモデルプロバイダー",
+      "current": "現在",
+      "endpoint": "エンドポイント",
+      "switch": "プロバイダーを切り替え",
+      "switching": "切り替え中...",
+      "after_switch": "新しいプロバイダーは今後の実行で使用されます。",
+      "empty": "デーモンからローカル Codex プロバイダーが報告されていません。",
+      "offline": "ローカルデーモンはオフラインです。",
+      "failed": "Codex プロバイダーを切り替えられません。",
+      "switched": "Codex プロバイダーを切り替えました"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "公開範囲",
     "concurrency_title": "同時実行数",

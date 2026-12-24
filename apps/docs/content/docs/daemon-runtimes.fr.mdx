@@ -113,6 +113,10 @@ Lorsqu'une version plus récente est disponible pour un daemon CLI autonome, les
 
 L'installation démarre automatiquement dès que la dernière tâche en cours se termine. Une seule mise à jour inachevée est autorisée par machine ; une mise à jour en attente expire après 24 heures si la machine ne devient jamais inactive, et peut être annulée tant que l'installation n'a pas commencé. Les daemons sur une version plus ancienne sans prise en charge de la file d'attente refusent la mise à jour à distance tant que la machine est occupée ; réessayez lorsqu'elle est inactive. Les daemons lancés par Multica Desktop sont gérés par Desktop et mis à jour avec l'application Desktop.
 
+### Changer de fournisseur Codex [#switching-codex-providers]
+
+Sur un runtime Codex local, la page de détails liste les fournisseurs signalés par le `$CODEX_HOME/config.toml` de cette machine. Le propriétaire du runtime et les administrateurs de l’espace de travail peuvent choisir un autre fournisseur configuré, puis cliquer sur **Changer de fournisseur**. Le daemon ne modifie que `model_provider`; les identifiants et définitions restent sur la machine. Le changement s’applique aux prochaines exécutions ; une exécution en cours conserve son processus.
+
 ## Distribution et statut en ligne
 
 Une fois enregistré, un runtime maintient une connexion persistante. Lorsqu'une nouvelle exécution entre dans la file d'attente, le serveur prévient le daemon concerné ; le daemon interroge aussi le serveur périodiquement pour ne pas manquer une notification si la connexion tombe. Lorsqu'un runtime est en ligne et dispose de capacité libre, les exécutions démarrent généralement immédiatement.

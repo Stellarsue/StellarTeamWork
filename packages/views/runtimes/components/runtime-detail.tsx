@@ -63,6 +63,7 @@ import { DeleteRuntimeProfileDialog } from "./delete-runtime-profile-dialog";
 import { runtimeRowLabel } from "./runtime-machines";
 import { useT, useTimeAgo } from "../../i18n";
 import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
+import { CodexProviderSection } from "./codex-provider-section";
 
 function getCliVersion(metadata: Record<string, unknown>): string | null {
   if (
@@ -233,6 +234,12 @@ export function RuntimeDetail({
               agentHref={(id) => paths.agentDetail(id)}
             />
           </ObjectSection>
+
+          {runtime.runtime_mode === "local" && runtime.provider === "codex" && (
+            <ObjectSection title={t(($) => $.detail.codex_providers.title)}>
+              <CodexProviderSection runtime={runtime} canEdit={!!canEditRuntime} />
+            </ObjectSection>
+          )}
 
           {canReadRuntime && runtimeReportsRateLimits(runtime.provider) && (
             <ObjectSection title={t(($) => $.rate_limits.title)}>

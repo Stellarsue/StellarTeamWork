@@ -428,12 +428,14 @@ type DaemonRegisterRequest struct {
 	// may have registered under before switching to a persistent UUID. The
 	// handler merges any matching runtime rows into the new row so agents
 	// and tasks keep working without manual intervention.
-	LegacyDaemonIDs []string                          `json:"legacy_daemon_ids"`
-	DeviceName      string                            `json:"device_name"`
-	CLIVersion      string                            `json:"cli_version"` // multica CLI version
-	LaunchedBy      string                            `json:"launched_by"` // "desktop" when spawned by the Electron app
-	CLITools        map[string]protocol.CLIToolStatus `json:"cli_tools,omitempty"`
-	Runtimes        []struct {
+	LegacyDaemonIDs     []string                          `json:"legacy_daemon_ids"`
+	DeviceName          string                            `json:"device_name"`
+	CLIVersion          string                            `json:"cli_version"` // multica CLI version
+	LaunchedBy          string                            `json:"launched_by"` // "desktop" when spawned by the Electron app
+	CLITools            map[string]protocol.CLIToolStatus `json:"cli_tools,omitempty"`
+	CodexModelProvider  string                            `json:"codex_model_provider,omitempty"`
+	CodexModelProviders []protocol.CodexModelProvider     `json:"codex_model_providers,omitempty"`
+	Runtimes            []struct {
 		Name        string `json:"name"`
 		RuntimeMode string `json:"runtime_mode,omitempty"`
 		Type        string `json:"type"`
@@ -917,6 +919,12 @@ func (h *Handler) DaemonRegister(w http.ResponseWriter, r *http.Request) {
 		}
 		if cleanTools := sanitizeCLIToolsMap(req.CLITools); len(cleanTools) > 0 {
 			metaMap["cli_tools"] = cleanTools
+		}
+		if provider == "codex" {
+			if providers := sanitizeCodexProviders(req.CodexModelProviders); len(providers) > 0 {
+				metaMap["codex_model_provider"] = strings.TrimSpace(req.CodexModelProvider)
+				metaMap["codex_model_providers"] = providers
+			}
 		}
 		metadata, _ := json.Marshal(metaMap)
 
@@ -1790,6 +1798,9 @@ func (h *Handler) daemonHeartbeatSingle(w http.ResponseWriter, r *http.Request, 
 	if ack.PendingModelList != nil {
 		resp["pending_model_list"] = ack.PendingModelList
 	}
+	if ack.PendingCodexProviderSwitch != nil {
+		resp["pending_codex_provider_switch"] = ack.PendingCodexProviderSwitch
+	}
 	if ack.PendingLocalSkills != nil {
 		resp["pending_local_skills"] = ack.PendingLocalSkills
 	}
@@ -2245,6 +2256,25 @@ func (h *Handler) processHeartbeat(ctx context.Context, runtimeID string, req pr
 			slog.Warn("model list HasPending timed out", "runtime_id", runtimeID, "elapsed_ms", m.ProbeModelMs)
 		} else {
 			slog.Warn("model list HasPending failed", "error", probeModelErr, "runtime_id", runtimeID)
+		}
+	}
+
+	// Provider switches use their own short-lived queue so a user can change
+	// the local Codex configuration without mixing control work into model
+	// discovery requests.
+	if h.CodexProviderSwitchStore != nil {
+		hasSwitch, probeErr := probeHeartbeatQueue(ctx, runtimeID, nil, h.CodexProviderSwitchStore.HasPending)
+		if probeErr == nil && hasSwitch {
+			pendingSwitch, popErr := h.CodexProviderSwitchStore.PopPending(ctx, runtimeID)
+			if popErr != nil {
+				slog.Warn("Codex provider switch PopPending failed", "error", popErr, "runtime_id", runtimeID)
+			} else if pendingSwitch != nil {
+				ack.PendingCodexProviderSwitch = &protocol.DaemonHeartbeatPendingCodexProviderSwitch{
+					ID: pendingSwitch.ID, ProviderID: pendingSwitch.ProviderID,
+				}
+			}
+		} else if probeErr != nil {
+			slog.Warn("Codex provider switch HasPending failed", "error", probeErr, "runtime_id", runtimeID)
 		}
 	}
 

@@ -222,10 +222,11 @@ type WorkspacesChangedPayload struct{}
 // heartbeat, which claims whatever is queued) — so an unknown value from a
 // newer server stays safe on an older daemon.
 const (
-	PendingWorkKindRestart          = "restart"
-	PendingWorkKindModelList        = "model_list"
-	PendingWorkKindLocalSkills      = "local_skills"
-	PendingWorkKindLocalSkillImport = "local_skill_import"
+	PendingWorkKindRestart             = "restart"
+	PendingWorkKindModelList           = "model_list"
+	PendingWorkKindCodexProviderSwitch = "codex_provider_switch"
+	PendingWorkKindLocalSkills         = "local_skills"
+	PendingWorkKindLocalSkillImport    = "local_skill_import"
 	// PendingWorkKindEnvironmentCommand asks a daemon that supports it to claim
 	// its queued environment commands instead of heartbeating. Older daemons
 	// heartbeat as for any kind, which claims nothing.
@@ -234,6 +235,25 @@ const (
 	// hardcoded multica-ai/multica check or star action via local gh CLI.
 	PendingWorkKindGithubStar = "github_star"
 )
+
+// CodexModelProvider is the non-secret provider metadata reported by a local
+// daemon. Credentials, environment variable values, and auth tokens never
+// cross the daemon/server boundary.
+type CodexModelProvider struct {
+	ID                 string `json:"id"`
+	Name               string `json:"name,omitempty"`
+	BaseURL            string `json:"base_url,omitempty"`
+	WireAPI            string `json:"wire_api,omitempty"`
+	RequiresOpenAIAuth bool   `json:"requires_openai_auth,omitempty"`
+	SupportsWebsockets bool   `json:"supports_websockets,omitempty"`
+}
+
+// DaemonHeartbeatPendingCodexProviderSwitch describes a request for the local
+// daemon to change the active Codex model provider.
+type DaemonHeartbeatPendingCodexProviderSwitch struct {
+	ID         string `json:"id"`
+	ProviderID string `json:"provider_id"`
+}
 
 const (
 	GithubStarActionCheck = "check"
@@ -597,15 +617,16 @@ type DaemonHeartbeatRequestPayload struct {
 // and re-registers; without it the dead UUID would keep heartbeating until the
 // daemon process restarts.
 type DaemonHeartbeatAckPayload struct {
-	PendingRestart          *PendingRestart                         `json:"pending_restart,omitempty"`
-	RuntimeID               string                                  `json:"runtime_id"`
-	Status                  string                                  `json:"status"`
-	ServerCapabilities      []string                                `json:"server_capabilities,omitempty"`
-	RuntimeGone             bool                                    `json:"runtime_gone,omitempty"`
-	PendingUpdate           *DaemonHeartbeatPendingUpdate           `json:"pending_update,omitempty"`
-	PendingModelList        *DaemonHeartbeatPendingModelList        `json:"pending_model_list,omitempty"`
-	PendingLocalSkills      *DaemonHeartbeatPendingLocalSkills      `json:"pending_local_skills,omitempty"`
-	PendingLocalSkillImport *DaemonHeartbeatPendingLocalSkillImport `json:"pending_local_skill_import,omitempty"`
+	PendingRestart             *PendingRestart                            `json:"pending_restart,omitempty"`
+	RuntimeID                  string                                     `json:"runtime_id"`
+	Status                     string                                     `json:"status"`
+	ServerCapabilities         []string                                   `json:"server_capabilities,omitempty"`
+	RuntimeGone                bool                                       `json:"runtime_gone,omitempty"`
+	PendingUpdate              *DaemonHeartbeatPendingUpdate              `json:"pending_update,omitempty"`
+	PendingModelList           *DaemonHeartbeatPendingModelList           `json:"pending_model_list,omitempty"`
+	PendingCodexProviderSwitch *DaemonHeartbeatPendingCodexProviderSwitch `json:"pending_codex_provider_switch,omitempty"`
+	PendingLocalSkills         *DaemonHeartbeatPendingLocalSkills         `json:"pending_local_skills,omitempty"`
+	PendingLocalSkillImport    *DaemonHeartbeatPendingLocalSkillImport    `json:"pending_local_skill_import,omitempty"`
 	// PendingLocalSkillImports carries multiple import requests in a single
 	// heartbeat so the daemon can process them concurrently. Old daemons
 	// that don't know this field silently ignore it (standard JSON behavior)

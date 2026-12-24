@@ -258,17 +258,18 @@ type Handler struct {
 	Features entitlement.FeatureProvider
 	// SeatCapacity executes Cloud's pre-purchased human-seat protocol. Nil or
 	// disabled preserves self-hosted behavior.
-	SeatCapacity          seatcapacity.Executor
-	SeatCapacityLocker    seatcapacity.WorkspaceLocker
-	SeatCapacityWorker    *seatcapacity.Worker
-	EmailService          *service.EmailService
-	Restarts              *RestartStore
-	UpdateStore           UpdateStore
-	ModelListStore        ModelListStore
-	LocalSkillListStore   LocalSkillListStore
-	LocalSkillImportStore LocalSkillImportStore
-	GithubStarRelayStore  GithubStarRelayStore
-	FeatureFlags          *featureflag.Service
+	SeatCapacity             seatcapacity.Executor
+	SeatCapacityLocker       seatcapacity.WorkspaceLocker
+	SeatCapacityWorker       *seatcapacity.Worker
+	EmailService             *service.EmailService
+	Restarts                 *RestartStore
+	UpdateStore              UpdateStore
+	ModelListStore           ModelListStore
+	CodexProviderSwitchStore CodexProviderSwitchStore
+	LocalSkillListStore      LocalSkillListStore
+	LocalSkillImportStore    LocalSkillImportStore
+	GithubStarRelayStore     GithubStarRelayStore
+	FeatureFlags             *featureflag.Service
 	// Collab is the live co-editing service for docs. Nil turns live editing
 	// off: docs save through the REST autosave path.
 	Collab *collab.Client
@@ -595,6 +596,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 		Restarts:                     NewRestartStore(nil),
 		UpdateStore:                  NewInMemoryUpdateStore(),
 		ModelListStore:               NewInMemoryModelListStore(),
+		CodexProviderSwitchStore:     NewInMemoryCodexProviderSwitchStore(),
 		ModelCatalogCache:            NewInMemoryModelCatalogCache(),
 		LocalSkillListStore:          NewInMemoryLocalSkillListStore(),
 		LocalSkillImportStore:        NewInMemoryLocalSkillImportStore(),

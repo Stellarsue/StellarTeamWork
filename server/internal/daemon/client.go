@@ -1061,6 +1061,13 @@ func (c *Client) ReportModelListResult(ctx context.Context, runtimeID, requestID
 	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/models/%s/result", runtimeID, requestID), result, nil)
 }
 
+// ReportCodexProviderSwitch sends the local Codex provider switch result back
+// to the server. The result contains only the current provider and safe
+// provider metadata, never credentials.
+func (c *Client) ReportCodexProviderSwitch(ctx context.Context, runtimeID, requestID string, result map[string]any) error {
+	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/codex-providers/%s/result", runtimeID, requestID), result, nil)
+}
+
 // ReportLocalSkillListResult sends the runtime-local-skill inventory back to the server.
 func (c *Client) ReportLocalSkillListResult(ctx context.Context, runtimeID, requestID string, result map[string]any) error {
 	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/local-skills/%s/result", runtimeID, requestID), result, nil)

@@ -114,6 +114,7 @@ import type {
   PluginSurfaceLaunch,
   ResourceLabelsResponse,
   RuntimeModelListRequest,
+  CodexProviderSwitchRequest,
   SearchIssuesResponse,
   SearchProjectsResponse,
   ShareLink,
@@ -4850,6 +4851,37 @@ export const MALFORMED_RUNTIME_MODEL_LIST_REQUEST: RuntimeModelListRequest = {
   status: "failed",
   supported: true,
   error: "invalid model discovery response",
+  created_at: "",
+  updated_at: "",
+};
+
+const CodexModelProviderSchema = z.object({
+  id: z.string().default(""),
+  name: z.string().optional(),
+  base_url: z.string().optional(),
+  wire_api: z.string().optional(),
+  requires_openai_auth: z.boolean().optional(),
+  supports_websockets: z.boolean().optional(),
+}).loose();
+
+export const CodexProviderSwitchRequestSchema = z.object({
+  id: z.string().default(""),
+  runtime_id: z.string().default(""),
+  provider_id: z.string().default(""),
+  status: z.enum(["pending", "running", "completed", "failed", "timeout"]).catch("failed"),
+  current_provider: z.string().optional(),
+  providers: z.array(CodexModelProviderSchema).optional(),
+  error: z.string().optional(),
+  created_at: z.string().default(""),
+  updated_at: z.string().default(""),
+}).loose();
+
+export const MALFORMED_CODEX_PROVIDER_SWITCH_REQUEST: CodexProviderSwitchRequest = {
+  id: "",
+  runtime_id: "",
+  provider_id: "",
+  status: "failed",
+  error: "invalid Codex provider switch response",
   created_at: "",
   updated_at: "",
 };

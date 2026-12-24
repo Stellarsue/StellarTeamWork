@@ -184,6 +184,18 @@
     "fact_daemon_id": "ID du daemon",
     "usage_title": "Consommation",
     "no_agents": "Aucun agent n'est encore associé à ce runtime.",
+    "codex_providers": {
+      "title": "Fournisseurs de modèles locaux",
+      "current": "Actuel",
+      "endpoint": "Point de terminaison",
+      "switch": "Changer de fournisseur",
+      "switching": "Changement...",
+      "after_switch": "Le nouveau fournisseur sera utilisé pour les prochaines exécutions.",
+      "empty": "Le daemon n’a signalé aucun fournisseur Codex local.",
+      "offline": "Le daemon local est hors ligne.",
+      "failed": "Impossible de changer le fournisseur Codex.",
+      "switched": "Fournisseur Codex changé"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "Visibilité",
     "concurrency_title": "Concurrence",

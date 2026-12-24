@@ -184,6 +184,18 @@
     "fact_daemon_id": "ID do daemon",
     "usage_title": "Uso",
     "no_agents": "Nenhum agente está vinculado a este runtime ainda.",
+    "codex_providers": {
+      "title": "Provedores de modelos locais",
+      "current": "Atual",
+      "endpoint": "Endpoint",
+      "switch": "Trocar provedor",
+      "switching": "Trocando...",
+      "after_switch": "O novo provedor será usado nas próximas execuções.",
+      "empty": "O daemon não informou provedores Codex locais.",
+      "offline": "O daemon local está offline.",
+      "failed": "Não foi possível trocar o provedor Codex.",
+      "switched": "Provedor Codex alterado"
+    },
     "diagnostics_cli": "CLI",
     "diagnostics_visibility": "Visibilidade",
     "concurrency_title": "Concorrência",

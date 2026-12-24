@@ -113,6 +113,10 @@ Quando uma versão mais recente estiver disponível para um daemon standalone da
 
 A instalação começa automaticamente assim que a última tarefa em execução termina. Apenas uma atualização inacabada é permitida por máquina; uma atualização na fila expira após 24 horas se a máquina nunca ficar ociosa, e pode ser cancelada até que a instalação comece. Daemons em versões mais antigas da CLI sem suporte a fila recusam atualizações remotas enquanto estão ocupados; tente novamente quando a máquina estiver ociosa. Daemons iniciados pelo Multica Desktop são gerenciados pelo Desktop e atualizados junto com o aplicativo Desktop.
 
+### Trocando provedores do Codex [#switching-codex-providers]
+
+Em um runtime local do Codex, a página de detalhes lista os provedores informados pelo `$CODEX_HOME/config.toml` daquele computador. O proprietário do runtime e os administradores do espaço de trabalho podem escolher outro provedor configurado e clicar em **Trocar provedor**. O daemon altera somente `model_provider`; credenciais e definições ficam no computador. A mudança vale para próximas execuções; uma execução em andamento mantém o processo atual.
+
 ## Despacho e status online
 
 Depois de registrado, um runtime mantém uma conexão persistente. Quando uma nova execução entra na fila, o servidor notifica o daemon correspondente; o daemon também faz polling periodicamente para que uma queda de conexão não perca a notificação. Quando um runtime está online com capacidade livre, as execuções geralmente começam imediatamente.
