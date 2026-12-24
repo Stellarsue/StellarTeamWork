@@ -14,6 +14,7 @@ export const issueViewKeys = {
   detail: (wsId: string, id: string) =>
     [...issueViewKeys.all(wsId), "detail", id] as const,
   everywhere: (wsId: string) => [...issueViewKeys.all(wsId), "everywhere"] as const,
+  issue: (wsId: string, issueId: string) => [...issueViewKeys.all(wsId), "issue", issueId] as const,
 };
 
 /** Every view the caller can open, across workspace, my and project scopes. */
@@ -50,6 +51,14 @@ export function issueViewDetailOptions(wsId: string, id: string) {
     queryKey: issueViewKeys.detail(wsId, id),
     queryFn: () => api.getIssueView(id),
     enabled: !!wsId && !!id,
+  });
+}
+
+export function issueViewsForIssueOptions(wsId: string, issueId: string) {
+  return queryOptions({
+    queryKey: issueViewKeys.issue(wsId, issueId),
+    queryFn: () => api.listIssueViewsForIssue(issueId),
+    enabled: !!wsId && !!issueId,
   });
 }
 

@@ -850,6 +850,7 @@ export const IssueViewSchema = z.object({
   scope_id: z.string().nullish(),
   scope_variant: z.string().nullish(),
   visibility: z.string().default("private"),
+  assignment_mode: z.enum(["filter", "manual"]).optional().catch("filter"),
   definition_version: z.number().default(1),
   query: z.record(z.string(), z.unknown()).default({}),
   display: z.record(z.string(), z.unknown()).default({}),
@@ -913,6 +914,7 @@ export interface CreateIssueViewRequest {
   scope_id?: string | null;
   scope_variant?: "assigned" | "created" | "involved" | "any" | "members" | "agents" | null;
   visibility: "private" | "workspace";
+  assignment_mode?: "filter" | "manual";
   definition_version: number;
   query: Record<string, unknown>;
   display: Record<string, unknown>;

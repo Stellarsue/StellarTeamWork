@@ -236,6 +236,7 @@
     "set_assignee": "设置负责人...",
     "set_labels": "设置标签...",
     "set_project": "设置项目...",
+    "view_unassigned": "不归类",
     "customize_fields": "自定义字段...",
     "custom_properties": "自定义属性",
     "remove_parent": "移除父级",

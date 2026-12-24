@@ -2487,6 +2487,22 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireWorkspaceMember(queries))
 
+			// Local Codex transcripts are private, user-owned copies. The
+			// originating reader stays on the user's computer while these routes
+			// make the synchronized history available from another browser.
+			r.Route("/api/local-codex", func(r chi.Router) {
+				r.Use(handler.RequireHumanActor)
+				r.Get("/threads", h.ListLocalCodexThreads)
+				r.Post("/threads/sync", h.SyncLocalCodexThread)
+				r.Get("/threads/{id}", h.GetLocalCodexThread)
+			})
+			r.Route("/api/projects/{id}/development-history", func(r chi.Router) {
+				r.Use(handler.RequireHumanActor)
+				r.Get("/", h.GetProjectDevelopmentHistory)
+				r.Post("/", h.CreateProjectDevelopmentHistory)
+				r.Post("/refresh", h.RefreshProjectDevelopmentHistory)
+			})
+
 			// Assignee frequency
 			r.Get("/api/assignee-frequency", h.GetAssigneeFrequency)
 
@@ -2812,10 +2828,13 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Route("/{id}", func(r chi.Router) {
 					r.Get("/", h.GetIssueViewByID)
 					r.Get("/issues", h.ListIssueViewIssues)
+					r.Post("/issues/{issueId}", h.AddIssueViewIssue)
+					r.Delete("/issues/{issueId}", h.DeleteIssueViewIssue)
 					r.Patch("/", h.UpdateIssueView)
 					r.Delete("/", h.DeleteIssueView)
 				})
 			})
+			r.With(h.PreferTrigger).Get("/api/issues/{issueId}/issue-views", h.ListIssueViewsForIssue)
 
 			// Attachments
 			r.Get("/api/attachments/{id}", h.GetAttachmentByID)

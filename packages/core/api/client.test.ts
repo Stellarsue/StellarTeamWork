@@ -2514,6 +2514,41 @@ describe("ApiClient explicit workspace targeting", () => {
     expect(JSON.parse(sendInit?.body as string)).toEqual({ content: "hello", steer: false });
   });
 
+  it("binds knowledge archive writes and reply reads to the source workspace", async () => {
+    const documentResponse = {
+      id: "doc-1",
+      workspace_id: "ws-source",
+      folder_id: null,
+      title: "Knowledge",
+      position: null,
+      revision: 1,
+      version_count: 1,
+      visibility: "workspace",
+      owner_id: null,
+      created_by_type: "member",
+      created_by_id: "user-1",
+      updated_by_type: "member",
+      updated_by_id: "user-1",
+      created_at: "2026-08-01T00:00:00Z",
+      updated_at: "2026-08-01T00:00:00Z",
+      content: "# Knowledge",
+    };
+    const createMock = stubOk(documentResponse);
+    await new ApiClient("https://api.example.test").createDoc(
+      { title: "Knowledge", content: "# Knowledge" },
+      { workspaceId: "ws-source" },
+    );
+    const createHeaders = createMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(createHeaders["X-Workspace-ID"]).toBe("ws-source");
+    expect(createHeaders["X-Workspace-Slug"]).toBe("");
+
+    const messagesMock = stubOk([]);
+    await new ApiClient("https://api.example.test").listChatMessages("session-1", { workspaceId: "ws-source" });
+    const messageHeaders = messagesMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(messageHeaders["X-Workspace-ID"]).toBe("ws-source");
+    expect(messageHeaders["X-Workspace-Slug"]).toBe("");
+  });
+
   // The server counts a request against the workspace's rate limit by its id
   // (MUL-11336), so the ambient workspace sends both, and a per-call slug that
   // names another workspace does not carry the ambient id along.

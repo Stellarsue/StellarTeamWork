@@ -237,6 +237,7 @@
     "set_assignee": "Set assignee...",
     "set_labels": "Set labels...",
     "set_project": "Set project...",
+    "view_unassigned": "No view",
     "customize_fields": "Customize fields...",
     "custom_properties": "Custom properties",
     "remove_parent": "Remove parent",

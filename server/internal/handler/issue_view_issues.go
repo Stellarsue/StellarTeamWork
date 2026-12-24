@@ -650,6 +650,10 @@ func (h *Handler) ListIssueViewIssues(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if view.AssignmentMode == "manual" {
+		viewID := uuidToString(view.ID)
+		spec.ViewID = &viewID
+	}
 	rows, ok := h.queryIssueTableRows(w, r, issueTableRowsRequest{
 		Query: spec,
 		Group: issueTableGroupSpec{Kind: "none"},

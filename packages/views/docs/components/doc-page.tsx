@@ -12,6 +12,9 @@ import {
   MessageSquare,
   MoreHorizontal,
   FolderInput,
+  ListTree,
+  PanelLeftClose,
+  PanelLeftOpen,
   Trash2,
 } from "@multica/ui/icons";
 import { toast } from "sonner";
@@ -405,6 +408,7 @@ function DocEditor({ doc, restoreScroll }: { doc: Doc; restoreScroll: boolean })
   const bodyKey = solo ? "solo" : showLiveEditor ? live!.generation : "static";
   const outline = useDocOutline(bodyRef, scrollRef, bodyKey);
   const showOutline = outline.headings.length >= MIN_OUTLINE_HEADINGS;
+  const [outlineOpen, setOutlineOpen] = useState(true);
 
   const reduceMotion = useReducedMotion();
   // Discussions. A link from the inbox names one with ?thread=.
@@ -660,6 +664,57 @@ function DocEditor({ doc, restoreScroll }: { doc: Doc; restoreScroll: boolean })
         </div>
       )}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {showOutline && (
+          <aside
+            className={cn(
+              "hidden shrink-0 border-r border-surface-border bg-surface-raised/30 transition-[width] duration-200 ease-ui-out motion-reduce:transition-none lg:flex lg:flex-col",
+              outlineOpen ? "w-64" : "w-11",
+            )}
+            aria-label={t(($) => $.outline)}
+          >
+            {outlineOpen ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="flex h-12 shrink-0 items-center justify-between border-b border-surface-border px-3">
+                  <div className="flex min-w-0 items-center gap-2 text-caption font-semibold text-foreground">
+                    <ListTree className="size-4 shrink-0 text-brand" />
+                    <span className="truncate">{t(($) => $.outline)}</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={t(($) => $.outline_close)}
+                    aria-expanded="true"
+                    onClick={() => setOutlineOpen(false)}
+                  >
+                    <PanelLeftClose className="size-4" />
+                  </Button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+                  <DocOutline
+                    headings={outline.headings}
+                    scrollRef={scrollRef}
+                    onSelect={outline.scrollTo}
+                    className="static max-h-none"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex h-full flex-col items-center pt-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t(($) => $.outline_open)}
+                  aria-expanded="false"
+                  onClick={() => setOutlineOpen(true)}
+                >
+                  <PanelLeftOpen className="size-4" />
+                </Button>
+              </div>
+            )}
+          </aside>
+        )}
       <div
         ref={attachScrollRef}
         data-tab-scroll-root={restoreScroll ? "doc-body" : undefined}
@@ -777,16 +832,6 @@ function DocEditor({ doc, restoreScroll }: { doc: Doc; restoreScroll: boolean })
               </motion.div>
             </div>
           </div>
-          {/* The discussions panel takes the right side; the outline yields. */}
-          {showOutline && !commentsOpen && (
-            <aside className="hidden w-56 shrink-0 py-8 pr-6 @5xl:block">
-              <DocOutline
-                headings={outline.headings}
-                scrollRef={scrollRef}
-                onSelect={outline.scrollTo}
-              />
-            </aside>
-          )}
         </div>
       </div>
       <AnimatePresence initial={false}>

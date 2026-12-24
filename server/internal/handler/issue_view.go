@@ -72,6 +72,7 @@ type IssueViewResponse struct {
 	ScopeID           *string         `json:"scope_id"`
 	ScopeVariant      *string         `json:"scope_variant"`
 	Visibility        string          `json:"visibility"`
+	AssignmentMode    string          `json:"assignment_mode"`
 	DefinitionVersion int32           `json:"definition_version"`
 	Query             json.RawMessage `json:"query"`
 	Display           json.RawMessage `json:"display"`
@@ -90,6 +91,7 @@ func issueViewToResponse(v db.IssueView) IssueViewResponse {
 		ScopeID:           uuidToPtr(v.ScopeID),
 		ScopeVariant:      textToPtr(v.ScopeVariant),
 		Visibility:        v.Visibility,
+		AssignmentMode:    v.AssignmentMode,
 		DefinitionVersion: v.DefinitionVersion,
 		Query:             json.RawMessage(v.Query),
 		Display:           json.RawMessage(v.Display),
@@ -142,6 +144,7 @@ type CreateIssueViewRequest struct {
 	ScopeID           *string         `json:"scope_id"`
 	ScopeVariant      *string         `json:"scope_variant"`
 	Visibility        string          `json:"visibility"`
+	AssignmentMode    string          `json:"assignment_mode"`
 	DefinitionVersion int32           `json:"definition_version"`
 	Query             json.RawMessage `json:"query"`
 	Display           json.RawMessage `json:"display"`
@@ -188,6 +191,13 @@ func (h *Handler) CreateIssueView(w http.ResponseWriter, r *http.Request) {
 	}
 	if !contains(validIssueViewVisibilities, req.Visibility) {
 		writeError(w, http.StatusBadRequest, "invalid visibility")
+		return
+	}
+	if req.AssignmentMode == "" {
+		req.AssignmentMode = "filter"
+	}
+	if !contains([]string{"filter", "manual"}, req.AssignmentMode) {
+		writeError(w, http.StatusBadRequest, "invalid assignment_mode")
 		return
 	}
 	if req.DefinitionVersion <= 0 {
@@ -253,6 +263,7 @@ func (h *Handler) CreateIssueView(w http.ResponseWriter, r *http.Request) {
 		DefinitionVersion: req.DefinitionVersion,
 		Query:             req.Query,
 		Display:           req.Display,
+		AssignmentMode:    req.AssignmentMode,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create view")

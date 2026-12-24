@@ -6,6 +6,40 @@ import { preprocessFileCards } from "@multica/ui/markdown/file-cards";
 import { preprocessIssueIdentifiers } from "@multica/ui/markdown/issue-identifiers";
 import { stripChannelMediaMarkers } from "@multica/core/types/attachment-url";
 
+const LATEX_DISPLAY_DELIMITER_RE = /\\\[([\s\S]*?)\\\]/g;
+const LATEX_INLINE_DELIMITER_RE = /(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g;
+
+function looksLikeLatexExpression(value: string): boolean {
+  return /\\[a-zA-Z]+|[_^{}]|[=]/u.test(value);
+}
+
+/**
+ * Markdown authors commonly paste LaTeX display delimiters as `\[` and `\]`.
+ * remark-math intentionally follows dollar-delimited Markdown, so normalize
+ * clear equation blocks before either the readonly renderer or Tiptap parses
+ * the source. Escaped Markdown links such as `\[label\](url)` stay untouched.
+ */
+function normalizeLatexDisplayMath(markdown: string): string {
+  const withDisplayMath = markdown.replace(
+    LATEX_DISPLAY_DELIMITER_RE,
+    (match, expression: string, offset: number, source: string) => {
+      const after = source.slice(offset + match.length);
+      if (/^\s*\(/u.test(after) || !looksLikeLatexExpression(expression)) return match;
+      const body = expression.trim();
+      return `$$\n${body}\n$$`;
+    },
+  );
+
+  // CommonMark consumes a single backslash before `(` or `)` as an escape
+  // before remark plugins can see it. Double only the delimiters so the
+  // inline-delimiter plugin receives the original `\(...\)` pair while TeX
+  // commands inside the expression keep their original backslashes.
+  return withDisplayMath.replace(
+    LATEX_INLINE_DELIMITER_RE,
+    (_match, expression: string) => `\\\\(${expression}\\\\)`,
+  );
+}
+
 /**
  * Preprocess a markdown string before loading into Tiptap via contentType: 'markdown'.
  *
@@ -48,7 +82,7 @@ export function preprocessMarkdown(
   // authored content. Remove only this namespaced comment before either the
   // editable Tiptap parser or readonly renderer sees it; the ContentEditor
   // separately retains the raw controlled value as its server merge base.
-  const visibleMarkdown = stripChannelMediaMarkers(markdown);
+  const visibleMarkdown = normalizeLatexDisplayMath(stripChannelMediaMarkers(markdown));
   const step1 = preprocessMentionShortcodes(visibleMarkdown);
   const step2 = opts?.autolinkIssueIdentifiers
     ? preprocessIssueIdentifiers(step1)

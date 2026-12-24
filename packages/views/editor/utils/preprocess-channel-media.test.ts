@@ -15,4 +15,17 @@ describe("preprocessMarkdown channel-media provenance", () => {
     expect(result).toContain(image);
     expect(result).not.toContain("multica:channel-media");
   });
+
+  it("normalizes escaped LaTeX display delimiters without changing Markdown links", () => {
+    const source = [
+      String.raw`\[ B_{chip}=A B_{world} \]`,
+      "",
+      String.raw`\[项目说明\](C:/docs/project.md)`,
+    ].join("\n");
+
+    const result = preprocessMarkdown(source, { cdnDomain: "" });
+
+    expect(result).toContain("$$\nB_{chip}=A B_{world}\n$$");
+    expect(result).toContain(String.raw`\[项目说明\](C:/docs/project.md)`);
+  });
 });

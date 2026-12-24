@@ -33,6 +33,9 @@ export interface CreateViewInput {
   scopeVariant: CreateIssueViewRequest["scope_variant"];
   definition: IssueViewDefinition;
   name?: string;
+  /** New views are independent task collections. Duplicating an old filter
+   * view may explicitly preserve its historical filter mode. */
+  assignmentMode?: CreateIssueViewRequest["assignment_mode"];
   /** Where the new view's name opens for editing. */
   renameIn: IssueViewRenameSurface;
 }
@@ -71,7 +74,7 @@ export function useIssueViewActions() {
   );
 
   const create = useCallback(
-    ({ scope, scopeVariant, definition, name, renameIn }: CreateViewInput) => {
+    ({ scope, scopeVariant, definition, name, renameIn, assignmentMode }: CreateViewInput) => {
       createView.mutate(
         {
           name: name ?? t(($) => $.views.untitled),
@@ -79,6 +82,7 @@ export function useIssueViewActions() {
           scope_id: scope.scope_type === "project" ? scope.scope_id : null,
           scope_variant: scopeVariant ?? null,
           visibility: "private",
+          assignment_mode: assignmentMode ?? "manual",
           definition_version: 1,
           query: definition.query,
           display: definition.display,
@@ -145,6 +149,7 @@ export function useIssueViewActions() {
           scopeVariant: (view.scope_variant ?? null) as CreateIssueViewRequest["scope_variant"],
           definition: { query: view.query, display: view.display },
           name: t(($) => $.views.copy_name, { name: view.name }),
+          assignmentMode: view.assignment_mode,
           renameIn,
         }),
       [create, paths, t, wsId],

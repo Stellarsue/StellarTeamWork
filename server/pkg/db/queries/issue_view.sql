@@ -1,9 +1,9 @@
 -- name: CreateIssueView :one
 INSERT INTO issue_view (
     workspace_id, owner_id, name, scope_type, scope_id, scope_variant,
-    visibility, definition_version, query, display
+    visibility, definition_version, query, display, assignment_mode
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING *;
 
 -- name: ListIssueViewsForUser :many
@@ -64,6 +64,10 @@ WITH deleted AS (
     WHERE issue_view.id = $1 AND issue_view.workspace_id = $2
     RETURNING issue_view.id
 ),
+swept_issue_memberships AS (
+    DELETE FROM issue_view_issue
+    WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
+),
 swept_pins AS (
     DELETE FROM pinned_item
     WHERE pinned_item.item_type = 'view'
@@ -71,6 +75,25 @@ swept_pins AS (
       AND pinned_item.item_id IN (SELECT deleted.id FROM deleted)
 )
 SELECT deleted.id FROM deleted;
+
+-- name: ListIssueViewsForIssue :many
+SELECT v.*
+FROM issue_view v
+JOIN issue_view_issue membership ON membership.view_id = v.id
+WHERE v.workspace_id = $1
+  AND membership.workspace_id = $1
+  AND membership.issue_id = $2
+  AND (v.owner_id = $3 OR v.visibility = 'workspace')
+ORDER BY v.created_at ASC;
+
+-- name: AddIssueViewIssue :exec
+INSERT INTO issue_view_issue (workspace_id, view_id, issue_id)
+VALUES ($1, $2, $3)
+ON CONFLICT (view_id, issue_id) DO NOTHING;
+
+-- name: DeleteIssueViewIssue :execrows
+DELETE FROM issue_view_issue
+WHERE workspace_id = $1 AND view_id = $2 AND issue_id = $3;
 
 -- name: DeleteIssueViewsByProjectScope :exec
 -- Project deletion cleanup: called inside DeleteProject's application
@@ -80,6 +103,10 @@ WITH deleted AS (
     DELETE FROM issue_view
     WHERE issue_view.workspace_id = $1 AND issue_view.scope_type = 'project' AND issue_view.scope_id = $2
     RETURNING issue_view.id
+),
+swept_issue_memberships AS (
+    DELETE FROM issue_view_issue
+    WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'
@@ -95,6 +122,10 @@ WITH deleted AS (
     DELETE FROM issue_view
     WHERE issue_view.workspace_id = $1 AND issue_view.owner_id = $2 AND issue_view.visibility = 'private'
     RETURNING issue_view.id
+),
+swept_issue_memberships AS (
+    DELETE FROM issue_view_issue
+    WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DndContext,
@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { Folder, FolderKanban, FolderMinus, FolderOpen, MessageSquare, Plus } from "@multica/ui/icons";
+import { BookOpenText, Folder, FolderKanban, FolderMinus, FolderOpen, History, MessageSquare, Plus } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
@@ -55,6 +55,7 @@ import {
 } from "@multica/core/projects/folder-tree";
 import type { ChatSession, Issue, ListIssuesResponse, Project } from "@multica/core/types";
 import { useT } from "../../i18n";
+import { RowActionsPointMenu, type RowActionItem } from "../../common/row-actions-menu";
 import {
   PANEL_ROW_CLASS,
   PanelCount,
@@ -75,6 +76,8 @@ import { ProjectsSectionSettings, SECTION_SETTINGS_REVEAL_CLASS } from "./sideba
 import { PrivateProjectLock, SidebarIssueList, TreeRow, TreeToggleRow } from "./sidebar-tree";
 import { localCodexThreadHref, type LocalCodexThread } from "../local-codex-projects";
 import { useAppShell } from "../app-shell-context";
+import { ProjectDevelopmentHistoryDialog } from "../project-development-history-dialog";
+import { SessionKnowledgeDialog, type SessionKnowledgeSource } from "../session-knowledge-dialog";
 
 const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 const EMPTY_CHAT_SESSIONS: ChatSession[] = [];
@@ -236,6 +239,8 @@ export function ProjectsSection({
   const activeProjectId = plainRowsLit
     ? (projects.find((project) => isPathWithin(pathname, p.projectDetail(project.id)))?.id ?? null)
     : null;
+  const [developmentHistoryProject, setDevelopmentHistoryProject] = useState<Project | null>(null);
+  const [knowledgeSource, setKnowledgeSource] = useState<SessionKnowledgeSource | null>(null);
 
   // "Show in sidebar" on an issue opens the folders its project sits in.
   useEffect(() => {
@@ -299,8 +304,11 @@ export function ProjectsSection({
       sessions={sessions.filter((session) => session.project_id === project.id && session.status === "active")}
       activeChatSessionId={activeChatSessionId}
       localCodexThreads={localCodexThreads.filter(
-        (thread) => thread.project === localCodexProjectLinks[project.id],
+        (thread) =>
+          thread.workspaceProjectId === project.id || thread.project === localCodexProjectLinks[project.id],
       )}
+      onViewDevelopmentHistory={setDevelopmentHistoryProject}
+      onGenerateKnowledge={setKnowledgeSource}
     />
   );
 
@@ -367,6 +375,11 @@ export function ProjectsSection({
                   activeIssueId={litSource === NO_PROJECT_SIDEBAR_SOURCE ? activeIssueId : null}
                   openIssueId={activeIssueId}
                   located={locatedSource === NO_PROJECT_SIDEBAR_SOURCE}
+                  localCodexThreads={localCodexThreads.filter(
+                    (thread) =>
+                      !thread.workspaceProjectId &&
+                      (!thread.project || !Object.values(localCodexProjectLinks).includes(thread.project)),
+                  )}
                 />
               ) : row.kind === "folder" ? (
                 <ProjectFolderTreeItem
@@ -411,6 +424,20 @@ export function ProjectsSection({
           />
         )}
       </PanelList>
+      <ProjectDevelopmentHistoryDialog
+        project={developmentHistoryProject}
+        open={developmentHistoryProject !== null}
+        onOpenChange={(open) => {
+          if (!open) setDevelopmentHistoryProject(null);
+        }}
+      />
+      <SessionKnowledgeDialog
+        source={knowledgeSource}
+        open={knowledgeSource !== null}
+        onOpenChange={(open) => {
+          if (!open) setKnowledgeSource(null);
+        }}
+      />
     </PanelSection>
   );
 }
@@ -646,6 +673,7 @@ function NoProjectTreeItem({
   activeIssueId,
   openIssueId,
   located,
+  localCodexThreads,
 }: {
   wsId: string;
   userId: string | undefined;
@@ -654,6 +682,7 @@ function NoProjectTreeItem({
   activeIssueId: string | null;
   openIssueId: string | null;
   located: boolean;
+  localCodexThreads: readonly LocalCodexThread[];
 }) {
   const { t } = useT("layout");
   const listId = useId();
@@ -715,6 +744,9 @@ function NoProjectTreeItem({
         }
       />
       <PanelDisclosure open={expanded}>
+        <LocalCodexThreadList
+          threads={localCodexThreads}
+        />
         <SidebarIssueList
           id={listId}
           wsId={wsId}
@@ -735,6 +767,67 @@ function NoProjectTreeItem({
   );
 }
 
+function LocalCodexThreadList({
+  threads,
+  project,
+  onGenerateKnowledge,
+}: {
+  threads: readonly LocalCodexThread[];
+  project?: Project;
+  onGenerateKnowledge?: (source: SessionKnowledgeSource) => void;
+}) {
+  const shell = useAppShell();
+  const { t } = useT("layout");
+  const rowMenu = useRowMenu();
+  const [menuThreadId, setMenuThreadId] = useState<string | null>(null);
+  if (threads.length === 0) return null;
+  const menuThread = menuThreadId ? threads.find((thread) => thread.id === menuThreadId) : undefined;
+  const actions: RowActionItem[] = project && onGenerateKnowledge && menuThread
+    ? [{
+        key: "generate-knowledge",
+        icon: <BookOpenText className="size-3.5" />,
+        label: t(($) => $.panels.work.session_knowledge.menu),
+        onSelect: () => onGenerateKnowledge({ kind: "local_codex", project, thread: menuThread }),
+      }]
+    : [];
+  return (
+    <>
+      <ul className="ml-5 space-y-px border-l border-surface-border pl-[5px]">
+        {threads.map((thread) => (
+          <PanelLink
+            key={thread.id}
+            href={localCodexThreadHref(thread)}
+            label={thread.title}
+            description={thread.model ?? undefined}
+            active={shell?.selectedLocalCodexThread?.id === thread.id}
+            icon={<MessageSquare className="size-3.5" />}
+            onClick={(event) => {
+              event.preventDefault();
+              shell?.openLocalCodexThread(thread);
+            }}
+            onContextMenu={(event) => {
+              if (!project || !onGenerateKnowledge || !shouldOpenRowMenu(event)) return;
+              setMenuThreadId(thread.id);
+              rowMenu.openAtPointer(event);
+            }}
+            className="min-h-7 px-2.5 text-caption"
+          />
+        ))}
+      </ul>
+      <RowActionsPointMenu
+        menu={rowMenu.menu}
+        onOpenChange={(open) => {
+          if (!open) {
+            setMenuThreadId(null);
+            rowMenu.setMenu((current) => ({ ...current, open: false }));
+          }
+        }}
+        groups={[actions]}
+      />
+    </>
+  );
+}
+
 function ProjectTreeItem({
   wsId,
   userId,
@@ -749,6 +842,8 @@ function ProjectTreeItem({
   sessions,
   activeChatSessionId,
   localCodexThreads,
+  onViewDevelopmentHistory,
+  onGenerateKnowledge,
 }: {
   wsId: string;
   userId: string | undefined;
@@ -763,10 +858,11 @@ function ProjectTreeItem({
   sessions: readonly ChatSession[];
   activeChatSessionId: string | null;
   localCodexThreads: readonly LocalCodexThread[];
+  onViewDevelopmentHistory: (project: Project) => void;
+  onGenerateKnowledge: (source: SessionKnowledgeSource) => void;
 }) {
   const { t } = useT("layout");
   const p = useWorkspacePaths();
-  const shell = useAppShell();
   const listId = useId();
   const linkRef = useRef<HTMLAnchorElement>(null);
   const source = projectSidebarSource(project.id);
@@ -786,6 +882,17 @@ function ProjectTreeItem({
     () => ({ menu: rowMenu.menu, setMenu: rowMenu.setMenu }),
     [rowMenu.menu, rowMenu.setMenu],
   );
+  const sessionMenu = useRowMenu();
+  const [sessionMenuId, setSessionMenuId] = useState<string | null>(null);
+  const sessionMenuSource = sessionMenuId ? sessions.find((session) => session.id === sessionMenuId) : undefined;
+  const sessionActions: RowActionItem[] = sessionMenuSource
+    ? [{
+        key: "generate-knowledge",
+        icon: <BookOpenText className="size-3.5" />,
+        label: t(($) => $.panels.work.session_knowledge.menu),
+        onSelect: () => onGenerateKnowledge({ kind: "chat", project, session: sessionMenuSource }),
+      }]
+    : [];
 
   return (
     <li
@@ -844,10 +951,16 @@ function ProjectTreeItem({
             project={project}
             triggerHidden
             leading={
-              <DropdownMenuItem onClick={() => openCreateIssueWithPreference({ project_id: project.id })}>
-                <Plus />
-                {t(($) => $.panels.work.new_issue_here)}
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem onClick={() => openCreateIssueWithPreference({ project_id: project.id })}>
+                  <Plus />
+                  {t(($) => $.panels.work.new_issue_here)}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onViewDevelopmentHistory(project)}>
+                  <History />
+                  {t(($) => $.panels.work.development_history.menu)}
+                </DropdownMenuItem>
+              </>
             }
           />
         </CollectionRowContext.Provider>
@@ -865,6 +978,11 @@ function ProjectTreeItem({
                   description={session.last_message?.content}
                   active={activeChatSessionId === session.id}
                   icon={<MessageSquare className="size-3.5" />}
+                  onContextMenu={(event) => {
+                    if (!shouldOpenRowMenu(event)) return;
+                    setSessionMenuId(session.id);
+                    sessionMenu.openAtPointer(event);
+                  }}
                   trailing={
                     session.has_unread ? (
                       <span
@@ -879,25 +997,11 @@ function ProjectTreeItem({
             })}
           </ul>
         )}
-        {localCodexThreads.length > 0 && (
-          <ul className="ml-5 space-y-px border-l border-surface-border pl-[5px]">
-            {localCodexThreads.map((thread) => (
-              <PanelLink
-                key={thread.id}
-                href={localCodexThreadHref(thread)}
-                label={thread.title}
-                description={thread.model ?? undefined}
-                active={shell?.selectedLocalCodexThread?.id === thread.id}
-                icon={<MessageSquare className="size-3.5" />}
-                onClick={(event) => {
-                  event.preventDefault();
-                  shell?.openLocalCodexThread(thread);
-                }}
-                className="min-h-7 px-2.5 text-caption"
-              />
-            ))}
-          </ul>
-        )}
+        <LocalCodexThreadList
+          threads={localCodexThreads}
+          project={project}
+          onGenerateKnowledge={onGenerateKnowledge}
+        />
         <SidebarIssueList
           id={listId}
           wsId={wsId}
@@ -914,6 +1018,16 @@ function ProjectTreeItem({
           }}
         />
       </PanelDisclosure>
+      <RowActionsPointMenu
+        menu={sessionMenu.menu}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSessionMenuId(null);
+            sessionMenu.setMenu((current) => ({ ...current, open: false }));
+          }
+        }}
+        groups={[sessionActions]}
+      />
     </li>
   );
 }

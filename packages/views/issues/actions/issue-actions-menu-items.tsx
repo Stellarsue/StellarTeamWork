@@ -17,6 +17,7 @@ import {
   FolderOpen,
   Hash,
   Link2,
+  Layers,
   LocateFixed,
   Monitor,
   Network,
@@ -43,6 +44,17 @@ import {
   PRIORITY_CONFIG,
 } from "@multica/core/issues/config";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { useAuthStore } from "@multica/core/auth";
+import { memberListOptions } from "@multica/core/workspace/queries";
+import {
+  canManageIssueView,
+  issueViewEverywhereOptions,
+  issueViewsForIssueOptions,
+} from "@multica/core/issue-views/queries";
+import {
+  useAddIssueToView,
+  useRemoveIssueFromView,
+} from "@multica/core/issue-views/mutations";
 import { useIssueUnread, useMarkIssueRead, useMarkIssueUnread } from "@multica/core/issues/unread";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -400,6 +412,8 @@ export function IssueActionsMenuItems({
         </>
       )}
 
+      {!sidebar && !guest && <IssueViewsSub issue={issue} primitives={P} onClose={onClose} />}
+
       {/* Leads the "do something with this issue itself" group: the only
           discoverable way to open an issue elsewhere for users who don't know
           modifier-click, so it sits above the copy actions. */}
@@ -548,6 +562,57 @@ export function IssueActionsMenuItems({
         </>
       )}
     </>
+  );
+}
+
+function IssueViewsSub({
+  issue,
+  primitives: P,
+}: {
+  issue: Issue;
+  primitives: MenuPrimitives;
+  onClose: () => void;
+}) {
+  const { t } = useT("issues");
+  const wsId = useWorkspaceId();
+  const userId = useAuthStore((s) => s.user?.id) ?? null;
+  const { data: members = [] } = useQuery(memberListOptions(wsId));
+  const role = members.find((member) => member.user_id === userId)?.role ?? null;
+  const { data: views = [] } = useQuery(issueViewEverywhereOptions(wsId));
+  const { data: assigned = [] } = useQuery(issueViewsForIssueOptions(wsId, issue.id));
+  const add = useAddIssueToView(wsId, issue.id);
+  const remove = useRemoveIssueFromView(wsId, issue.id);
+  const assignedIds = useMemo(() => new Set(assigned.map((view) => view.id)), [assigned]);
+  const manageableViews = views.filter(
+    (view) => view.assignment_mode === "manual" && canManageIssueView(view, userId, role),
+  );
+
+  if (manageableViews.length === 0) return null;
+
+  const toggle = (viewId: string) => {
+    const mutation = assignedIds.has(viewId) ? remove : add;
+    void mutation.mutateAsync(viewId).catch(() => {
+      toast.error(t(($) => $.views.toast_save_failed));
+    });
+  };
+
+  return (
+    <P.Sub>
+      <P.SubTrigger>
+        <Layers className="h-3.5 w-3.5" />
+        {t(($) => $.actions.add_to_view)}
+      </P.SubTrigger>
+      <P.SubContent>
+        {manageableViews.map((view) => (
+          <P.Item key={view.id} onClick={() => toggle(view.id)}>
+            {view.name}
+            {assignedIds.has(view.id) && (
+              <Check className="ml-auto size-3.5 text-muted-foreground" />
+            )}
+          </P.Item>
+        ))}
+      </P.SubContent>
+    </P.Sub>
   );
 }
 

@@ -94,7 +94,8 @@
   "edited": "{{time}} 편집",
   "view_history": "기록 보기",
   "outline": "개요",
-  "link_copied": "링크를 복사했습니다",
+  "outline_close": "개요 접기",
+  "outline_open": "개요 펼치기",  "link_copied": "링크를 복사했습니다",
   "comments": {
     "title": "댓글",
     "add": "댓글",

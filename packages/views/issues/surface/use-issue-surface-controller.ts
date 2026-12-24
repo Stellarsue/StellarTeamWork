@@ -101,6 +101,7 @@ interface UseIssueSurfaceControllerInput {
   modes: IssueSurfaceMode[];
   createDefaults?: IssueCreateDefaults;
   search?: string;
+  viewId?: string | null;
 }
 
 export interface IssueSurfaceController {
@@ -232,6 +233,7 @@ export function useIssueSurfaceController({
   modes,
   createDefaults,
   search = "",
+  viewId = null,
 }: UseIssueSurfaceControllerInput): IssueSurfaceController {
   const wsId = useWorkspaceId();
   const storedAssigneeTypeFilter = useViewStore((s) => s.assigneeTypeFilter);
@@ -396,8 +398,12 @@ export function useIssueSurfaceController({
   }, [allowedModes, fallbackMode, setViewMode, viewMode]);
 
   const resolvedCreateDefaults = useMemo(
-    () => ({ ...queryPlan.createDefaults, ...createDefaults }),
-    [createDefaults, queryPlan.createDefaults],
+    () => ({
+      ...queryPlan.createDefaults,
+      ...createDefaults,
+      ...(viewId ? { issue_view_id: viewId } : {}),
+    }),
+    [createDefaults, queryPlan.createDefaults, viewId],
   );
 
   // A preset resolves against the viewer's current day, so its range moves
@@ -667,6 +673,7 @@ export function useIssueSurfaceController({
       .map((dimension) => TABLE_NEGATE_FIELD[dimension]);
     return {
       scope: queryScope,
+      ...(viewId ? { view_id: viewId } : {}),
       filters: {
         ...(statusFilters.length > 0 ? { statuses: statusFilters } : {}),
         ...(priorityFilters.length > 0 ? { priorities: priorityFilters } : {}),
@@ -735,6 +742,7 @@ export function useIssueSurfaceController({
     unreadIssueIDs,
     viewIncludeNoProject,
     viewProjectFilters,
+    viewId,
     workingFilterUnresolved,
     workingIssueIDs,
   ]);

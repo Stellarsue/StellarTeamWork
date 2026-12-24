@@ -1,7 +1,7 @@
 "use client";
 
 import { issueStatusCategory } from "@multica/core/issues";
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLink, resolveClickIntent, useNavigation } from "../navigation";
 import {
@@ -12,10 +12,12 @@ import {
   CalendarClock,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronRight,
   CirclePause,
   CircleUser,
   FolderKanban,
+  Layers,
   Maximize2,
   Minimize2,
   MoreHorizontal,
@@ -65,6 +67,8 @@ import { CreateRunHint } from "../issues/components/create-run-hint";
 import { useStatusLabel } from "../issues/utils/status-label";
 import { useCurrentWorkspace, useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { useAuthStore } from "@multica/core/auth";
+import { memberListOptions } from "@multica/core/workspace/queries";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import {
   stepHandsOff,
@@ -84,7 +88,7 @@ import {
   useIssueCreateSettingsStore,
   type ManualCreateField,
 } from "@multica/core/issues/stores/issue-create-settings-store";
-import { issueDetailOptions, childIssuesOptions } from "@multica/core/issues/queries";
+import { childIssuesOptions, issueDetailOptions, issueKeys } from "@multica/core/issues/queries";
 import {
   useCreateCommentSubIssue,
   useCreateIssue,
@@ -97,7 +101,13 @@ import {
   DuplicateIssueErrorBodySchema,
   type DuplicateIssueErrorBody,
   parseWithFallback,
+  api,
 } from "@multica/core/api";
+import {
+  canManageIssueView,
+  issueViewEverywhereOptions,
+  issueViewKeys,
+} from "@multica/core/issue-views/queries";
 import { FileUploadButton } from "@multica/ui/components/common/file-upload-button";
 import { BorderBeam } from "@multica/ui/components/common/border-beam";
 import { ClearablePillButton, PillButton } from "../common/pill-button";
@@ -200,6 +210,9 @@ export function ManualCreatePanel({
     : undefined;
   const onSourceContextExpandedChange = data?.source_context_on_expanded_change as ((expanded: boolean) => void) | undefined;
   const sourceContextFailureMessage = useSourceContextFailureMessage();
+  const initialIssueViewId = typeof data?.issue_view_id === "string" ? data.issue_view_id : null;
+  const [issueViewId, setIssueViewId] = useState<string | null>(initialIssueViewId);
+  const [issueViewSelectionTouched, setIssueViewSelectionTouched] = useState(false);
 
   // Read once, not subscribed: the draft only seeds this form's local state
   // and the editors' initial text. A subscription re-rendered the whole form
@@ -237,6 +250,17 @@ export function ManualCreatePanel({
   });
   const wsId = useWorkspaceId();
   const queryClient = useQueryClient();
+  const userId = useAuthStore((s) => s.user?.id) ?? null;
+  const { data: members = [] } = useQuery(memberListOptions(wsId));
+  const role = members.find((member) => member.user_id === userId)?.role ?? null;
+  const { data: issueViews = [] } = useQuery(issueViewEverywhereOptions(wsId));
+  const manageableIssueViews = useMemo(
+    () => issueViews.filter((view) =>
+      view.assignment_mode === "manual" && canManageIssueView(view, userId, role),
+    ),
+    [issueViews, role, userId],
+  );
+  const selectedIssueView = manageableIssueViews.find((view) => view.id === issueViewId);
   const { categoryOf: draftStatusCategory, colorOf, iconOf, isParked } = useIssueStatuses(wsId);
   const statusLabelOf = useStatusLabel(wsId);
   const [status, setStatus] = useState<IssueStatus>((data?.status as IssueStatus) || draft.manual.status);
@@ -670,6 +694,22 @@ export function ManualCreatePanel({
         }
       }
 
+      // A task created from a manual saved view belongs to that view as well
+      // as the ordinary issue collections. The membership endpoint is kept
+      // separate from issue creation so older backends continue to work.
+      if (issueViewId) {
+        try {
+          await api.addIssueToView(issueViewId, issue.id);
+          void queryClient.invalidateQueries({ queryKey: issueViewKeys.all(wsId) });
+          void queryClient.invalidateQueries({ queryKey: issueViewKeys.issue(wsId, issue.id) });
+          void queryClient.invalidateQueries({ queryKey: issueKeys.tableAll(wsId) });
+          void queryClient.invalidateQueries({ queryKey: issueKeys.sidebarAll(wsId) });
+        } catch (error) {
+          console.error("[create-issue] saved-view membership failed", error);
+          toast.error(t(($) => $.create_issue.toast_failed));
+        }
+      }
+
       // Notify callers that opened the dialog from an inline surface (e.g. a
       // Doc task item or text selection) so they can write the new issue chip
       // back to the source location.
@@ -998,6 +1038,12 @@ export function ManualCreatePanel({
     if (parentIssueId) carry.parent_issue_id = parentIssueId;
     if (carryParentIdentifier) carry.parent_issue_identifier = carryParentIdentifier;
     if (assigneeCleared) carry.manual_assignee_cleared = true;
+    // Keep the manual view choice when the user briefly switches to the agent
+    // form and comes back. A null value intentionally preserves an explicit
+    // choice of "No view".
+    if (initialIssueViewId !== null || issueViewId !== null || issueViewSelectionTouched) {
+      carry.issue_view_id = issueViewId;
+    }
     onSwitchMode?.(Object.keys(carry).length > 0 ? carry : null);
   };
 
@@ -1069,6 +1115,52 @@ export function ManualCreatePanel({
                 <span className="text-muted-foreground">{workspaceName}</span>
                 <ChevronRight className="size-3 text-faint-foreground" />
                 <span className="font-medium">{t(($) => $.create_issue.manual_breadcrumb)}</span>
+                {manageableIssueViews.length > 0 && (
+                  <>
+                    <ChevronRight className="size-3 text-faint-foreground" />
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <button
+                            type="button"
+                            disabled={submitBusy}
+                            aria-label={tIssues(($) => $.actions.add_to_view)}
+                            className="inline-flex max-w-52 items-center gap-1 rounded-md px-1.5 py-1 text-caption text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-50"
+                          >
+                            <Layers className="size-3 shrink-0" />
+                            <span className="truncate">
+                              {selectedIssueView?.name ?? t(($) => $.create_issue.view_unassigned)}
+                            </span>
+                            <ChevronDown className="size-3 shrink-0" />
+                          </button>
+                        }
+                      />
+                      <DropdownMenuContent align="start" className="min-w-48 max-w-72">
+                        <DropdownMenuItem onClick={() => {
+                          setIssueViewSelectionTouched(true);
+                          setIssueViewId(null);
+                        }}>
+                          <span className="min-w-0 flex-1 truncate">
+                            {t(($) => $.create_issue.view_unassigned)}
+                          </span>
+                          {!issueViewId && <Check className="ml-auto size-3.5 text-muted-foreground" />}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {manageableIssueViews.map((view) => (
+                          <DropdownMenuItem key={view.id} onClick={() => {
+                            setIssueViewSelectionTouched(true);
+                            setIssueViewId(view.id);
+                          }}>
+                            <span className="min-w-0 flex-1 truncate">{view.name}</span>
+                            {issueViewId === view.id && (
+                              <Check className="ml-auto size-3.5 text-muted-foreground" />
+                            )}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </>
+                )}
               </div>
               <div className="ml-auto flex min-w-0 items-center gap-1">
                 {parentIssue && (

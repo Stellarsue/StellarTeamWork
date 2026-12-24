@@ -16,7 +16,16 @@ export const projectKeys = {
   // refresh the trend and breakdown.
   progress: (wsId: string, id: string) => [...projectKeys.detail(wsId, id), "progress"] as const,
   activity: (wsId: string, id: string) => [...projectKeys.detail(wsId, id), "activity"] as const,
+  developmentHistory: (wsId: string, id: string) => [...projectKeys.detail(wsId, id), "development-history"] as const,
 };
+
+export function projectDevelopmentHistoryOptions(wsId: string, id: string) {
+  return queryOptions({
+    queryKey: projectKeys.developmentHistory(wsId, id),
+    queryFn: () => api.getProjectDevelopmentHistory(id),
+    enabled: !!wsId && !!id,
+  });
+}
 
 // The cached list includes archived projects: it doubles as the id → project
 // lookup for every issue row, breadcrumb and filter chip, and an issue in an

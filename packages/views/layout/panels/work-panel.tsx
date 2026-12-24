@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { isIssueUuid } from "@multica/core/issues/canonical-id";
@@ -29,9 +29,13 @@ import { ProjectsSection, useIssueInTree } from "./work-tree";
 import { ViewsSection, sidebarViewItemSource } from "./views-section";
 import {
   fetchLocalCodexIndex,
+  fetchRemoteLocalCodexThreads,
   LOCAL_CODEX_INDEX_KEY,
   LOCAL_CODEX_PROJECT_LINKS_KEY,
+  mergeLocalCodexThreads,
   readLocalCodexProjectLinks,
+  REMOTE_LOCAL_CODEX_THREADS_KEY,
+  syncLocalCodexThreads,
 } from "../local-codex-projects";
 
 const EMPTY_PROJECTS: Project[] = [];
@@ -108,6 +112,8 @@ export function WorkPanel() {
   const wsId = useCurrentWorkspace()?.id;
   const userId = useAuthStore((s) => s.user?.id);
   const viewActions = useIssueViewActions();
+  const queryClient = useQueryClient();
+  const localCodexSyncKey = useRef<string | null>(null);
 
   const { data: projects = EMPTY_PROJECTS } = useQuery({
     ...projectListOptions(wsId ?? ""),
@@ -129,6 +135,31 @@ export function WorkPanel() {
     retry: false,
     staleTime: 30_000,
   });
+  const { data: remoteLocalCodexThreads = [] } = useQuery({
+    queryKey: [...REMOTE_LOCAL_CODEX_THREADS_KEY, wsId ?? ""],
+    queryFn: fetchRemoteLocalCodexThreads,
+    enabled: !!wsId,
+    retry: false,
+    staleTime: 30_000,
+  });
+  const mergedLocalCodexThreads = useMemo(
+    () => mergeLocalCodexThreads(localCodexIndex?.threads ?? [], remoteLocalCodexThreads, localCodexProjectLinks),
+    [localCodexIndex?.threads, remoteLocalCodexThreads, localCodexProjectLinks],
+  );
+
+  // The local reader is the source of truth. Once the index is available,
+  // upload each transcript in the background so another browser can read the
+  // same history without access to this computer's Codex files.
+  useEffect(() => {
+    const threads = localCodexIndex?.threads ?? [];
+    if (!threads.length || !wsId) return;
+    const syncKey = `${wsId}:${threads.map((thread) => `${thread.id}:${thread.updated ?? ""}`).join(",")}`;
+    if (localCodexSyncKey.current === syncKey) return;
+    localCodexSyncKey.current = syncKey;
+    void syncLocalCodexThreads(threads, localCodexProjectLinks).then(() => {
+      void queryClient.invalidateQueries({ queryKey: [...REMOTE_LOCAL_CODEX_THREADS_KEY, wsId] });
+    });
+  }, [localCodexIndex?.threads, localCodexProjectLinks, queryClient, wsId]);
   // Cache read only: the detail page owns resolving the route's issue.
   const issueSegment = routeSegment(pathname, p.issues());
   const { data: currentIssue } = useQuery({
@@ -292,7 +323,7 @@ export function WorkPanel() {
               projects={shownProjects}
               sessions={chatSessions}
               activeChatSessionId={activeChatSessionId}
-              localCodexThreads={localCodexIndex?.threads}
+              localCodexThreads={mergedLocalCodexThreads}
               localCodexProjectLinks={localCodexProjectLinks}
               totalProjects={activeProjectCount}
               plainRowsLit={plainRowsLit}

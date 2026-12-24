@@ -94,7 +94,8 @@
   "edited": "{{time}}編輯",
   "view_history": "查看歷史",
   "outline": "大綱",
-  "link_copied": "連結已複製",
+  "outline_close": "收起目錄",
+  "outline_open": "展開目錄",  "link_copied": "連結已複製",
   "comments": {
     "title": "評論",
     "add": "評論",

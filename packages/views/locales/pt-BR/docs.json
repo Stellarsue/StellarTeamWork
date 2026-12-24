@@ -94,7 +94,8 @@
   "edited": "Editado {{time}}",
   "view_history": "Ver histórico",
   "outline": "Sumário",
-  "link_copied": "Link copiado",
+  "outline_close": "Recolher sumário",
+  "outline_open": "Expandir sumário",  "link_copied": "Link copiado",
   "comments": {
     "title": "Comentários",
     "add": "Comentar",

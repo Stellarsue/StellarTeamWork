@@ -118,6 +118,24 @@ describe("ReadonlyContent math rendering", () => {
     expect(text).toContain("E = mc^2");
     expect(text).toContain("\\int_0^1 x^2 \\, dx");
   });
+
+  it("renders escaped LaTeX display delimiters used by pasted documents", () => {
+    const { container } = render(
+      <ReadonlyContent content={String.raw`\[B_{chip}=A B_{world}\]`} />,
+    );
+
+    expect(container.querySelector(".katex-display")).not.toBeNull();
+    expect(container.textContent).toContain("B_{chip}=A B_{world}");
+  });
+
+  it("renders escaped inline LaTeX delimiters used by pasted documents", () => {
+    const { container } = render(
+      <ReadonlyContent content={String.raw`磁场为 \(B_{chip}=A B_{world}\)。`} />,
+    );
+
+    expect(container.querySelectorAll(".katex").length).toBeGreaterThanOrEqual(1);
+    expect(container.textContent).toContain("B_{chip}=A B_{world}");
+  });
 });
 
 describe("ReadonlyContent line breaks", () => {

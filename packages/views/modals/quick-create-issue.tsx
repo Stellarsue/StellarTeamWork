@@ -698,6 +698,7 @@ export function AgentCreatePanel({
     if (parentIssueId) carry.parent_issue_id = parentIssueId;
     if (parentIssueIdentifier) carry.parent_issue_identifier = parentIssueIdentifier;
     if (data?.manual_assignee_cleared === true) carry.manual_assignee_cleared = true;
+    if (data && "issue_view_id" in data) carry.issue_view_id = data.issue_view_id;
     onSwitchMode?.(Object.keys(carry).length > 0 ? carry : null);
   };
 

@@ -5,9 +5,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Bot, Loader2, MessageSquare, User, X } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { cn } from "@multica/ui/lib/utils";
+import { useCurrentWorkspace } from "@multica/core/paths";
 import { RichContent } from "../rich-content";
 import { useT } from "../i18n";
-import { fetchLocalCodexThread, type LocalCodexMessage, type LocalCodexThread } from "./local-codex-projects";
+import {
+  fetchLocalCodexThread,
+  fetchRemoteLocalCodexThread,
+  type LocalCodexMessage,
+  type LocalCodexThread,
+} from "./local-codex-projects";
 import { useAppShell } from "./app-shell-context";
 
 function formatMessageTime(value: LocalCodexMessage["time"]): string {
@@ -80,10 +86,14 @@ function TranscriptMessage({ message }: { message: LocalCodexMessage }) {
 export function LocalCodexSessionPanel({ thread }: { thread: LocalCodexThread }) {
   const { t } = useT("layout");
   const shell = useAppShell();
+  const workspaceId = useCurrentWorkspace()?.id ?? "";
   const scrollRef = useRef<HTMLDivElement>(null);
   const transcriptQuery = useQuery({
-    queryKey: ["local-codex", "thread", thread.id],
-    queryFn: () => fetchLocalCodexThread(thread.id),
+    queryKey: ["local-codex", "thread", workspaceId, thread.remoteId ?? thread.localThreadId ?? thread.id],
+    queryFn: () =>
+      thread.remoteId
+        ? fetchRemoteLocalCodexThread(thread.remoteId)
+        : fetchLocalCodexThread(thread.localThreadId ?? thread.id),
     staleTime: 30_000,
   });
   const messageCount = transcriptQuery.data?.messages.length ?? 0;

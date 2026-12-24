@@ -94,7 +94,8 @@
   "edited": "编辑于 {{time}}",
   "view_history": "查看历史",
   "outline": "大纲",
-  "link_copied": "链接已复制",
+  "outline_close": "收起目录",
+  "outline_open": "展开目录",  "link_copied": "链接已复制",
   "comments": {
     "title": "评论",
     "add": "评论",

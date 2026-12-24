@@ -39,6 +39,13 @@ describe("readOutline: hidden editor", () => {
       '<div class="ProseMirror"><h1>Shown</h1></div><div hidden><div class="ProseMirror"><h1>Mounting</h1></div></div>';
     expect(readOutline(root).map(({ text }) => text)).toEqual(["Shown"]);
   });
+
+  it("reads headings from the readonly document renderer", () => {
+    const root = document.createElement("div");
+    root.innerHTML =
+      '<div class="rich-text-editor readonly"><h1>Overview</h1><h2>Setup</h2></div>';
+    expect(readOutline(root).map(({ text }) => text)).toEqual(["Overview", "Setup"]);
+  });
 });
 
 describe("DocOutline", () => {

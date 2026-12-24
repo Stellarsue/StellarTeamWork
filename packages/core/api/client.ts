@@ -1,5 +1,21 @@
 import type { ListWeixinInstallationsResponse, WeixinLogin } from "../types/weixin";
 import type { AccountDeletionPreflight } from "../types/account-deletion";
+import type {
+  ListLocalCodexThreadsResponse,
+  LocalCodexThreadDetail,
+  SyncLocalCodexThreadRequest,
+} from "../types/local-codex";
+import type { ProjectDevelopmentHistoryResponse } from "../types/project-development-history";
+import {
+  EMPTY_LOCAL_CODEX_THREAD_DETAIL,
+  EMPTY_LOCAL_CODEX_THREAD_LIST,
+  LocalCodexThreadDetailSchema,
+  LocalCodexThreadListSchema,
+} from "./local-codex-schema";
+import {
+  EMPTY_PROJECT_DEVELOPMENT_HISTORY,
+  ProjectDevelopmentHistoryResponseSchema,
+} from "./project-development-history-schema";
 import { ListWeixinInstallationsSchema, WeixinLoginSchema, EMPTY_WEIXIN_INSTALLATIONS, INVALID_WEIXIN_LOGIN } from "../weixin/schema";
 import {
   DocSchema,
@@ -1066,10 +1082,11 @@ export class ApiClient {
       "GET /api/docs/{id}",
     );
   }
-  async createDoc({ folderId, ...data }: CreateDocRequest): Promise<Doc> {
+  async createDoc({ folderId, ...data }: CreateDocRequest, workspace?: WorkspaceScope): Promise<Doc> {
     return this.parseDoc(
       await this.fetch<unknown>("/api/docs", {
         method: "POST",
+        headers: workspaceHeader(workspace),
         body: JSON.stringify({ ...data, folder_id: folderId }),
       }),
       "POST /api/docs",
@@ -4965,8 +4982,8 @@ export class ApiClient {
     });
   }
 
-  async deleteChatSession(id: string): Promise<void> {
-    await this.fetch(`/api/chat/sessions/${id}`, { method: "DELETE" });
+  async deleteChatSession(id: string, workspace?: WorkspaceScope): Promise<void> {
+    await this.fetch(`/api/chat/sessions/${id}`, { method: "DELETE", headers: workspaceHeader(workspace) });
   }
 
   // Refresh the quick-action suggestions for a session's latest assistant turn.
@@ -5029,8 +5046,10 @@ export class ApiClient {
     await this.fetch(`/api/chat/pinned-agents/${agentId}`, { method: "DELETE" });
   }
 
-  async listChatMessages(sessionId: string): Promise<ChatMessage[]> {
-    const raw: unknown = await this.fetch(`/api/chat/sessions/${sessionId}/messages`);
+  async listChatMessages(sessionId: string, workspace?: WorkspaceScope): Promise<ChatMessage[]> {
+    const raw: unknown = await this.fetch(`/api/chat/sessions/${sessionId}/messages`, {
+      headers: workspaceHeader(workspace),
+    });
     return parseWithFallback(raw, ChatMessageListSchema, EMPTY_CHAT_MESSAGE_LIST, {
       endpoint: "GET /api/chat/sessions/:id/messages",
     });
@@ -5560,6 +5579,62 @@ export class ApiClient {
     });
   }
 
+  async listLocalCodexThreads(): Promise<ListLocalCodexThreadsResponse> {
+    const raw = await this.fetch<unknown>("/api/local-codex/threads");
+    return parseWithFallback(raw, LocalCodexThreadListSchema, EMPTY_LOCAL_CODEX_THREAD_LIST, {
+      endpoint: "GET /api/local-codex/threads",
+    });
+  }
+
+  async getLocalCodexThread(id: string): Promise<LocalCodexThreadDetail> {
+    const raw = await this.fetch<unknown>(`/api/local-codex/threads/${encodeURIComponent(id)}`);
+    return parseWithFallback(raw, LocalCodexThreadDetailSchema, EMPTY_LOCAL_CODEX_THREAD_DETAIL, {
+      endpoint: "GET /api/local-codex/threads/:id",
+    });
+  }
+
+  async syncLocalCodexThread(data: SyncLocalCodexThreadRequest): Promise<LocalCodexThreadDetail> {
+    const raw = await this.fetch<unknown>("/api/local-codex/threads/sync", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, LocalCodexThreadDetailSchema, EMPTY_LOCAL_CODEX_THREAD_DETAIL, {
+      endpoint: "POST /api/local-codex/threads/sync",
+    });
+  }
+
+  async getProjectDevelopmentHistory(projectId: string): Promise<ProjectDevelopmentHistoryResponse> {
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${encodeURIComponent(projectId)}/development-history`,
+    );
+    return parseWithFallback(raw, ProjectDevelopmentHistoryResponseSchema, EMPTY_PROJECT_DEVELOPMENT_HISTORY, {
+      endpoint: "GET /api/projects/:id/development-history",
+    });
+  }
+
+  async createProjectDevelopmentHistory(
+    projectId: string,
+    agentId: string,
+  ): Promise<ProjectDevelopmentHistoryResponse> {
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${encodeURIComponent(projectId)}/development-history`,
+      { method: "POST", body: JSON.stringify({ agent_id: agentId }) },
+    );
+    return parseWithFallback(raw, ProjectDevelopmentHistoryResponseSchema, EMPTY_PROJECT_DEVELOPMENT_HISTORY, {
+      endpoint: "POST /api/projects/:id/development-history",
+    });
+  }
+
+  async refreshProjectDevelopmentHistory(projectId: string): Promise<ProjectDevelopmentHistoryResponse> {
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${encodeURIComponent(projectId)}/development-history/refresh`,
+      { method: "POST" },
+    );
+    return parseWithFallback(raw, ProjectDevelopmentHistoryResponseSchema, EMPTY_PROJECT_DEVELOPMENT_HISTORY, {
+      endpoint: "POST /api/projects/:id/development-history/refresh",
+    });
+  }
+
   // Labels
   async listLabels(resourceType: LabelResourceType = "issue"): Promise<ListLabelsResponse> {
     const raw = await this.fetch<unknown>(`/api/labels?resource_type=${resourceType}`);
@@ -6040,6 +6115,21 @@ export class ApiClient {
 
   async deleteIssueView(id: string): Promise<void> {
     await this.fetch(`/api/issue-views/${id}`, { method: "DELETE" });
+  }
+
+  async listIssueViewsForIssue(issueId: string): Promise<IssueView[]> {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/issue-views`);
+    return parseWithFallback(raw, IssueViewListSchema, [], {
+      endpoint: "GET /api/issues/{id}/issue-views",
+    });
+  }
+
+  async addIssueToView(viewId: string, issueId: string): Promise<void> {
+    await this.fetch(`/api/issue-views/${viewId}/issues/${issueId}`, { method: "POST" });
+  }
+
+  async removeIssueFromView(viewId: string, issueId: string): Promise<void> {
+    await this.fetch(`/api/issue-views/${viewId}/issues/${issueId}`, { method: "DELETE" });
   }
 
   async getIssueViewPreference(params: {

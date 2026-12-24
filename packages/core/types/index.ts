@@ -136,6 +136,13 @@ export type {
 export { RUNTIME_PROFILE_PROTOCOL_FAMILIES, RUNTIME_PROFILE_RUNTIME_TYPES } from "./agent";
 export type { Workspace, WorkspaceRepo, WorkspaceMcpServer, Member, MemberRole, User, MemberWithUser, Invitation, ShareLink, ShareLinkInfo } from "./workspace";
 export type {
+  ProjectDevelopmentHistoryConfig,
+  ProjectDevelopmentHistoryConversation,
+  ProjectDevelopmentHistoryMessage,
+  ProjectDevelopmentHistoryResponse,
+  ProjectDevelopmentHistoryWeek,
+} from "./project-development-history";
+export type {
   AccountDeletionWorkspace,
   AccountDeletionBlockerKind,
   AccountDeletionBlocker,
@@ -258,6 +265,15 @@ export type {
   ListProjectResourcesResponse,
 } from "./project";
 export type { PinnedItem, PinnedItemType, CreatePinRequest, ReorderPinsRequest } from "./pin";
+export type {
+  LocalCodexMessageRole,
+  LocalCodexMessageRecord,
+  LocalCodexThreadRecord,
+  LocalCodexThreadDetail,
+  SyncLocalCodexThreadMessage,
+  SyncLocalCodexThreadRequest,
+  ListLocalCodexThreadsResponse,
+} from "./local-codex";
 export type {
   GitHubInstallation,
   GitHubMergeableState,

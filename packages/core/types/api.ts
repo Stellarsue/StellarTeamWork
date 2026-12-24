@@ -391,6 +391,8 @@ export type IssueTableSortField =
 export interface IssueTableQuerySpec {
   scope: IssueTableScope;
   filters: IssueTableFilters;
+  /** Explicit membership of a manual saved view. */
+  view_id?: string;
   search?: string;
   sort: {
     field: IssueTableSortField;

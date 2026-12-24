@@ -94,7 +94,8 @@
   "edited": "最終編集 {{time}}",
   "view_history": "履歴を表示",
   "outline": "目次",
-  "link_copied": "リンクをコピーしました",
+  "outline_close": "目次を閉じる",
+  "outline_open": "目次を開く",  "link_copied": "リンクをコピーしました",
   "comments": {
     "title": "コメント",
     "add": "コメント",

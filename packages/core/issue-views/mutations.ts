@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import type { IssueView } from "../api/schemas";
 import type { CreateIssueViewRequest } from "../api/schemas";
+import { issueKeys } from "../issues/queries";
 import { issueViewKeys } from "./queries";
 
 /** Create is a confirmed flow (dialog + toast) — no optimism, await then
@@ -66,4 +67,26 @@ export function useDeleteIssueView(wsId: string) {
       void queryClient.invalidateQueries({ queryKey: issueViewKeys.all(wsId) });
     },
   });
+}
+
+function useIssueViewMembershipMutation(wsId: string, issueId: string, add: boolean) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (viewId: string) =>
+      add ? api.addIssueToView(viewId, issueId) : api.removeIssueFromView(viewId, issueId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: issueViewKeys.issue(wsId, issueId) });
+      void queryClient.invalidateQueries({ queryKey: issueViewKeys.all(wsId) });
+      void queryClient.invalidateQueries({ queryKey: issueKeys.tableAll(wsId) });
+      void queryClient.invalidateQueries({ queryKey: issueKeys.sidebarAll(wsId) });
+    },
+  });
+}
+
+export function useAddIssueToView(wsId: string, issueId: string) {
+  return useIssueViewMembershipMutation(wsId, issueId, true);
+}
+
+export function useRemoveIssueFromView(wsId: string, issueId: string) {
+  return useIssueViewMembershipMutation(wsId, issueId, false);
 }

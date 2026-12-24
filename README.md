@@ -15,6 +15,7 @@ GitHub Actions 工作流已启用在 [`.github/workflows/`](.github/workflows/)�
 - 右下角账号菜单新增「连接模式」。可以选择本地后端或远程后端 API，保存后自动刷新并重新建立会话。
 - 本地模式默认使用前端同源代理，后端仍在本机访问数据库。也可以填写本地后端地址直接连接。
 - 远程模式只保存远程 API 地址。数据库连接串始终留在后端配置中，不会进入前端公开配置。
+- 本机 Codex 会话会在本地读取器发现后，按当前工作区自动同步一份到 Web 后端的 PostgreSQL。同步副本按账号和工作区隔离，异地登录后可直接查看，会话原始文件仍只读保留在本机。
 - 新增 [`deploy/single-machine/`](deploy/single-machine/) 单机打包目录。
   [构建脚本](deploy/single-machine/build.ps1) 会把 CLI、后端和迁移命令编译到 `bin/`，并可生成 `multica-single-machine-cli.zip`。
 - 解压单机包后可以使用 [`setup.ps1`](deploy/single-machine/setup.ps1) 连接本地或远程后端，使用 [`status.ps1`](deploy/single-machine/status.ps1) 查看守护进程状态。
@@ -404,6 +405,12 @@ python .\deploy\local-windows\authorize.py
 The reader stays on this computer and reads `%USERPROFILE%\.codex` in read-only mode. The
 gateway listens on `127.0.0.1:47362`; the development web app proxies only
 `/auth/local-codex/*` to it. Restart the Next.js process after changing `next.config.ts`.
+
+After a local Codex project has been imported into a Multica project, the Work panel
+uploads the discovered transcripts in the background to the active workspace. The Web
+database stores only the transcript copy and metadata needed for remote viewing. The
+local reader remains the source for later refreshes. A browser on another computer can
+open the synchronized session without installing the local Codex gateway.
 
 #### macOS
 

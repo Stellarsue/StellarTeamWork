@@ -207,6 +207,7 @@ export function IssueSurface({
           createDefaults={createDefaults}
           allowCreate={allowCreate}
           search={search}
+          viewId={activeView?.assignment_mode === "manual" ? savedViewId : null}
           renderHeader={renderHeader}
           renderEmpty={renderEmpty}
           renderLoading={renderLoading}
@@ -259,7 +260,8 @@ function IssueSurfaceContent({
   showClientEmpty,
   batchToolbar,
   contentClassName,
-}: Omit<IssueSurfaceComponentProps, "surfaceKey">) {
+  viewId = null,
+}: Omit<IssueSurfaceComponentProps, "surfaceKey"> & { viewId?: string | null }) {
   const workspaceId = useWorkspaceId();
   // A guest (MUL-9420) cannot create issues anywhere, sub-issues included.
   const guest = useIsGuest(workspaceId);
@@ -275,6 +277,7 @@ function IssueSurfaceContent({
     modes,
     createDefaults,
     search,
+    viewId,
   });
   const [tableLoadedIssues, setTableLoadedIssues] = useState<Issue[]>([]);
   const handleTableLoadedIssuesChange = useCallback((next: Issue[]) => {

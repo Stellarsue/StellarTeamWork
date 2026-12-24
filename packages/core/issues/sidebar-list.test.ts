@@ -116,6 +116,33 @@ describe("viewSidebarRequest", () => {
   const TODAY = "2026-03-11";
   const workspace = { display: {}, scope_type: "workspace" as const, scope_variant: null };
 
+  it("uses explicit membership for manual views", () => {
+    const request = viewSidebarRequest(
+      {
+        ...workspace,
+        id: "manual-view-1",
+        assignment_mode: "manual",
+        query: {},
+      },
+      TODAY,
+    );
+    expect(request?.table.view_id).toBe("manual-view-1");
+  });
+
+  it("keeps filter views on their saved query", () => {
+    const request = viewSidebarRequest(
+      {
+        ...workspace,
+        id: "filter-view-1",
+        assignment_mode: "filter",
+        query: { statusFilters: ["todo"] },
+      },
+      TODAY,
+    );
+    expect(request?.table.view_id).toBeUndefined();
+    expect(request?.table.filters.statuses).toEqual(["todo"]);
+  });
+
   it("carries the view's own filters, variant and ordering", () => {
     expect(
       viewSidebarRequest(

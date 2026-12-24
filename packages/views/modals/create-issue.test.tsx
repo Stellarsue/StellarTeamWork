@@ -72,6 +72,16 @@ const mockToastError = vi.hoisted(() => vi.fn());
 // `api.uploadFile(file, ctx, signal)` (MUL-5181 L2). Tests drive uploads by
 // mocking that call; it resolves a plain server Attachment row.
 const mockApiUploadFile = vi.hoisted(() => vi.fn());
+const mockApiAddIssueToView = vi.hoisted(() => vi.fn());
+const mockIssueViews = vi.hoisted(() => ({
+  value: [] as Array<{
+    id: string;
+    name: string;
+    assignment_mode: string;
+    owner_id: string;
+    visibility: string;
+  }>,
+}));
 
 const sourceContextPanelData = () => ({
   anchor_comment_id: "comment-source",
@@ -246,6 +256,18 @@ vi.mock("@multica/core/hooks", () => ({
   useWorkspaceId: () => "ws-test",
 }));
 
+vi.mock("@multica/core/auth", () => ({
+  useAuthStore: (selector: (state: { user: { id: string } }) => unknown) =>
+    selector({ user: { id: "user-1" } }),
+}));
+
+vi.mock("@multica/core/workspace/queries", () => ({
+  memberListOptions: (wsId: string) => ({
+    queryKey: ["workspace-members", wsId],
+    queryFn: () => Promise.resolve([{ user_id: "user-1", role: "owner" }]),
+  }),
+}));
+
 vi.mock("@multica/core/issues/queries", () => ({
   issueDetailOptions: (wsId: string, id: string) => ({
     queryKey: ["issues", wsId, "detail", id],
@@ -255,6 +277,22 @@ vi.mock("@multica/core/issues/queries", () => ({
     queryKey: ["issues", wsId, "children", id],
     queryFn: () => Promise.resolve([]),
   }),
+  issueKeys: {
+    tableAll: (wsId: string) => ["issues", wsId, "table"],
+    sidebarAll: (wsId: string) => ["issues", wsId, "sidebar"],
+  },
+}));
+
+vi.mock("@multica/core/issue-views/queries", () => ({
+  issueViewKeys: {
+    all: (wsId: string) => ["issue-views", wsId],
+    issue: (wsId: string, issueId: string) => ["issue-views", wsId, "issue", issueId],
+  },
+  issueViewEverywhereOptions: (wsId: string) => ({
+    queryKey: ["issue-views", wsId, "everywhere"],
+    queryFn: () => Promise.resolve(mockIssueViews.value),
+  }),
+  canManageIssueView: () => true,
 }));
 
 // CreateRunHint's pre-trigger preview + actor-name lookup are exercised in
@@ -367,6 +405,7 @@ vi.mock("@multica/core/api", async () => {
       listProjects: mockListProjects,
       setIssueProperty: mockSetIssueProperty,
       uploadFile: mockApiUploadFile,
+      addIssueToView: mockApiAddIssueToView,
     },
     ApiError,
     parseWithFallback,
@@ -696,6 +735,7 @@ describe("CreateIssueModal", () => {
     mockParentIssue.value = null;
     mockQuickCreateStore.keepOpen = false;
     mockCreateSettingsStore.manualCreateFields = DEFAULT_MANUAL_FIELDS;
+    mockIssueViews.value = [];
     mockSetKeepOpen.mockImplementation((v: boolean) => {
       mockQuickCreateStore.keepOpen = v;
     });
@@ -778,6 +818,7 @@ describe("CreateIssueModal", () => {
       size_bytes: 123,
       created_at: "2026-06-12T00:00:00Z",
     });
+    mockApiAddIssueToView.mockResolvedValue(undefined);
     mockCreateIssue.mockResolvedValue({
       id: "issue-123",
       identifier: "TES-123",
@@ -910,6 +951,49 @@ describe("CreateIssueModal", () => {
 
     expect(mockPush).toHaveBeenCalledWith("/ws-test/issues/TES-123");
     expect(mockToastDismiss).toHaveBeenCalledWith("toast-1");
+  });
+
+  it("adds an issue created from a manual view to that view", async () => {
+    const user = userEvent.setup();
+    renderModal(
+      <CreateIssueModal
+        onClose={vi.fn()}
+        data={{ issue_view_id: "view-manual-1" }}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Issue title"), {
+      target: { value: "Issue in view" },
+    });
+    await user.click(screen.getByRole("button", { name: "Create issue" }));
+
+    await waitFor(() => {
+      expect(mockApiAddIssueToView).toHaveBeenCalledWith("view-manual-1", "issue-123");
+    });
+  });
+
+  it("lets the creator choose a manual view before creating an issue", async () => {
+    const user = userEvent.setup();
+    mockIssueViews.value = [{
+      id: "view-roadmap",
+      name: "Roadmap",
+      assignment_mode: "manual",
+      owner_id: "user-1",
+      visibility: "private",
+    }];
+    renderModal(<CreateIssueModal onClose={vi.fn()} />);
+
+    const viewPicker = await screen.findByRole("button", { name: "Add to view" });
+    await user.click(viewPicker);
+    await user.click(await screen.findByRole("button", { name: "Roadmap" }));
+
+    expect(screen.getByRole("button", { name: "Add to view" })).toHaveTextContent("Roadmap");
+    await user.type(screen.getByPlaceholderText("Issue title"), "Roadmap issue");
+    await user.click(screen.getByRole("button", { name: "Create issue" }));
+
+    await waitFor(() => {
+      expect(mockApiAddIssueToView).toHaveBeenCalledWith("view-roadmap", "issue-123");
+    });
   });
 
   // MUL-10485: every title input event (IME composition updates included)

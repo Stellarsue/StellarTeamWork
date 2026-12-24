@@ -90,6 +90,7 @@ import { Download, ChevronRight } from "@multica/ui/icons";
 import { CALLOUT_TONE_ICONS } from "../editor/extensions/callout";
 import { isCalloutTone, type CalloutTone } from "../editor/schema/callout";
 import { remarkCallout } from "./remark-callout";
+import { remarkLatexDelimiters } from "./remark-latex-delimiters";
 import "katex/dist/katex.min.css";
 import "../editor/styles/index.css";
 import "./rich-content.css";
@@ -653,6 +654,7 @@ const COMPONENTS: Partial<Components> = {
 // being silenced.
 const REMARK_PLUGINS = [
   [remarkMath, { singleDollarTextMath: false }],
+  remarkLatexDelimiters,
   remarkCallout,
   remarkBreaks,
   [remarkGfm, { singleTilde: false }],

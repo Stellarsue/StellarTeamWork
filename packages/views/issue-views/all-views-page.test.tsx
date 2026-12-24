@@ -157,7 +157,11 @@ describe("AllViewsPage", () => {
 
     await user.click(screen.getByRole("button", { name: "New view" }));
     expect(mocks.create).toHaveBeenCalledWith(
-      expect.objectContaining({ scope: { scope_type: "workspace" }, renameIn: "header" }),
+      expect.objectContaining({
+        scope: { scope_type: "workspace" },
+        assignmentMode: "manual",
+        renameIn: "header",
+      }),
     );
   });
 

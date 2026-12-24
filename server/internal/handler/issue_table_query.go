@@ -140,6 +140,7 @@ type issueTableSortRequest struct {
 type issueTableQuerySpec struct {
 	Scope   issueTableScope          `json:"scope"`
 	Filters issueTableFiltersRequest `json:"filters"`
+	ViewID  *string                  `json:"view_id,omitempty"`
 	Search  string                   `json:"search,omitempty"`
 	Sort    issueTableSortRequest    `json:"sort"`
 }
@@ -531,6 +532,31 @@ func (h *Handler) compileIssueTableQuery(w http.ResponseWriter, r *http.Request,
 	if ids := hidden.Param(); ids != nil {
 		hiddenProjectsRef = addArg(ids)
 		where = append(where, hiddenProjectPredicate("i.project_id", hiddenProjectsRef))
+	}
+	if spec.ViewID != nil {
+		viewID, err := util.ParseUUID(*spec.ViewID)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid view_id")
+			return issueTableSQL{}, false
+		}
+		view, err := h.Queries.GetIssueView(r.Context(), db.GetIssueViewParams{
+			ID: viewID, WorkspaceID: workspaceUUID,
+		})
+		if err != nil || !canReadIssueView(view, parseUUIDOrInvalid(h.privateViewerID(r))) {
+			writeError(w, http.StatusNotFound, "view not found")
+			return issueTableSQL{}, false
+		}
+		if view.AssignmentMode != "manual" {
+			writeError(w, http.StatusBadRequest, "view does not use explicit issue membership")
+			return issueTableSQL{}, false
+		}
+		if view.ScopeType == "project" && !h.requireProjectVisible(w, r, util.UUIDToString(workspaceUUID), view.ScopeID, http.StatusNotFound, "view not found") {
+			return issueTableSQL{}, false
+		}
+		where = append(where, fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM issue_view_issue ivm WHERE ivm.workspace_id = i.workspace_id AND ivm.view_id = %s::uuid AND ivm.issue_id = i.id)",
+			addArg(viewID),
+		))
 	}
 
 	negated := make(map[string]bool, len(spec.Filters.Negate))

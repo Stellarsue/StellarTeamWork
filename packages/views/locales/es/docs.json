@@ -94,7 +94,8 @@
   "edited": "Editado {{time}}",
   "view_history": "Ver historial",
   "outline": "Esquema",
-  "link_copied": "Enlace copiado",
+  "outline_close": "Contraer esquema",
+  "outline_open": "Expandir esquema",  "link_copied": "Enlace copiado",
   "comments": {
     "title": "Comentarios",
     "add": "Comentar",

@@ -268,6 +268,7 @@ describe("IssueViewHeader assignee type save and reset", () => {
       expect.objectContaining({
         scope: { scope_type: "workspace" },
         scopeVariant: "agents",
+        assignmentMode: "manual",
       }),
     );
 

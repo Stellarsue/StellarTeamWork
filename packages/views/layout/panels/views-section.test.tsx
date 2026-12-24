@@ -107,7 +107,9 @@ describe("ViewsSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "New view" }));
     expect(useSidebarTreeStore.getState().viewsCollapsed).toBe(false);
-    expect(actions.create).toHaveBeenCalledWith(expect.objectContaining({ renameIn: "header" }));
+    expect(actions.create).toHaveBeenCalledWith(
+      expect.objectContaining({ renameIn: "header", assignmentMode: "manual" }),
+    );
   });
 
   it("lets every view expand, built-in or saved, whatever its filters", () => {

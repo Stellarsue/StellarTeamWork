@@ -237,6 +237,7 @@
     "set_assignee": "Définir l'assigné...",
     "set_labels": "Définir les étiquettes...",
     "set_project": "Définir le projet...",
+    "view_unassigned": "Aucune vue",
     "customize_fields": "Personnaliser les champs...",
     "custom_properties": "Propriétés personnalisées",
     "remove_parent": "Retirer le parent",

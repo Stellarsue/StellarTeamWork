@@ -1515,6 +1515,7 @@ type IssueView struct {
 	ScopeID           pgtype.UUID        `json:"scope_id"`
 	ScopeVariant      pgtype.Text        `json:"scope_variant"`
 	Visibility        string             `json:"visibility"`
+	AssignmentMode    string             `json:"assignment_mode"`
 	DefinitionVersion int32              `json:"definition_version"`
 	Query             []byte             `json:"query"`
 	Display           []byte             `json:"display"`

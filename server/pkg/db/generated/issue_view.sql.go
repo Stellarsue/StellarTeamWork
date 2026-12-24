@@ -28,13 +28,93 @@ func (q *Queries) CountIssueViewsByOwner(ctx context.Context, arg CountIssueView
 	return count, err
 }
 
+const listIssueViewsForIssue = `-- name: ListIssueViewsForIssue :many
+SELECT v.id, v.workspace_id, v.owner_id, v.name, v.scope_type, v.scope_id,
+       v.scope_variant, v.visibility, v.definition_version, v.query, v.display,
+       v.assignment_mode, v.revision, v.created_at, v.updated_at
+FROM issue_view v
+JOIN issue_view_issue membership ON membership.view_id = v.id
+WHERE v.workspace_id = $1
+  AND membership.workspace_id = $1
+  AND membership.issue_id = $2
+  AND (v.owner_id = $3 OR v.visibility = 'workspace')
+ORDER BY v.created_at ASC
+`
+
+type ListIssueViewsForIssueParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	IssueID     pgtype.UUID `json:"issue_id"`
+	OwnerID     pgtype.UUID `json:"owner_id"`
+}
+
+func (q *Queries) ListIssueViewsForIssue(ctx context.Context, arg ListIssueViewsForIssueParams) ([]IssueView, error) {
+	rows, err := q.db.Query(ctx, listIssueViewsForIssue, arg.WorkspaceID, arg.IssueID, arg.OwnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []IssueView{}
+	for rows.Next() {
+		var i IssueView
+		if err := rows.Scan(
+			&i.ID, &i.WorkspaceID, &i.OwnerID, &i.Name, &i.ScopeType,
+			&i.ScopeID, &i.ScopeVariant, &i.Visibility, &i.DefinitionVersion,
+			&i.Query, &i.Display, &i.AssignmentMode, &i.Revision,
+			&i.CreatedAt, &i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const addIssueViewIssue = `-- name: AddIssueViewIssue :exec
+INSERT INTO issue_view_issue (workspace_id, view_id, issue_id)
+VALUES ($1, $2, $3)
+ON CONFLICT (view_id, issue_id) DO NOTHING
+`
+
+type AddIssueViewIssueParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	ViewID      pgtype.UUID `json:"view_id"`
+	IssueID     pgtype.UUID `json:"issue_id"`
+}
+
+func (q *Queries) AddIssueViewIssue(ctx context.Context, arg AddIssueViewIssueParams) error {
+	_, err := q.db.Exec(ctx, addIssueViewIssue, arg.WorkspaceID, arg.ViewID, arg.IssueID)
+	return err
+}
+
+const deleteIssueViewIssue = `-- name: DeleteIssueViewIssue :execrows
+DELETE FROM issue_view_issue
+WHERE workspace_id = $1 AND view_id = $2 AND issue_id = $3
+`
+
+type DeleteIssueViewIssueParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	ViewID      pgtype.UUID `json:"view_id"`
+	IssueID     pgtype.UUID `json:"issue_id"`
+}
+
+func (q *Queries) DeleteIssueViewIssue(ctx context.Context, arg DeleteIssueViewIssueParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteIssueViewIssue, arg.WorkspaceID, arg.ViewID, arg.IssueID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createIssueView = `-- name: CreateIssueView :one
 INSERT INTO issue_view (
     workspace_id, owner_id, name, scope_type, scope_id, scope_variant,
-    visibility, definition_version, query, display
+    visibility, definition_version, query, display, assignment_mode
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, revision, created_at, updated_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, assignment_mode, revision, created_at, updated_at
 `
 
 type CreateIssueViewParams struct {
@@ -48,6 +128,7 @@ type CreateIssueViewParams struct {
 	DefinitionVersion int32       `json:"definition_version"`
 	Query             []byte      `json:"query"`
 	Display           []byte      `json:"display"`
+	AssignmentMode    string      `json:"assignment_mode"`
 }
 
 func (q *Queries) CreateIssueView(ctx context.Context, arg CreateIssueViewParams) (IssueView, error) {
@@ -62,6 +143,7 @@ func (q *Queries) CreateIssueView(ctx context.Context, arg CreateIssueViewParams
 		arg.DefinitionVersion,
 		arg.Query,
 		arg.Display,
+		arg.AssignmentMode,
 	)
 	var i IssueView
 	err := row.Scan(
@@ -76,7 +158,8 @@ func (q *Queries) CreateIssueView(ctx context.Context, arg CreateIssueViewParams
 		&i.DefinitionVersion,
 		&i.Query,
 		&i.Display,
-		&i.Revision,
+		&i.AssignmentMode,
+			&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -88,6 +171,10 @@ WITH deleted AS (
     DELETE FROM issue_view
     WHERE issue_view.id = $1 AND issue_view.workspace_id = $2
     RETURNING issue_view.id
+),
+swept_issue_memberships AS (
+    DELETE FROM issue_view_issue
+    WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
 ),
 swept_pins AS (
     DELETE FROM pinned_item
@@ -133,6 +220,10 @@ WITH deleted AS (
     DELETE FROM issue_view
     WHERE issue_view.workspace_id = $1 AND issue_view.scope_type = 'project' AND issue_view.scope_id = $2
     RETURNING issue_view.id
+),
+swept_issue_memberships AS (
+    DELETE FROM issue_view_issue
+    WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'
@@ -158,6 +249,10 @@ WITH deleted AS (
     DELETE FROM issue_view
     WHERE issue_view.workspace_id = $1 AND issue_view.owner_id = $2 AND issue_view.visibility = 'private'
     RETURNING issue_view.id
+),
+swept_issue_memberships AS (
+    DELETE FROM issue_view_issue
+    WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'
@@ -180,7 +275,7 @@ func (q *Queries) DeletePrivateIssueViewsByOwner(ctx context.Context, arg Delete
 }
 
 const getIssueView = `-- name: GetIssueView :one
-SELECT id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, revision, created_at, updated_at FROM issue_view
+SELECT id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, assignment_mode, revision, created_at, updated_at FROM issue_view
 WHERE id = $1 AND workspace_id = $2
 `
 
@@ -206,7 +301,8 @@ func (q *Queries) GetIssueView(ctx context.Context, arg GetIssueViewParams) (Iss
 		&i.DefinitionVersion,
 		&i.Query,
 		&i.Display,
-		&i.Revision,
+		&i.AssignmentMode,
+			&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -214,7 +310,7 @@ func (q *Queries) GetIssueView(ctx context.Context, arg GetIssueViewParams) (Iss
 }
 
 const listAllIssueViewsForUser = `-- name: ListAllIssueViewsForUser :many
-SELECT id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, revision, created_at, updated_at FROM issue_view
+SELECT id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, assignment_mode, revision, created_at, updated_at FROM issue_view
 WHERE workspace_id = $1
   AND (owner_id = $2 OR visibility = 'workspace')
 ORDER BY created_at ASC
@@ -249,6 +345,7 @@ func (q *Queries) ListAllIssueViewsForUser(ctx context.Context, arg ListAllIssue
 			&i.DefinitionVersion,
 			&i.Query,
 			&i.Display,
+			&i.AssignmentMode,
 			&i.Revision,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -264,7 +361,7 @@ func (q *Queries) ListAllIssueViewsForUser(ctx context.Context, arg ListAllIssue
 }
 
 const listIssueViewsForUser = `-- name: ListIssueViewsForUser :many
-SELECT id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, revision, created_at, updated_at FROM issue_view
+SELECT id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, assignment_mode, revision, created_at, updated_at FROM issue_view
 WHERE workspace_id = $1
   AND scope_type = $2
   AND scope_id IS NOT DISTINCT FROM $4::uuid
@@ -312,6 +409,7 @@ func (q *Queries) ListIssueViewsForUser(ctx context.Context, arg ListIssueViewsF
 			&i.DefinitionVersion,
 			&i.Query,
 			&i.Display,
+			&i.AssignmentMode,
 			&i.Revision,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -336,7 +434,7 @@ UPDATE issue_view SET
     revision = revision + 1,
     updated_at = now()
 WHERE id = $1 AND workspace_id = $2 AND revision = $8
-RETURNING id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, revision, created_at, updated_at
+RETURNING id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, assignment_mode, revision, created_at, updated_at
 `
 
 type UpdateIssueViewParams struct {
@@ -377,7 +475,8 @@ func (q *Queries) UpdateIssueView(ctx context.Context, arg UpdateIssueViewParams
 		&i.DefinitionVersion,
 		&i.Query,
 		&i.Display,
-		&i.Revision,
+		&i.AssignmentMode,
+			&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

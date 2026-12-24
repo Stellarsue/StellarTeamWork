@@ -237,6 +237,7 @@
     "set_assignee": "Definir responsável...",
     "set_labels": "Definir etiquetas...",
     "set_project": "Definir projeto...",
+    "view_unassigned": "Sem exibição",
     "customize_fields": "Personalizar campos...",
     "custom_properties": "Propriedades personalizadas",
     "remove_parent": "Remover tarefa principal",

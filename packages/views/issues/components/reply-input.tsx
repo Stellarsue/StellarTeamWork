@@ -11,7 +11,7 @@ import { SubmitButton } from "@multica/ui/components/common/submit-button";
 import { Button } from "@multica/ui/components/ui/button";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { contentReferencesAttachment, type AgentTask, type Attachment } from "@multica/core/types";
-import { useShortcut } from "@multica/core/shortcuts";
+import { createShortcutChord } from "@multica/core/shortcuts";
 import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { useCommentDraftFlush } from "../hooks/use-comment-draft-flush";
 import { useCommentDraftStore, type CommentDraftKey } from "@multica/core/issues/stores";
@@ -110,7 +110,7 @@ function ReplyInput({
   const { t } = useT("issues");
   const { t: tEditor } = useT("editor");
   const guest = useIsGuest(useCurrentWorkspace()?.id);
-  const sendShortcut = useShortcut("send");
+  const sendShortcut = createShortcutChord("Enter");
   const placeholderText = placeholder ?? t(($) => $.reply.placeholder);
   const editorRef = useRef<ContentEditorRef>(null);
   const composerRef = useRef<HTMLDivElement>(null);
@@ -385,6 +385,7 @@ function ReplyInput({
             {...(draftKey ? { value: persistedDraft ?? content } : { defaultValue: initialDraft })}
             onReady={lazy.onReady}
             placeholder={placeholderText}
+            submitShortcut={sendShortcut}
             onUpdate={(md) => {
               setContent(md);
               setIsEmpty(!md.trim());

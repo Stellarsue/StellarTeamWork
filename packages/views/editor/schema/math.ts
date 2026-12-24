@@ -42,12 +42,54 @@ export const InlineMathSchema = Node.create({
     ];
   },
 
-  // Single-dollar inline math is intentionally not parsed from Markdown and has
-  // no typing input rule. Dollar amounts like `$100~$120` must stay literal;
-  // users should write explicit `$$...$$` blocks for math.
+  markdownTokenizer: {
+    name: "inlineMath",
+    level: "inline" as const,
+    start(src: string) {
+      const escaped = String.raw`\\(`;
+      const plain = String.raw`\(`;
+      const escapedIndex = src.indexOf(escaped);
+      const plainIndex = src.indexOf(plain);
+      if (escapedIndex === -1) return plainIndex;
+      if (plainIndex === -1) return escapedIndex;
+      return Math.min(escapedIndex, plainIndex);
+    },
+    tokenize(src: string) {
+      const escapedOpen = String.raw`\\(`;
+      const plainOpen = String.raw`\(`;
+      const escapedClose = String.raw`\\)`;
+      const plainClose = String.raw`\)`;
+      const open = src.startsWith(escapedOpen)
+        ? escapedOpen
+        : src.startsWith(plainOpen)
+          ? plainOpen
+          : null;
+      if (!open) return undefined;
+
+      const escapedCloseIndex = src.indexOf(escapedClose, open.length);
+      const plainCloseIndex = src.indexOf(plainClose, open.length);
+      let close = escapedCloseIndex;
+      let closeLength = escapedClose.length;
+      if (close === -1 || (plainCloseIndex !== -1 && plainCloseIndex < close)) {
+        close = plainCloseIndex;
+        closeLength = plainClose.length;
+      }
+      if (close === -1) return undefined;
+
+      return {
+        type: "inlineMath",
+        raw: src.slice(0, close + closeLength),
+        attributes: { expression: src.slice(open.length, close) },
+      };
+    },
+  },
+
+  parseMarkdown: (token: any, helpers: any) =>
+    helpers.createNode("inlineMath", token.attributes),
+
   renderMarkdown: (node: any) => {
     const expression = String(node.attrs?.expression ?? "");
-    return `$${expression}$`;
+    return String.raw`\(${expression}\)`;
   },
 });
 

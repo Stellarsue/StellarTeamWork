@@ -236,6 +236,7 @@
     "set_assignee": "담당자 설정...",
     "set_labels": "레이블 설정...",
     "set_project": "프로젝트 설정...",
+    "view_unassigned": "보기 없음",
     "customize_fields": "필드 사용자 지정...",
     "custom_properties": "사용자 지정 속성",
     "remove_parent": "상위 태스크 제거",

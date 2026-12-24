@@ -236,6 +236,7 @@
     "set_assignee": "設定負責人...",
     "set_labels": "設定標籤...",
     "set_project": "設定專案...",
+    "view_unassigned": "不歸類",
     "customize_fields": "自定義欄位...",
     "custom_properties": "自定義屬性",
     "remove_parent": "移除父級",

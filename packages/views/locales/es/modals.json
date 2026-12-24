@@ -212,6 +212,7 @@
     "set_assignee": "Establecer asignado...",
     "set_labels": "Establecer etiquetas...",
     "set_project": "Establecer proyecto...",
+    "view_unassigned": "Sin vista",
     "customize_fields": "Personalizar campos...",
     "custom_properties": "Propiedades personalizadas",
     "remove_parent": "Quitar padre",

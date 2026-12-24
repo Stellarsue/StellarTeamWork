@@ -189,6 +189,7 @@ it("offers a new project, a subfolder, rename, move and delete from a folder's m
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "New project",
       "New subfolder",
+      "View development history",
       "Rename folder",
       "Move to folder",
       "Delete folder",

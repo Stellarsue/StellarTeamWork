@@ -3,6 +3,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { BlockMathExtension, InlineMathExtension } from "./math";
+import { preprocessMarkdown } from "../utils/preprocess";
 
 const FINANCE_TEXT =
   "Revenue increased from $100~$120 in Q1 to $140~$160 in Q2.";
@@ -86,5 +87,15 @@ describe("math editor extension", () => {
     expect(blocks).toHaveLength(1);
     expect(blocks[0]?.attrs?.expression).toBe("x^2 + y^2 = z^2");
     expect(editor.getMarkdown().trim()).toBe(markdown);
+  });
+
+  it("parses escaped inline math delimiters after preprocessing", () => {
+    editor = makeEditor();
+    const markdown = preprocessMarkdown(String.raw`磁场为 \(B_{chip}=A B_{world}\)。`, {
+      cdnDomain: "",
+    });
+    editor.commands.setContent(markdown, { contentType: "markdown" });
+    expect(findAll(editor.getJSON() as JsonNode, "inlineMath")).toHaveLength(1);
+    expect(editor.getMarkdown().trim()).toBe(String.raw`磁场为 \(B_{chip}=A B_{world}\)。`);
   });
 });

@@ -197,6 +197,7 @@ export function IssueViewHeader({
     ? modified!.filters || modified!.display
     : controller.hasActiveFilters;
   const canManage = activeView ? actions.canManage(activeView) : false;
+  const manualView = activeView?.assignment_mode === "manual";
   // A view that saves nothing yet gets a setup bar under the header until it
   // does; its filter menu opens as soon as the view is named.
   const needsSetup = !!activeView && canManage && isIssueViewUndefined(activeView);
@@ -250,6 +251,7 @@ export function IssueViewHeader({
     actions.create({
       scope: viewScope,
       scopeVariant,
+      assignmentMode: "manual",
       definition: issueViewDefinitionFromState(storeApi.getState()),
       renameIn: "header",
     });
@@ -628,6 +630,7 @@ export function IssueViewHeader({
               }
               chips={filterChips}
               dirty={dirty}
+              manualView={manualView}
               onClear={reset}
               onSave={saveActive}
             />
@@ -647,12 +650,14 @@ function ViewSetupBar({
   filterMenu,
   chips,
   dirty,
+  manualView,
   onClear,
   onSave,
 }: {
   filterMenu: ReactNode;
   chips: FilterChip[];
   dirty: boolean;
+  manualView: boolean;
   onClear: () => void;
   onSave: () => void;
 }) {
@@ -670,7 +675,9 @@ function ViewSetupBar({
           ))}
         </AnimatePresence>
       ) : (
-        <span className="px-1 text-caption text-muted-foreground">{t(($) => $.views.setup_hint)}</span>
+        <span className="px-1 text-caption text-muted-foreground">
+          {manualView ? t(($) => $.views.manual_setup_hint) : t(($) => $.views.setup_hint)}
+        </span>
       )}
       {dirty && (
         <span className="ml-auto flex items-center gap-1.5">

@@ -10,8 +10,8 @@ export interface OutlineHeading {
   element: HTMLElement;
 }
 
-/** The outline shows only when a document has at least this many headings. */
-export const MIN_OUTLINE_HEADINGS = 3;
+/** The outline shows when a document has at least one heading. */
+export const MIN_OUTLINE_HEADINGS = 1;
 /** Distance below the scroll top at which a heading counts as the current one. */
 const ACTIVE_OFFSET = 96;
 /** Space kept above a heading the outline scrolls to. */
@@ -22,7 +22,8 @@ const SCROLL_MARGIN = 24;
 export function readOutline(root: ParentNode): OutlineHeading[] {
   return Array.from(
     root.querySelectorAll<HTMLElement>(
-      ".ProseMirror > h1, .ProseMirror > h2, .ProseMirror > h3",
+      ".ProseMirror > h1, .ProseMirror > h2, .ProseMirror > h3, " +
+        ".rich-text-editor > h1, .rich-text-editor > h2, .rich-text-editor > h3",
     ),
   )
     .filter((element) => !element.closest("[hidden]"))
@@ -113,10 +114,12 @@ export function DocOutline({
   headings,
   scrollRef,
   onSelect,
+  className,
 }: {
   headings: OutlineHeading[];
   scrollRef: RefObject<HTMLElement | null>;
   onSelect: (heading: OutlineHeading) => void;
+  className?: string;
 }) {
   const { t } = useT("docs");
   const activeIndex = useActiveHeading(headings, scrollRef);
@@ -124,7 +127,7 @@ export function DocOutline({
   return (
     <nav
       aria-label={t(($) => $.outline)}
-      className="sticky top-8 max-h-[70vh] overflow-y-auto"
+      className={cn("sticky top-8 max-h-[70vh] overflow-y-auto", className)}
     >
       <ul className="border-l">
         {headings.map((heading, i) => (

@@ -149,7 +149,7 @@ const VIEW_SORTS = new Set<string>([
 ]);
 
 type SidebarViewFields = Pick<IssueView, "query" | "display" | "scope_variant"> &
-  Partial<Pick<IssueView, "scope_type" | "scope_id">>;
+  Partial<Pick<IssueView, "id" | "assignment_mode" | "scope_type" | "scope_id">>;
 
 /** A sidebar list, read through the table query, which can express every view filter. */
 export interface SidebarIssuesRequest {
@@ -220,6 +220,7 @@ export function viewSidebarRequest(
   return {
     table: {
       scope,
+      ...(view.assignment_mode === "manual" && view.id ? { view_id: view.id } : {}),
       filters: {
         ...(fields.statusFilters.length > 0 ? { statuses: fields.statusFilters } : {}),
         ...(fields.priorityFilters.length > 0 ? { priorities: fields.priorityFilters } : {}),

@@ -122,6 +122,7 @@ export function AllViewsPage() {
     actions.create({
       scope: WORKSPACE_SCOPE,
       scopeVariant: null,
+      assignmentMode: "manual",
       definition: issueViewSeedDefinition({ query: {}, display: {} }),
       renameIn: "header",
     });

@@ -1097,7 +1097,9 @@ export function useRealtimeSync(
       },
       issue_view: () => {
         const wsId = getCurrentWsId();
-        if (wsId) qc.invalidateQueries({ queryKey: issueViewKeys.all(wsId) });
+        if (!wsId) return;
+        qc.invalidateQueries({ queryKey: issueViewKeys.all(wsId) });
+        qc.invalidateQueries({ queryKey: issueKeys.tableAll(wsId) });
       },
       // The member's own preferences, saved on another tab or device.
       issue_view_preference: () => {

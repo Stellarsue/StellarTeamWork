@@ -10,7 +10,7 @@ import { ContentEditor, type ContentEditorRef, useFileDropZone, FileDropOverlay,
 import { SubmitButton } from "@multica/ui/components/common/submit-button";
 import { Button } from "@multica/ui/components/ui/button";
 import { contentReferencesAttachment, type AgentTask, type Attachment } from "@multica/core/types";
-import { useShortcut } from "@multica/core/shortcuts";
+import { createShortcutChord } from "@multica/core/shortcuts";
 import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { useCommentDraftFlush } from "../hooks/use-comment-draft-flush";
 import { useCommentDraftStore } from "@multica/core/issues/stores";
@@ -85,7 +85,7 @@ function CommentInput({
 }: CommentInputProps) {
   const { t } = useT("issues");
   const { t: tEditor } = useT("editor");
-  const sendShortcut = useShortcut("send");
+  const sendShortcut = createShortcutChord("Enter");
   const editorRef = useRef<ContentEditorRef>(null);
   // A guest (MUL-9420) comments and mentions people, nothing that runs agents.
   const guest = useIsGuest(useCurrentWorkspace()?.id);
@@ -356,6 +356,7 @@ function CommentInput({
           value={persistedDraft ?? content}
           onReady={lazy.onReady}
           placeholder={placeholder}
+          submitShortcut={sendShortcut}
           onUpdate={(md) => {
             setContent(md);
             setIsEmpty(!md.trim());

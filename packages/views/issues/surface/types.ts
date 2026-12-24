@@ -14,6 +14,8 @@ export type IssueCreateDefaults = Partial<
   /** Display-only context for the create dialog while the parent query loads. */
   parent_issue_identifier?: string;
   project_id?: string | null;
+  /** Manual saved view that should receive the newly created issue. */
+  issue_view_id?: string;
 };
 
 export type IssueSurfaceMode = Extract<

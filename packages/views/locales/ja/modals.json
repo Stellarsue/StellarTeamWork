@@ -236,6 +236,7 @@
     "set_assignee": "担当者を設定...",
     "set_labels": "ラベルを設定...",
     "set_project": "プロジェクトを設定...",
+    "view_unassigned": "ビューなし",
     "customize_fields": "フィールドをカスタマイズ...",
     "custom_properties": "カスタムプロパティ",
     "remove_parent": "親を削除",

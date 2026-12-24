@@ -94,7 +94,8 @@
   "edited": "Edited {{time}}",
   "view_history": "View history",
   "outline": "Outline",
-  "link_copied": "Link copied",
+  "outline_close": "Collapse outline",
+  "outline_open": "Open outline",  "link_copied": "Link copied",
   "comments": {
     "title": "Comments",
     "add": "Comment",

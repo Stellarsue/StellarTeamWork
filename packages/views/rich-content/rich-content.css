@@ -35,3 +35,82 @@
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
 }
+
+/* Documentation formulas get their own reading treatment. Display math can
+   be wider than the reading column, so keep it centered while allowing only
+   the formula to scroll horizontally. */
+.rich-text-editor[data-density="document"] .katex-display {
+  box-sizing: border-box;
+  display: block;
+  max-width: 100%;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in oklch, var(--muted) 45%, transparent);
+  text-align: start;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scroll-padding-inline: 1rem;
+  scrollbar-gutter: stable;
+}
+
+.rich-text-editor[data-density="document"] .katex-display > .katex {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  white-space: nowrap;
+  text-align: center;
+  font-size: clamp(1rem, 1.08em, 1.2rem);
+}
+
+.rich-text-editor[data-density="document"] .katex {
+  line-height: 1.45;
+}
+
+.rich-text-editor[data-density="document"] .katex-error {
+  color: var(--destructive);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+/* Tiptap uses a NodeView wrapper while a document is being edited. Keep its
+   block math visually consistent with the readonly renderer above. The inner
+   formula owns the max-content width, so a long formula starts at the left
+   edge when scrolled instead of being centered outside the viewport. */
+.rich-text-editor .math-node.block {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 1.25rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in oklch, var(--muted) 45%, transparent);
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scroll-padding-inline: 1rem;
+}
+
+.rich-text-editor .math-node.block > div,
+.rich-text-editor .math-node.block .katex-display {
+  width: max-content;
+  min-width: 100%;
+  text-align: center;
+}
+
+.rich-text-editor .math-node.block .katex-display {
+  margin: 0;
+}
+
+.rich-text-editor .math-node.block .katex {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  white-space: nowrap;
+  font-size: clamp(1rem, 1.08em, 1.2rem);
+  line-height: 1.45;
+}

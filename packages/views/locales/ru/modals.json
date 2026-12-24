@@ -233,6 +233,7 @@
     "set_assignee": "Назначить исполнителя...",
     "set_labels": "Задать метки...",
     "set_project": "Задать проект...",
+    "view_unassigned": "Без представления",
     "customize_fields": "Настроить поля...",
     "custom_properties": "Пользовательские свойства",
     "remove_parent": "Убрать родительскую задачу",

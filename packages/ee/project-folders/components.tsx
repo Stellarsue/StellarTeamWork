@@ -46,6 +46,7 @@ import {
 } from "./data";
 import { useFoldersT } from "./i18n";
 import { useFolderDialogStore, useProjectFoldersState } from "./state";
+import { DevelopmentHistoryFolderMenuItem, DevelopmentHistoryHost } from "./development-history";
 
 const openDialog = useFolderDialogStore.getState().open;
 
@@ -135,6 +136,7 @@ function FolderMenu({ folder }: { folder: SidebarFolder }) {
         </DropdownMenuItem>
       )}
       <AddMenuItems parent={folder} />
+      <DevelopmentHistoryFolderMenuItem folder={folder} />
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => openDialog({ kind: "rename", folder })}>
         <Pencil className="size-3.5" />
@@ -434,6 +436,7 @@ function Host() {
       {REFRESH_EVENTS.map((event) => (
         <RefreshOn key={event} event={event} refresh={refresh} />
       ))}
+      <DevelopmentHistoryHost />
       {dialog?.kind === "create" && (
         <FolderNameDialog parent={dialog.parent} fileProjectId={dialog.fileProjectId} onClose={close} />
       )}
