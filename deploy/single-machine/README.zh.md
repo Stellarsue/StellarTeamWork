@@ -21,6 +21,7 @@
 - `bin\multica.exe`，Multica CLI 和本地守护进程
 - `bin\multica-server.exe`，Multica 后端服务
 - `bin\multica-migrate.exe`，数据库迁移命令
+- `migrations\`，数据库迁移 SQL 文件
 - `multica-single-machine-cli.zip`，可复制到其他 Windows 电脑的包
 
 脚本优先使用仓库内的 `go-local\go\bin\go.exe`，找不到时才使用系统 PATH 中的 Go。构建过程不需要访问 GitHub 发布包。
@@ -40,7 +41,12 @@ $env:MULTICA_REPO_DIR = "C:\path\to\StellarTeamWork"
 ```powershell
 .\start-all.bat /no-setup   # 只启动数据库、后端和网页，不启动 CLI 守护进程
 .\start-all.bat /dry-run    # 只检查包内文件和路径，不启动服务
+.\start-all.bat /show-windows # 显示后端、前端和 CLI 窗口，便于排查问题
 ```
+
+默认模式会隐藏后端、前端和 CLI 的黑色控制台窗口，启动完成后启动器也会自动退出。运行日志会写入 `logs\` 目录。
+
+停止服务时双击 `stop-all.bat`。它会停止后端、网页前端和 CLI 守护进程。如果 PostgreSQL 是由 `start-all.bat` 自动通过 Docker 启动的，也会停止该数据库；原本已经运行的 PostgreSQL 会保留。
 
 这个包仍然需要 Node.js 22+、pnpm 或 Corepack 来运行网页前端。如果只复制包目录而没有复制前端源码，请设置 `MULTICA_FRONTEND_DIR` 指向一个包含 `package.json` 的 `apps/web` 目录。
 

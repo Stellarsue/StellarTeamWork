@@ -1,4 +1,7 @@
-CREATE TABLE project_development_history_snapshot (
+-- This table was briefly shipped under an earlier migration number. Keep the
+-- create idempotent so an existing self-hosted database can record the current
+-- migration number without dropping or rebuilding its snapshots.
+CREATE TABLE IF NOT EXISTS project_development_history_snapshot (
     id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     history_id         UUID NOT NULL,
     week_start         DATE NOT NULL,

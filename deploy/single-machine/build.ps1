@@ -8,6 +8,8 @@ $packageRoot = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $packageRoot "../..")).Path
 $serverRoot = Join-Path $repoRoot "server"
 $binRoot = Join-Path $packageRoot "bin"
+$migrationsRoot = Join-Path $serverRoot "migrations"
+$packageMigrationsRoot = Join-Path $packageRoot "migrations"
 
 function Resolve-Go {
     $portableRoots = @(
@@ -53,6 +55,10 @@ if ($LASTEXITCODE -ne 0) { throw "Multica migration build failed." }
     Pop-Location
 }
 
+Write-Host "Copying database migrations into the package"
+New-Item -ItemType Directory -Path $packageMigrationsRoot -Force | Out-Null
+Copy-Item -Path (Join-Path $migrationsRoot "*") -Destination $packageMigrationsRoot -Force
+
 if ($Zip) {
     $zipPath = Join-Path $packageRoot "multica-single-machine-cli.zip"
     if (Test-Path -LiteralPath $zipPath) {
@@ -61,10 +67,10 @@ if ($Zip) {
 
     $tar = Get-Command tar.exe -ErrorAction SilentlyContinue
     if ($tar) {
-        & $tar.Source -a -c -f $zipPath -C $packageRoot bin setup.ps1 status.ps1 start-all.bat docker-compose.postgres.yml README.zh.md
+        & $tar.Source -a -c -f $zipPath -C $packageRoot bin migrations setup.ps1 status.ps1 start-all.bat stop-all.bat docker-compose.postgres.yml README.zh.md
         if ($LASTEXITCODE -ne 0) { throw "Could not create the single-machine ZIP package." }
     } else {
-        Compress-Archive -Path (Join-Path $binRoot "*"), (Join-Path $packageRoot "setup.ps1"), (Join-Path $packageRoot "status.ps1"), (Join-Path $packageRoot "start-all.bat"), (Join-Path $packageRoot "docker-compose.postgres.yml"), (Join-Path $packageRoot "README.zh.md") -DestinationPath $zipPath -CompressionLevel Optimal
+        Compress-Archive -Path (Join-Path $binRoot "*"), (Join-Path $packageMigrationsRoot "*"), (Join-Path $packageRoot "setup.ps1"), (Join-Path $packageRoot "status.ps1"), (Join-Path $packageRoot "start-all.bat"), (Join-Path $packageRoot "stop-all.bat"), (Join-Path $packageRoot "docker-compose.postgres.yml"), (Join-Path $packageRoot "README.zh.md") -DestinationPath $zipPath -CompressionLevel Optimal
     }
     Write-Host "Package written to $zipPath"
 }

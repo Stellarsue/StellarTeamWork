@@ -63,9 +63,11 @@ if not defined ALLOW_SIGNUP set "ALLOW_SIGNUP=true"
 
 set "DRY_RUN=0"
 set "SKIP_SETUP=0"
+set "SHOW_WINDOWS=0"
 for %%A in (%*) do (
     if /I "%%~A"=="/dry-run" set "DRY_RUN=1"
     if /I "%%~A"=="/no-setup" set "SKIP_SETUP=1"
+    if /I "%%~A"=="/show-windows" set "SHOW_WINDOWS=1"
 )
 
 echo.
@@ -101,18 +103,30 @@ if "%DRY_RUN%"=="1" (
     exit /b 0
 )
 
+if not exist "%PACKAGE_ROOT%\logs" mkdir "%PACKAGE_ROOT%\logs" >nul 2>&1
 call :ensure_database
 if errorlevel 1 exit /b 1
 
 echo Running database migrations...
+pushd "%PACKAGE_ROOT%" >nul
 "%PACKAGE_ROOT%\bin\multica-migrate.exe" up
-if errorlevel 1 (
+set "MIGRATE_EXIT=!errorlevel!"
+popd >nul
+if not "!MIGRATE_EXIT!"=="0" (
     call :fail "Database migration failed. Check PostgreSQL and DATABASE_URL."
     exit /b 1
 )
 
 echo Starting Multica backend...
-start "Multica Backend" /D "%PACKAGE_ROOT%" cmd /k ""%PACKAGE_ROOT%\bin\multica-server.exe""
+if "%SHOW_WINDOWS%"=="1" (
+    start "Multica Backend" /D "%PACKAGE_ROOT%" cmd /k ""%PACKAGE_ROOT%\bin\multica-server.exe""
+) else (
+    powershell.exe -NoLogo -NoProfile -Command "$p=Start-Process -FilePath '%PACKAGE_ROOT%\bin\multica-server.exe' -WorkingDirectory '%PACKAGE_ROOT%' -WindowStyle Hidden -RedirectStandardOutput '%PACKAGE_ROOT%\logs\backend.out.log' -RedirectStandardError '%PACKAGE_ROOT%\logs\backend.err.log' -PassThru; Set-Content -LiteralPath '%PACKAGE_ROOT%\logs\backend.pid' -Value $p.Id"
+    if errorlevel 1 (
+        call :fail "Could not start the backend process."
+        exit /b 1
+    )
+)
 call :wait_http "%SERVER_URL%/health" 90 "backend"
 if errorlevel 1 (
     call :fail "Backend did not become healthy. Keep the backend window open and inspect its log."
@@ -137,7 +151,15 @@ if errorlevel 1 (
 )
 
 echo Starting Multica web frontend...
-start "Multica Frontend" /D "%FRONTEND_DIR%" cmd /k "call %PNPM_COMMAND% exec next dev --port %FRONTEND_PORT%"
+if "%SHOW_WINDOWS%"=="1" (
+    start "Multica Frontend" /D "%FRONTEND_DIR%" cmd /k "call %PNPM_COMMAND% exec next dev --port %FRONTEND_PORT%"
+) else (
+    powershell.exe -NoLogo -NoProfile -Command "$p=Start-Process -FilePath 'cmd.exe' -ArgumentList @('/d','/c','call %PNPM_COMMAND% exec next dev --port %FRONTEND_PORT%') -WorkingDirectory '%FRONTEND_DIR%' -WindowStyle Hidden -RedirectStandardOutput '%PACKAGE_ROOT%\logs\frontend.out.log' -RedirectStandardError '%PACKAGE_ROOT%\logs\frontend.err.log' -PassThru; Set-Content -LiteralPath '%PACKAGE_ROOT%\logs\frontend.pid' -Value $p.Id"
+    if errorlevel 1 (
+        call :fail "Could not start the frontend process."
+        exit /b 1
+    )
+)
 call :wait_http "%APP_URL%/login" 120 "frontend"
 if errorlevel 1 (
     call :fail "Frontend did not become reachable. Keep the frontend window open and inspect its log."
@@ -146,8 +168,12 @@ if errorlevel 1 (
 
 if "%SKIP_SETUP%"=="0" if exist "%PACKAGE_ROOT%\setup.ps1" (
     echo Starting CLI setup and local daemon...
-    start "Multica CLI Setup" powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -NoExit -File "%PACKAGE_ROOT%\setup.ps1" -ServerUrl "%SERVER_URL%" -AppUrl "%APP_URL%"
-    echo The setup window will open the browser login flow and start the daemon after sign-in.
+    if "%SHOW_WINDOWS%"=="1" (
+        start "Multica CLI Setup" powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%PACKAGE_ROOT%\setup.ps1" -ServerUrl "%SERVER_URL%" -AppUrl "%APP_URL%"
+    ) else (
+        powershell.exe -NoLogo -NoProfile -Command "$p=Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoLogo','-NoProfile','-ExecutionPolicy','Bypass','-File','%PACKAGE_ROOT%\setup.ps1','-ServerUrl','%SERVER_URL%','-AppUrl','%APP_URL%') -WorkingDirectory '%PACKAGE_ROOT%' -WindowStyle Hidden -RedirectStandardOutput '%PACKAGE_ROOT%\logs\setup.out.log' -RedirectStandardError '%PACKAGE_ROOT%\logs\setup.err.log' -PassThru; Set-Content -LiteralPath '%PACKAGE_ROOT%\logs\setup.pid' -Value $p.Id"
+    )
+    echo The browser login flow will open and the daemon will start after sign-in.
 ) else (
     echo Opening the web app...
     start "" "%APP_URL%/login"
@@ -156,10 +182,8 @@ if "%SKIP_SETUP%"=="0" if exist "%PACKAGE_ROOT%\setup.ps1" (
 echo.
 echo Multica is running.
 echo Web app: %APP_URL%/login
-echo Close the Backend and Frontend windows to stop those services.
-echo Use the CLI Setup window to stop or inspect the local daemon.
+echo Background logs are in %PACKAGE_ROOT%\logs
 echo.
-pause
 exit /b 0
 
 :ensure_database
@@ -192,6 +216,7 @@ if not "!DOCKER_EXIT!"=="0" (
     call :fail "Docker Compose could not start PostgreSQL. Make sure Docker Desktop is running."
     exit /b 1
 )
+>"%PACKAGE_ROOT%\logs\postgres.started.by-launcher" echo !DB_COMPOSE_FILE!
 call :wait_tcp 127.0.0.1 %POSTGRES_PORT%
 if errorlevel 1 (
     call :fail "PostgreSQL did not become reachable on port %POSTGRES_PORT%."

@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_local_codex_message_thread_ordinal;
