@@ -67,7 +67,7 @@ import {
   parseWorkspaceEntityLink,
   type WorkspaceEntityRef,
 } from "../editor/utils/link-handler";
-import { preprocessMarkdown } from "../editor/utils/preprocess";
+import { isPublicImageURL, preprocessMarkdown } from "../editor/utils/preprocess";
 import { highlightToHtml } from "../editor/utils/highlight-markdown";
 import { AttachmentDownloadProvider } from "../editor/attachment-download-context";
 import { useOpenAttachmentLink } from "../editor/use-open-attachment-link";
@@ -323,6 +323,27 @@ function RichLink({ href, children }: { href?: string; children?: ReactNode }) {
         {plainLink}
         {attachmentLink.modal}
       </>
+    );
+  }
+
+  // Some imported documents contain a titled Markdown link whose destination
+  // is an image endpoint instead of a `![](...)` node. Render the image and
+  // retain the original link below it, so existing documents become visible
+  // without rewriting their saved Markdown. New pasted images still go
+  // through the attachment uploader and use the normal image renderer.
+  if (href && isPublicImageURL(href)) {
+    return (
+      <span className="rich-image-link" data-rich-image-link>
+        <AttachmentRenderer
+          attachment={{
+            kind: "url",
+            url: href,
+            filename: childrenToLabel(children) ?? "",
+            forceKind: "image",
+          }}
+        />
+        <span className="rich-image-link-source">{plainLink}</span>
+      </span>
     );
   }
 

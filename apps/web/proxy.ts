@@ -149,7 +149,7 @@ export const config = {
     "/v1/:path*",
     // Uploads stream through an App Router handler instead of Proxy's body clone.
     "/api",
-    "/api/((?!upload-file(?:/|$)).*)",
+    "/api/((?!upload-file(?:/|$)|fetch-image(?:/|$)).*)",
     "/auth/:path*",
     "/docs/:path*",
     "/ws",

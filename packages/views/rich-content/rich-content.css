@@ -36,6 +36,25 @@
   margin-bottom: 0.5rem;
 }
 
+/* Legacy documents can contain a titled ordinary link whose destination is an
+   image endpoint. The link renderer keeps the source URL under the image and
+   makes each image/link pair an inline flex item so adjacent pairs can wrap in
+   one row. */
+.rich-image-link {
+  display: inline-flex;
+  max-width: 100%;
+  flex-direction: column;
+  vertical-align: top;
+}
+
+.rich-image-link-source {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
 /* Documentation formulas get their own reading treatment. Display math can
    be wider than the reading column, so keep it centered while allowing only
    the formula to scroll horizontally. */

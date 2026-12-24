@@ -7,6 +7,10 @@ import {
   escapeRawHtmlTagsOutsideCode,
 } from "./markdown-paste";
 import { ImageSchema } from "../schema";
+import type { UploadResult } from "@multica/core/hooks/use-file-upload";
+
+const downloadRemoteImageMock = vi.hoisted(() => vi.fn());
+vi.mock("../utils/remote-image", () => ({ downloadRemoteImage: downloadRemoteImageMock }));
 
 interface FakeClipboard {
   files: never[];
@@ -474,6 +478,8 @@ describe("markdownPaste — code block context", () => {
 });
 
 describe("markdownPaste — public image URLs", () => {
+  afterEach(() => downloadRemoteImageMock.mockReset());
+
   it("inserts a standalone public image URL as an image node", () => {
     const editor = makeImageEditor({
       type: "doc",
@@ -492,6 +498,51 @@ describe("markdownPaste — public image URLs", () => {
           }),
         ]),
       );
+    } finally {
+      editor.destroy();
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("uploads a remote URL and keeps the original source link", async () => {
+    const editorElement = document.createElement("div");
+    document.body.appendChild(editorElement);
+    const sourceURL = "https://cdn.example.com/image-without-extension";
+    const handler = vi.fn(async (_file: File, _uploadId: string): Promise<UploadResult> => ({
+      id: "attachment-1",
+      workspace_id: "ws-1",
+      issue_id: null,
+      comment_id: null,
+      chat_session_id: null,
+      chat_message_id: null,
+      uploader_type: "member",
+      uploader_id: "user-1",
+      filename: "remote.png",
+      url: "/api/attachments/attachment-1/download",
+      download_url: "/api/attachments/attachment-1/download",
+      markdown_url: "/api/attachments/attachment-1/download",
+      content_type: "image/png",
+      size_bytes: 3,
+      created_at: new Date(0).toISOString(),
+      link: "/api/attachments/attachment-1/download",
+      markdownLink: "/api/attachments/attachment-1/download",
+    }));
+    downloadRemoteImageMock.mockResolvedValue(new File(["png"], "remote.png", { type: "image/png" }));
+    const editor = new Editor({
+      element: editorElement,
+      extensions: [StarterKit, ImageSchema, Markdown, createMarkdownPasteExtension({ current: handler })],
+      content: { type: "doc", content: [{ type: "paragraph" }] },
+    });
+    try {
+      paste(editor, sourceURL);
+      await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(1));
+      expect(editor.getJSON().content).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          type: "image",
+          attrs: expect.objectContaining({ src: "/api/attachments/attachment-1/download" }),
+        }),
+      ]));
+      expect(editor.getText()).toContain(sourceURL);
     } finally {
       editor.destroy();
       document.body.innerHTML = "";

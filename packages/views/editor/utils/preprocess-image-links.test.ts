@@ -19,6 +19,15 @@ describe("preprocessImageLinks", () => {
     expect(isPublicImageURL("https://cdn.example.com/image?format=json")).toBe(false);
   });
 
+  it("recognizes ChatGPT inline image endpoints without file extensions", () => {
+    expect(
+      isPublicImageURL("https://images.openai.com/static-rsc-4/image-token?purpose=inline"),
+    ).toBe(true);
+    expect(
+      isPublicImageURL("https://images.openai.com/static-rsc-4/image-token?purpose=download"),
+    ).toBe(false);
+  });
+
   it("leaves ordinary links, prose and code literal", () => {
     const image = "https://cdn.example.com/diagram.png";
     const source = [
@@ -37,5 +46,18 @@ describe("preprocessImageLinks", () => {
   it("runs before ordinary URL linkification", () => {
     const image = "https://cdn.example.com/diagram.png";
     expect(preprocessMarkdown(image, { cdnDomain: "" })).toBe(`![](${image})`);
+  });
+
+  it("promotes a standalone titled image link and keeps the source link", () => {
+    const image = "https://images.openai.com/static-rsc-4/image-token?purpose=inline";
+    expect(preprocessImageLinks(`[Reference image](${image})`)).toBe(
+      `![](${image})\n[Reference image](${image})`,
+    );
+  });
+
+  it("does not rewrite titled image links inside code blocks", () => {
+    const image = "https://images.openai.com/static-rsc-4/image-token?purpose=inline";
+    const source = `\`\`\`md\n[Reference image](${image})\n\`\`\``;
+    expect(preprocessImageLinks(source)).toBe(source);
   });
 });

@@ -13,15 +13,28 @@ const LATEX_INLINE_DELIMITER_RE = /(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g;
 // keeps ordinary links and image-like endpoints that return HTML or JSON as
 // links.
 const BARE_IMAGE_URL_LINE_RE = /^([ \t]*)(https?:\/\/[^\s<>"'`]+)([ \t]*)$/gm;
+const STANDALONE_IMAGE_MARKDOWN_LINK_RE =
+  /^([ \t]*)\[([^\]\n]+)\]\((<?https?:\/\/[^\s)>]+>?)\)([ \t]*)$/gm;
 const IMAGE_EXTENSION_RE = /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)(?:$|[?#])/i;
 const IMAGE_FORMAT_QUERY_RE = /(?:^|[?&])(?:format|fm|mime|type|content-type)=(?:image(?:%2f|\/))?(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)(?:&|$)/i;
+
+// ChatGPT image links are stable image endpoints without a file extension.
+// Keep this host-specific so a generic `purpose=inline` URL from another
+// service is not guessed to be an image.
+const INLINE_IMAGE_HOST_RE = /^images\.openai\.com$/i;
 
 /** Whether an absolute public URL can be safely treated as an inline image. */
 export function isPublicImageURL(rawURL: string): boolean {
   if (!/^https?:\/\//i.test(rawURL)) return false;
   try {
     const url = new URL(rawURL);
-    return IMAGE_EXTENSION_RE.test(url.pathname + url.search) || IMAGE_FORMAT_QUERY_RE.test(url.search);
+    return (
+      IMAGE_EXTENSION_RE.test(url.pathname + url.search) ||
+      IMAGE_FORMAT_QUERY_RE.test(url.search) ||
+      (INLINE_IMAGE_HOST_RE.test(url.hostname) &&
+        url.pathname.startsWith("/static-rsc-") &&
+        url.searchParams.get("purpose") === "inline")
+    );
   } catch {
     return false;
   }
@@ -35,12 +48,30 @@ export function isPublicImageURL(rawURL: string): boolean {
  */
 export function preprocessImageLinks(markdown: string): string {
   if (!markdown || !/https?:\/\//i.test(markdown)) return markdown;
-  const codeRanges = findCodeRanges(markdown);
   let changed = false;
-  const result = markdown.replace(
+  const markdownLinkCodeRanges = findCodeRanges(markdown);
+  const withMarkdownImages = markdown.replace(
+    STANDALONE_IMAGE_MARKDOWN_LINK_RE,
+    (line, indent: string, label: string, destination: string, trailing: string, offset: number) => {
+      if (
+        markdownLinkCodeRanges.some((range) => offset >= range.start && offset < range.end)
+      ) {
+        return line;
+      }
+      const rawURL = destination.startsWith("<") && destination.endsWith(">")
+        ? destination.slice(1, -1)
+        : destination;
+      if (!isPublicImageURL(rawURL)) return line;
+      changed = true;
+      return `${indent}![](${destination})\n${indent}[${label}](${destination})${trailing}`;
+    },
+  );
+
+  const bareImageCodeRanges = findCodeRanges(withMarkdownImages);
+  const result = withMarkdownImages.replace(
     BARE_IMAGE_URL_LINE_RE,
     (line, indent: string, rawURL: string, trailing: string, offset: number) => {
-      if (codeRanges.some((range) => offset >= range.start && offset < range.end)) return line;
+      if (bareImageCodeRanges.some((range) => offset >= range.start && offset < range.end)) return line;
       if (!isPublicImageURL(rawURL)) return line;
       changed = true;
       return `${indent}![](${rawURL})${trailing}`;

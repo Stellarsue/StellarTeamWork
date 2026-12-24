@@ -131,6 +131,28 @@ export function findImagePosBySrc(editor: any, src: string): number | null {
   return imagePos;
 }
 
+/** Add the original remote URL as a visible source link below an uploaded image. */
+export function insertImageSourceLink(editor: any, imageSrc: string, sourceURL: string): boolean {
+  const imagePos = findImagePosBySrc(editor, imageSrc);
+  if (imagePos === null) return false;
+  const imageNode = editor.state.doc.nodeAt(imagePos);
+  if (!imageNode) return false;
+  const paragraphType = editor.schema.nodes.paragraph;
+  if (!paragraphType) return false;
+  const linkMark = editor.schema.marks.link?.create({
+    href: sourceURL,
+    target: "_blank",
+    rel: "noopener noreferrer nofollow",
+  });
+  const sourceText = editor.schema.text(sourceURL, linkMark ? [linkMark] : undefined);
+  const paragraph = paragraphType.create(null, sourceText);
+  const afterPos = imagePos + imageNode.nodeSize;
+  const $after = editor.state.doc.resolve(afterPos);
+  if (!$after.parent.canReplaceWith($after.index(), $after.index(), paragraphType)) return false;
+  editor.view.dispatch(editor.state.tr.insert(afterPos, paragraph));
+  return true;
+}
+
 /**
  * Read an image's intrinsic pixel dimensions off-thread. Returns null when the
  * decode fails or the API is unavailable (e.g. jsdom in tests, where
@@ -208,7 +230,7 @@ export async function uploadAndInsertFile(
   file: File,
   handler: (file: File, uploadId: string) => Promise<UploadResult | null>,
   pos?: number,
-) {
+): Promise<UploadResult | null> {
   const isImage = file.type.startsWith("image/");
   // One id for both records. The handler adopts it as the draft's
   // `clientUploadId`, so a settle arriving at a different mount can still find
@@ -236,11 +258,15 @@ export async function uploadAndInsertFile(
       // time it settles this editor may be destroyed. Dispatching against a
       // destroyed EditorView throws, and the catch would dispatch again —
       // the write-back path owns delivery for dead editors, not this swap.
-      if (editor.isDestroyed) return;
+      if (editor.isDestroyed) return null;
       if (result) settleUploadNode(editor, uploadId, result);
       else removeUploadNode(editor, uploadId);
+      return result;
     } catch {
-      if (!editor.isDestroyed) removeUploadNode(editor, uploadId);
+      if (!editor.isDestroyed) {
+        removeUploadNode(editor, uploadId);
+      }
+      return null;
     } finally {
       URL.revokeObjectURL(blobUrl);
     }
@@ -259,11 +285,15 @@ export async function uploadAndInsertFile(
       const result = await handler(file, uploadId);
       // See the image branch: a settle after this editor's destroy must not
       // dispatch against the dead EditorView.
-      if (editor.isDestroyed) return;
+      if (editor.isDestroyed) return null;
       if (result) settleUploadNode(editor, uploadId, result);
       else removeUploadNode(editor, uploadId);
+      return result;
     } catch {
-      if (!editor.isDestroyed) removeUploadNode(editor, uploadId);
+      if (!editor.isDestroyed) {
+        removeUploadNode(editor, uploadId);
+      }
+      return null;
     }
   }
 }

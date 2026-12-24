@@ -318,7 +318,7 @@ export function createEditorExtensions(
       : []),
     Typography,
     Placeholder.configure({ placeholder: placeholderText }),
-    createMarkdownPasteExtension(),
+    createMarkdownPasteExtension(options.onUploadFileRef),
     createSubmitShortcutExtension(
       () => {
         const fn = options.onSubmitRef?.current;

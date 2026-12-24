@@ -28,7 +28,11 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { preprocessImageLinks } from "../utils/preprocess";
+import { isPublicImageURL, preprocessImageLinks } from "../utils/preprocess";
+import { downloadRemoteImage } from "../utils/remote-image";
+import { findCodeRanges } from "@multica/ui/markdown/linkify";
+import type { UploadResult } from "@multica/core/hooks/use-file-upload";
+import { insertImageSourceLink, uploadAndInsertFile } from "./file-upload";
 import {
   Fragment,
   Slice,
@@ -251,6 +255,72 @@ interface PasteClassificationInput {
   isInsideCodeBlock: boolean;
 }
 
+type UploadHandler = (file: File, uploadId: string) => Promise<UploadResult | null>;
+
+interface RemoteImagePasteCandidate {
+  raw: string;
+  url: string;
+}
+
+const REMOTE_IMAGE_MARKDOWN_RE = /^\s*!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)\s*$/i;
+const REMOTE_LINK_MARKDOWN_RE = /^\s*\[[^\]]*\]\((https?:\/\/[^)\s]+)\)\s*$/i;
+const REMOTE_BARE_URL_RE = /^\s*(https?:\/\/[^\s<>"'`]+)\s*$/i;
+
+/** Recognize a paste made entirely of standalone remote image/link candidates. */
+function remoteImagePasteCandidates(text: string): RemoteImagePasteCandidate[] | null {
+  const codeRanges = findCodeRanges(text);
+  const candidates: RemoteImagePasteCandidate[] = [];
+  let offset = 0;
+  for (const line of text.split("\n")) {
+    const start = offset;
+    offset += line.length + 1;
+    if (!line.trim()) continue;
+    if (codeRanges.some((range) => start >= range.start && start < range.end)) return null;
+    const match = line.match(REMOTE_IMAGE_MARKDOWN_RE) ?? line.match(REMOTE_LINK_MARKDOWN_RE) ?? line.match(REMOTE_BARE_URL_RE);
+    if (!match) return null;
+    candidates.push({ raw: line.trim(), url: match[1]! });
+  }
+  return candidates.length > 0 ? candidates : null;
+}
+
+function insertParsedMarkdown(editor: any, markdown: string): void {
+  const json = editor.markdown.parse(preprocessImageLinks(escapeRawHtmlTagsOutsideCode(markdown)));
+  const node = editor.schema.nodeFromJSON(json);
+  const parsedSlice = Slice.maxOpen(node.content);
+  editor.view.dispatch(editor.state.tr.replaceSelection(parsedSlice).scrollIntoView());
+}
+
+function fallbackRemoteMarkdown(candidate: RemoteImagePasteCandidate): string {
+  const sourceLink = `[${candidate.url}](${candidate.url})`;
+  if (candidate.raw.startsWith("![") || isPublicImageURL(candidate.url)) {
+    const image = candidate.raw.startsWith("![") ? candidate.raw : `![](${candidate.url})`;
+    return `${image}\n\n${sourceLink}`;
+  }
+  return candidate.raw.startsWith("[") ? candidate.raw : sourceLink;
+}
+
+async function importRemoteImagesFromPaste(
+  editor: any,
+  candidates: RemoteImagePasteCandidate[],
+  handler: UploadHandler,
+): Promise<void> {
+  for (const candidate of candidates) {
+    if (editor.isDestroyed) return;
+    try {
+      const file = await downloadRemoteImage(candidate.url);
+      const uploaded = await uploadAndInsertFile(editor, file, handler);
+      if (uploaded) {
+        const stableURL = uploaded.markdownLink || uploaded.link;
+        insertImageSourceLink(editor, stableURL, candidate.url);
+      } else if (!editor.isDestroyed) {
+        insertParsedMarkdown(editor, fallbackRemoteMarkdown(candidate));
+      }
+    } catch {
+      if (!editor.isDestroyed) insertParsedMarkdown(editor, fallbackRemoteMarkdown(candidate));
+    }
+  }
+}
+
 function isJsonDocumentText(text: string): boolean {
   const trimmed = text.trim();
   if (!trimmed) return false;
@@ -429,7 +499,9 @@ function dispatchPaste(view: EditorView, tr: Transaction): void {
   view.dispatch(tr.setMeta("paste", true).setMeta("uiEvent", "paste"));
 }
 
-export function createMarkdownPasteExtension() {
+export function createMarkdownPasteExtension(
+  onUploadFileRef?: { current?: UploadHandler },
+) {
   return Extension.create({
     name: "markdownPaste",
     addProseMirrorPlugins() {
@@ -472,6 +544,15 @@ export function createMarkdownPasteExtension() {
 
               if (mode === "literal") {
                 dispatchPaste(view, view.state.tr.insertText(text));
+                return true;
+              }
+
+              const uploadHandler = onUploadFileRef?.current;
+              const remoteCandidates = uploadHandler
+                ? remoteImagePasteCandidates(text)
+                : null;
+              if (uploadHandler && remoteCandidates) {
+                void importRemoteImagesFromPaste(editor, remoteCandidates, uploadHandler);
                 return true;
               }
 
