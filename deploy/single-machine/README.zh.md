@@ -25,6 +25,25 @@
 
 脚本优先使用仓库内的 `go-local\go\bin\go.exe`，找不到时才使用系统 PATH 中的 Go。构建过程不需要访问 GitHub 发布包。
 
+## 一键启动
+
+双击 `start-all.bat`。它会依次检查 PostgreSQL、执行数据库迁移、启动后端、启动网页前端，并打开登录页。当前仓库目录存在时，脚本会自动使用 `apps/web` 作为前端；如果前端在其他目录，可以先设置：
+
+```powershell
+$env:MULTICA_REPO_DIR = "C:\path\to\StellarTeamWork"
+```
+
+如果电脑安装了 Docker Desktop 而 PostgreSQL 尚未启动，脚本会自动启动包内或仓库里的 PostgreSQL Compose 服务。脚本默认使用开发环境验证码 `888888`，登录页面需要验证码时可以直接输入这个值。
+
+常用选项：
+
+```powershell
+.\start-all.bat /no-setup   # 只启动数据库、后端和网页，不启动 CLI 守护进程
+.\start-all.bat /dry-run    # 只检查包内文件和路径，不启动服务
+```
+
+这个包仍然需要 Node.js 22+、pnpm 或 Corepack 来运行网页前端。如果只复制包目录而没有复制前端源码，请设置 `MULTICA_FRONTEND_DIR` 指向一个包含 `package.json` 的 `apps/web` 目录。
+
 ## 连接现有本地服务
 
 解压后，在包目录执行：

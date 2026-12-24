@@ -171,7 +171,7 @@ var pgBigmOperatorClass = extensionOperatorClass{
 // interrupted build would otherwise leave a permanently unusable index.
 var concurrentIndexCleanups = map[string]string{
 	"957_issue_view_issue_index":                                "idx_issue_view_issue_workspace_issue",
-	"957_project_development_history_project_idx":               "idx_project_development_history_workspace_project",
+	"959_project_development_history_project_idx":               "idx_project_development_history_workspace_project",
 	"955_local_codex_message_index":                             "idx_local_codex_message_thread_ordinal",
 	"954_local_codex_thread_index":                              "idx_local_codex_thread_workspace_user_project",
 	"905_workspace_invitation_workspace_idx":                    "idx_workspace_invitation_workspace",

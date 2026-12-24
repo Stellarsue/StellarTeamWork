@@ -61,10 +61,10 @@ if ($Zip) {
 
     $tar = Get-Command tar.exe -ErrorAction SilentlyContinue
     if ($tar) {
-        & $tar.Source -a -c -f $zipPath -C $packageRoot bin setup.ps1 status.ps1 README.zh.md
+        & $tar.Source -a -c -f $zipPath -C $packageRoot bin setup.ps1 status.ps1 start-all.bat docker-compose.postgres.yml README.zh.md
         if ($LASTEXITCODE -ne 0) { throw "Could not create the single-machine ZIP package." }
     } else {
-        Compress-Archive -Path (Join-Path $binRoot "*"), (Join-Path $packageRoot "setup.ps1"), (Join-Path $packageRoot "status.ps1"), (Join-Path $packageRoot "README.zh.md") -DestinationPath $zipPath -CompressionLevel Optimal
+        Compress-Archive -Path (Join-Path $binRoot "*"), (Join-Path $packageRoot "setup.ps1"), (Join-Path $packageRoot "status.ps1"), (Join-Path $packageRoot "start-all.bat"), (Join-Path $packageRoot "docker-compose.postgres.yml"), (Join-Path $packageRoot "README.zh.md") -DestinationPath $zipPath -CompressionLevel Optimal
     }
     Write-Host "Package written to $zipPath"
 }
