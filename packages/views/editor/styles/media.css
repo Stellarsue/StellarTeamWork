@@ -23,6 +23,12 @@
   text-align: center;
 }
 
+.rich-text-editor.docs-content .image-node {
+  display: inline-block !important;
+  max-width: 100%;
+  vertical-align: top;
+}
+
 .rich-text-editor .image-figure {
   max-width: min(100%, 640px);
 }
@@ -43,4 +49,36 @@
 
 .rich-text-editor .image-figure[data-display-sized] {
   max-width: 100%;
+}
+
+/* Knowledge-base documents can place consecutive image blocks on one visual
+ * row. A single image keeps the centered block treatment. Adjacent image
+ * NodeViews switch to inline-block wrappers and wrap naturally when their
+ * chosen widths no longer fit the reading column. */
+.rich-text-editor.docs-content.ProseMirror
+  > [data-node-view-wrapper]:has(> .image-node) {
+  display: block;
+  text-align: center;
+}
+
+.rich-text-editor.docs-content.ProseMirror
+  > [data-node-view-wrapper]:has(> .image-node):has(+ [data-node-view-wrapper] > .image-node),
+.rich-text-editor.docs-content.ProseMirror
+  > [data-node-view-wrapper]:has(> .image-node)
+  + [data-node-view-wrapper]:has(> .image-node) {
+  display: inline-block;
+  margin-inline-end: 0.75rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+/* Readonly Markdown images are wrapped in a paragraph by react-markdown. An
+ * image-only paragraph becomes an inline flex item, so separate paragraphs
+ * and multiple images in one paragraph share the same wrapping row. */
+.rich-text-editor.docs-content > p:has(> .image-node) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  vertical-align: top;
 }

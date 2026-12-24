@@ -6,6 +6,7 @@ import {
   createMarkdownPasteExtension,
   escapeRawHtmlTagsOutsideCode,
 } from "./markdown-paste";
+import { ImageSchema } from "../schema";
 
 interface FakeClipboard {
   files: never[];
@@ -30,6 +31,16 @@ function makeEditor(content: object) {
   return new Editor({
     element,
     extensions: [StarterKit, Markdown, createMarkdownPasteExtension()],
+    content,
+  });
+}
+
+function makeImageEditor(content: object) {
+  const element = document.createElement("div");
+  document.body.appendChild(element);
+  return new Editor({
+    element,
+    extensions: [StarterKit, ImageSchema, Markdown, createMarkdownPasteExtension()],
     content,
   });
 }
@@ -459,6 +470,32 @@ describe("markdownPaste — code block context", () => {
 
     expectLiteralPaste(editor, text);
     expect(parseJsonSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("markdownPaste — public image URLs", () => {
+  it("inserts a standalone public image URL as an image node", () => {
+    const editor = makeImageEditor({
+      type: "doc",
+      content: [{ type: "paragraph" }],
+    });
+    try {
+      editor.commands.setTextSelection(1);
+      expect(paste(editor, "https://cdn.example.com/diagram.png")).toBe(true);
+      expect(editor.getJSON().content).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "image",
+            attrs: expect.objectContaining({
+              src: "https://cdn.example.com/diagram.png",
+            }),
+          }),
+        ]),
+      );
+    } finally {
+      editor.destroy();
+      document.body.innerHTML = "";
+    }
   });
 });
 

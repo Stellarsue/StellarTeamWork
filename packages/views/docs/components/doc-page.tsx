@@ -791,7 +791,7 @@ function DocEditor({ doc, restoreScroll }: { doc: Doc; restoreScroll: boolean })
                       (rendersAsPlainText(doc.content) ? (
                         <DocBodySkeleton className="min-h-80" />
                       ) : (
-                        <ReadonlyContent content={doc.content} className="min-h-80" />
+                        <ReadonlyContent content={doc.content} className="docs-content min-h-80" />
                       ))}
                     {live?.ready && (
                       <div hidden={!showLiveEditor}>
@@ -807,7 +807,7 @@ function DocEditor({ doc, restoreScroll }: { doc: Doc; restoreScroll: boolean })
                           mentionHideGuests
                           showBlockHandles
                           onUploadFile={uploadFile}
-                          className="min-h-80"
+                          className="docs-content min-h-80"
                         />
                       </div>
                     )}
@@ -826,7 +826,7 @@ function DocEditor({ doc, restoreScroll }: { doc: Doc; restoreScroll: boolean })
                   mentionHideGuests
                   showBlockHandles
                   onUploadFile={uploadFile}
-                  className="min-h-80"
+                  className="docs-content min-h-80"
                 />
                 )}
               </motion.div>

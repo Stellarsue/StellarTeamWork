@@ -28,6 +28,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { preprocessImageLinks } from "../utils/preprocess";
 import {
   Fragment,
   Slice,
@@ -476,7 +477,9 @@ export function createMarkdownPasteExtension() {
 
               // Everything else (VS Code, text editors, .md files, terminals,
               // web pages): parse text/plain as Markdown.
-              const preprocessed = escapeRawHtmlTagsOutsideCode(text);
+              const preprocessed = preprocessImageLinks(
+                escapeRawHtmlTagsOutsideCode(text),
+              );
               const json = editor.markdown.parse(preprocessed);
               const node = editor.schema.nodeFromJSON(json);
 

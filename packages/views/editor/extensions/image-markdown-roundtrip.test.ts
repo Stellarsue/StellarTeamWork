@@ -116,4 +116,19 @@ describe("ImageExtension markdown round-trip", () => {
       plainWithCaption,
     ]);
   });
+
+  it("keeps consecutive image links as sibling image blocks", () => {
+    const second = "https://cdn.example.com/second.png";
+    const editor = makeEditor();
+    editor.commands.setContent(
+      preprocessMarkdown(`${IMAGE_MD}\n\n![](${second})`, { cdnDomain: "" }),
+      { contentType: "markdown" },
+    );
+
+    expect(editor.getJSON().content?.map((node) => node.type)).toEqual([
+      "image",
+      "image",
+      "paragraph",
+    ]);
+  });
 });

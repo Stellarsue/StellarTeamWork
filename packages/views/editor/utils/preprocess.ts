@@ -1,6 +1,6 @@
 // Submodule imports, not the `@multica/ui/markdown` barrel: the collaboration
 // server runs this in Node, and the barrel pulls in React renderers and CSS.
-import { preprocessLinks } from "@multica/ui/markdown/linkify";
+import { findCodeRanges, preprocessLinks } from "@multica/ui/markdown/linkify";
 import { preprocessMentionShortcodes } from "@multica/ui/markdown/mentions";
 import { preprocessFileCards } from "@multica/ui/markdown/file-cards";
 import { preprocessIssueIdentifiers } from "@multica/ui/markdown/issue-identifiers";
@@ -8,6 +8,46 @@ import { stripChannelMediaMarkers } from "@multica/core/types/attachment-url";
 
 const LATEX_DISPLAY_DELIMITER_RE = /\\\[([\s\S]*?)\\\]/g;
 const LATEX_INLINE_DELIMITER_RE = /(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g;
+
+// A bare URL is promoted only when it identifies a known image format. This
+// keeps ordinary links and image-like endpoints that return HTML or JSON as
+// links.
+const BARE_IMAGE_URL_LINE_RE = /^([ \t]*)(https?:\/\/[^\s<>"'`]+)([ \t]*)$/gm;
+const IMAGE_EXTENSION_RE = /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)(?:$|[?#])/i;
+const IMAGE_FORMAT_QUERY_RE = /(?:^|[?&])(?:format|fm|mime|type|content-type)=(?:image(?:%2f|\/))?(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)(?:&|$)/i;
+
+/** Whether an absolute public URL can be safely treated as an inline image. */
+export function isPublicImageURL(rawURL: string): boolean {
+  if (!/^https?:\/\//i.test(rawURL)) return false;
+  try {
+    const url = new URL(rawURL);
+    return IMAGE_EXTENSION_RE.test(url.pathname + url.search) || IMAGE_FORMAT_QUERY_RE.test(url.search);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Promote standalone pasted image URLs to Markdown image nodes.
+ * Restricting this to a line containing only the URL prevents prose such as
+ * “see https://example.com/diagram.png for details” from becoming a block
+ * image. Code blocks remain literal.
+ */
+export function preprocessImageLinks(markdown: string): string {
+  if (!markdown || !/https?:\/\//i.test(markdown)) return markdown;
+  const codeRanges = findCodeRanges(markdown);
+  let changed = false;
+  const result = markdown.replace(
+    BARE_IMAGE_URL_LINE_RE,
+    (line, indent: string, rawURL: string, trailing: string, offset: number) => {
+      if (codeRanges.some((range) => offset >= range.start && offset < range.end)) return line;
+      if (!isPublicImageURL(rawURL)) return line;
+      changed = true;
+      return `${indent}![](${rawURL})${trailing}`;
+    },
+  );
+  return changed ? result : markdown;
+}
 
 function looksLikeLatexExpression(value: string): boolean {
   return /\\[a-zA-Z]+|[_^{}]|[=]/u.test(value);
@@ -87,7 +127,8 @@ export function preprocessMarkdown(
   const step2 = opts?.autolinkIssueIdentifiers
     ? preprocessIssueIdentifiers(step1)
     : step1;
-  const step3 = preprocessLinks(step2);
-  const step4 = preprocessFileCards(step3, cdnDomain);
-  return step4;
+  const step3 = preprocessImageLinks(step2);
+  const step4 = preprocessLinks(step3);
+  const step5 = preprocessFileCards(step4, cdnDomain);
+  return step5;
 }
