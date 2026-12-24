@@ -117,6 +117,13 @@ describe("ImageExtension markdown round-trip", () => {
     ]);
   });
 
+  it("round-trips a non-default image alignment", () => {
+    const aligned = `<img src="${IMAGE_URL}" alt="screen" data-align="right" />`;
+    const outputs = roundTripMany(aligned, 3);
+
+    expect(outputs).toEqual([aligned, aligned, aligned]);
+  });
+
   it("keeps consecutive image links as sibling image blocks", () => {
     const second = "https://cdn.example.com/second.png";
     const editor = makeEditor();

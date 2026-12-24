@@ -49,6 +49,9 @@
     "resize_right": "Resize image from right edge",
     "caption_placeholder": "Add a caption...",
     "caption_label": "Image caption",
+    "align_left": "Align left",
+    "align_center": "Align center",
+    "align_right": "Align right",
     "resize_badge": "{{width}} px · {{percent}}%"
   },
   "canvas": {

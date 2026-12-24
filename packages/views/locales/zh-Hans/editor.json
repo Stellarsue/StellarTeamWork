@@ -49,6 +49,9 @@
     "resize_right": "拖动右侧边缘调整图片宽度",
     "caption_placeholder": "添加图片说明...",
     "caption_label": "图片说明",
+    "align_left": "左对齐",
+    "align_center": "居中",
+    "align_right": "右对齐",
     "resize_badge": "{{width}} px · {{percent}}%"
   },
   "canvas": {

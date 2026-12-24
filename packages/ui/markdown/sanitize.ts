@@ -53,6 +53,7 @@ export const markdownSanitizeSchema: Options = {
         (attr) => (typeof attr === 'string' ? attr : attr[0]) !== 'src',
       ),
       'alt',
+      ['dataAlign', /^(left|center|right)$/],
       // Allow inline data:image/* URIs while leaving every other src form
       // (http/https/site-relative) exactly as before: the negative lookahead
       // keeps all non-data values, and data: is narrowed to images only.

@@ -49,6 +49,9 @@
     "resize_right": "Изменить ширину изображения справа",
     "caption_placeholder": "Добавить подпись...",
     "caption_label": "Подпись к изображению",
+    "align_left": "Выровнять по левому краю",
+    "align_center": "По центру",
+    "align_right": "Выровнять по правому краю",
     "resize_badge": "{{width}} px · {{percent}}%"
   },
   "canvas": {

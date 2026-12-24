@@ -49,6 +49,9 @@
     "resize_right": "Redimensionar imagem pela borda direita",
     "caption_placeholder": "Adicionar legenda...",
     "caption_label": "Legenda da imagem",
+    "align_left": "Alinhar à esquerda",
+    "align_center": "Centralizar",
+    "align_right": "Alinhar à direita",
     "resize_badge": "{{width}} px · {{percent}}%"
   },
   "canvas": {

@@ -23,6 +23,14 @@
   text-align: center;
 }
 
+.rich-text-editor .image-node[data-image-align="left"] {
+  text-align: left;
+}
+
+.rich-text-editor .image-node[data-image-align="right"] {
+  text-align: right;
+}
+
 .rich-text-editor.docs-content .image-node {
   display: inline-block !important;
   max-width: 100%;
@@ -70,6 +78,22 @@
   margin-inline-end: 0.75rem;
   text-align: start;
   vertical-align: top;
+}
+
+.rich-text-editor.docs-content.ProseMirror
+  > [data-node-view-wrapper]:has(> .image-node[data-image-align="left"]),
+.rich-text-editor.docs-content.ProseMirror
+  > [data-node-view-wrapper]:has(> .image-node[data-image-align="left"])
+  + [data-node-view-wrapper]:has(> .image-node) {
+  text-align: left;
+}
+
+.rich-text-editor.docs-content.ProseMirror
+  > [data-node-view-wrapper]:has(> .image-node[data-image-align="right"]),
+.rich-text-editor.docs-content.ProseMirror
+  > [data-node-view-wrapper]:has(> .image-node[data-image-align="right"])
+  + [data-node-view-wrapper]:has(> .image-node) {
+  text-align: right;
 }
 
 /* Readonly Markdown images are wrapped in a paragraph by react-markdown. An

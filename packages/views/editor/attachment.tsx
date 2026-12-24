@@ -28,6 +28,9 @@
  */
 
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Download,
   Eye,
   Loader2,
@@ -85,6 +88,7 @@ import { AttachmentCard, AttachmentFileCard } from "./attachment-card";
 import { useAttachmentDownloadState } from "./hooks/use-attachment-download-state";
 import { canOpenPreview, getPreviewKind, type PreviewKind } from "./utils/preview";
 import { imageDimensions } from "./utils/image-metadata";
+import { DEFAULT_IMAGE_ALIGNMENT, type ImageAlignment } from "./image-alignment";
 import "./styles/attachment.css";
 
 // Public API
@@ -125,6 +129,8 @@ export type AttachmentInput =
        * empty `alt`/`filename`.
        */
       forceKind?: PreviewKind;
+      /** User-chosen horizontal placement in an editable document. */
+      alignment?: ImageAlignment;
     };
 
 export interface AttachmentProps {
@@ -141,6 +147,8 @@ export interface AttachmentProps {
   onCaptionChange?: (caption: string) => void;
   /** Editor hint — return focus to the document after pressing Enter in caption. */
   onCaptionEnter?: () => void;
+  /** Editor hint — updates the image's horizontal placement. */
+  onAlignmentChange?: (alignment: ImageAlignment) => void;
   /**
    * "block" (default) renders each kind at full width, as a body renders it.
    * "card" is the form a list of standalone attachments lays out: an image
@@ -162,6 +170,7 @@ interface Normalized {
   width?: number;
   height?: number;
   displayWidth?: number;
+  alignment: ImageAlignment;
   caption?: string;
 }
 
@@ -192,6 +201,7 @@ function normalize(
       attachmentId: input.attachment.id,
       record: input.attachment,
       uploading: false,
+      alignment: DEFAULT_IMAGE_ALIGNMENT,
       ...recordImageFields(input.attachment),
     };
   }
@@ -232,6 +242,7 @@ function normalize(
     height: ownSize ? input.height : fromRecord.height,
     displayWidth: input.displayWidth,
     caption: input.caption,
+    alignment: input.alignment ?? DEFAULT_IMAGE_ALIGNMENT,
   };
 }
 
@@ -334,6 +345,7 @@ export function Attachment({
   onResize,
   onCaptionChange,
   onCaptionEnter,
+  onAlignmentChange,
   layout = "block",
   badge,
   className,
@@ -527,6 +539,7 @@ export function Attachment({
           width={state.width}
           height={state.height}
           displayWidth={state.displayWidth}
+          alignment={state.alignment}
           caption={state.caption}
           editable={editable}
           selected={selected}
@@ -536,6 +549,7 @@ export function Attachment({
           onResize={onResize}
           onCaptionChange={onCaptionChange}
           onCaptionEnter={onCaptionEnter}
+          onAlignmentChange={onAlignmentChange}
           onError={showThumbnail ? () => setFailedThumbnail(thumbnailPath) : undefined}
           onContextMenu={showThumbnail ? openImageMenu : undefined}
           scopeRef={scopeRef}
@@ -637,6 +651,7 @@ interface ImageAttachmentViewProps {
   width?: number;
   height?: number;
   displayWidth?: number;
+  alignment: ImageAlignment;
   caption?: string;
   editable?: boolean;
   selected?: boolean;
@@ -646,6 +661,7 @@ interface ImageAttachmentViewProps {
   onResize?: (width: number | null) => void;
   onCaptionChange?: (caption: string) => void;
   onCaptionEnter?: () => void;
+  onAlignmentChange?: (alignment: ImageAlignment) => void;
   /** Called when `src` fails to load. */
   onError?: () => void;
   /** Replaces the host's right-click menu on the image. */
@@ -666,6 +682,7 @@ function ImageAttachmentView({
   height,
   displayWidth,
   caption,
+  alignment,
   editable,
   selected,
   onView,
@@ -674,6 +691,7 @@ function ImageAttachmentView({
   onResize,
   onCaptionChange,
   onCaptionEnter,
+  onAlignmentChange,
   onError,
   onContextMenu,
   scopeRef,
@@ -871,7 +889,12 @@ function ImageAttachmentView({
   // the NodeViewWrapper still emits its own outer .image-node div around
   // this — the duplicate `image-node` class is harmless.
   return (
-    <span ref={scopeRef} className="image-node" onContextMenu={onContextMenu}>
+    <span
+      ref={scopeRef}
+      className="image-node"
+      data-image-align={alignment}
+      onContextMenu={onContextMenu}
+    >
       <span
         ref={figureRef}
         className={cn(
@@ -967,6 +990,48 @@ function ImageAttachmentView({
               trigger={
                 <button type="button" onClick={onView} aria-label={t(($) => $.image.view)}>
                   <Maximize2 className="size-3.5" />
+                </button>
+              }
+            />
+            <DeferredTooltip
+              content={t(($) => $.image.align_left)}
+              trigger={
+                <button
+                  type="button"
+                  aria-label={t(($) => $.image.align_left)}
+                  aria-pressed={alignment === "left"}
+                  className={alignment === "left" ? "image-toolbar-button-selected" : undefined}
+                  onClick={() => onAlignmentChange?.("left")}
+                >
+                  <AlignLeft className="size-3.5" />
+                </button>
+              }
+            />
+            <DeferredTooltip
+              content={t(($) => $.image.align_center)}
+              trigger={
+                <button
+                  type="button"
+                  aria-label={t(($) => $.image.align_center)}
+                  aria-pressed={alignment === "center"}
+                  className={alignment === "center" ? "image-toolbar-button-selected" : undefined}
+                  onClick={() => onAlignmentChange?.("center")}
+                >
+                  <AlignCenter className="size-3.5" />
+                </button>
+              }
+            />
+            <DeferredTooltip
+              content={t(($) => $.image.align_right)}
+              trigger={
+                <button
+                  type="button"
+                  aria-label={t(($) => $.image.align_right)}
+                  aria-pressed={alignment === "right"}
+                  className={alignment === "right" ? "image-toolbar-button-selected" : undefined}
+                  onClick={() => onAlignmentChange?.("right")}
+                >
+                  <AlignRight className="size-3.5" />
                 </button>
               }
             />

@@ -68,6 +68,10 @@ import {
   type WorkspaceEntityRef,
 } from "../editor/utils/link-handler";
 import { isPublicImageURL, preprocessMarkdown } from "../editor/utils/preprocess";
+import {
+  DEFAULT_IMAGE_ALIGNMENT,
+  isImageAlignment,
+} from "../editor/image-alignment";
 import { highlightToHtml } from "../editor/utils/highlight-markdown";
 import { AttachmentDownloadProvider } from "../editor/attachment-download-context";
 import { useOpenAttachmentLink } from "../editor/use-open-attachment-link";
@@ -601,7 +605,7 @@ const COMPONENTS: Partial<Components> = {
   // -modal. forceKind is mandatory: markdown `![]()` carries no content-type
   // and alt is commonly empty, so without it images fall through to file-card
   // chrome.
-  img: ({ src, alt, title, width }) => {
+  img: ({ src, alt, title, width, node }) => {
     const parsedWidth =
       typeof width === "number"
         ? width
@@ -610,6 +614,10 @@ const COMPONENTS: Partial<Components> = {
           : NaN;
     const displayWidth =
       Number.isFinite(parsedWidth) && parsedWidth > 0 ? parsedWidth : undefined;
+    const rawAlignment = stringProperty(node, "dataAlign");
+    const alignment = isImageAlignment(rawAlignment)
+      ? rawAlignment
+      : DEFAULT_IMAGE_ALIGNMENT;
     return (
       <AttachmentRenderer
         attachment={{
@@ -617,6 +625,7 @@ const COMPONENTS: Partial<Components> = {
           url: typeof src === "string" ? src : "",
           filename: alt ?? "",
           displayWidth,
+          alignment,
           caption: typeof title === "string" && title.trim() ? title : undefined,
           forceKind: "image",
         }}

@@ -348,6 +348,11 @@
   background: color-mix(in srgb, white 15%, transparent);
 }
 
+.image-toolbar button.image-toolbar-button-selected {
+  background: color-mix(in srgb, var(--brand) 65%, transparent);
+  color: var(--primary-foreground);
+}
+
 /*
  * Issue-timeline comment images. `data-comment-images` sits on the timeline
  * and the bottom composer, carrying the personal "Images in comments"

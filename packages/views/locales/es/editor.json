@@ -49,6 +49,9 @@
     "resize_right": "Redimensionar imagen desde el borde derecho",
     "caption_placeholder": "Añadir pie de foto...",
     "caption_label": "Pie de foto",
+    "align_left": "Alinear a la izquierda",
+    "align_center": "Centrar",
+    "align_right": "Alinear a la derecha",
     "resize_badge": "{{width}} px · {{percent}}%"
   },
   "canvas": {

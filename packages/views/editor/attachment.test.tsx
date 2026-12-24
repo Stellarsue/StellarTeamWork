@@ -56,6 +56,9 @@ vi.mock("../i18n", () => ({
           copy_link_failed: "Copy failed",
           link_copied: "Link copied",
           delete: "Delete",
+          align_left: "Align left",
+          align_center: "Align center",
+          align_right: "Align right",
         },
         attachment: {
           preview: "Preview",
@@ -255,6 +258,21 @@ describe("Attachment — image dispatch", () => {
     const trash = screen.getByRole("button", { name: "Delete" });
     fireEvent.click(trash);
     expect(onDelete).toHaveBeenCalled();
+  });
+
+  it("shows alignment controls and updates the selected placement", () => {
+    const onAlignmentChange = vi.fn();
+    renderWithQuery(
+      <Attachment
+        attachment={{ kind: "record", attachment: makeRecord() }}
+        editable
+        onAlignmentChange={onAlignmentChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Align right" }));
+
+    expect(onAlignmentChange).toHaveBeenCalledWith("right");
   });
 
   it("keeps the editable image toolbar open after a touch tap until tapping outside", () => {

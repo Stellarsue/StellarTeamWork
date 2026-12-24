@@ -4,6 +4,10 @@
  */
 import Image from "@tiptap/extension-image";
 import { escapeMarkdownLabel } from "../utils/escape-markdown-label";
+import {
+  DEFAULT_IMAGE_ALIGNMENT,
+  isImageAlignment,
+} from "../image-alignment";
 
 function escapeHtmlAttr(value: string): string {
   return value
@@ -80,6 +84,17 @@ export const ImageSchema = Image.extend({
           return null;
         },
       },
+      alignment: {
+        default: DEFAULT_IMAGE_ALIGNMENT,
+        renderHTML: (attrs: Record<string, unknown>) =>
+          isImageAlignment(attrs.alignment) && attrs.alignment !== DEFAULT_IMAGE_ALIGNMENT
+            ? { "data-align": attrs.alignment }
+            : {},
+        parseHTML: (el: HTMLElement) => {
+          const value = el.getAttribute("data-align") ?? el.getAttribute("align");
+          return isImageAlignment(value) ? value : DEFAULT_IMAGE_ALIGNMENT;
+        },
+      },
       // Intrinsic pixel dimensions, captured on upload (file-upload.ts). The
       // browser uses width/height on <img> to compute aspect-ratio and reserve
       // the box before the image decodes, so inserting an image causes no
@@ -122,6 +137,9 @@ export const ImageSchema = Image.extend({
       if (!attrs.src) return undefined;
       const displayWidth = parsePositiveInt(attrs.width);
       const height = parsePositiveInt(attrs.height);
+      const alignment = isImageAlignment(attrs["data-align"] ?? attrs.align)
+        ? (attrs["data-align"] ?? attrs.align)
+        : DEFAULT_IMAGE_ALIGNMENT;
       return {
         type: "image",
         resizedImage: true,
@@ -133,6 +151,7 @@ export const ImageSchema = Image.extend({
           width: displayWidth,
           height,
           displayWidth,
+          alignment,
         },
       };
     },
@@ -160,14 +179,18 @@ export const ImageSchema = Image.extend({
       node.attrs.displayWidth > 0
         ? Math.round(node.attrs.displayWidth)
         : null;
+    const alignment = isImageAlignment(node.attrs?.alignment)
+      ? node.attrs.alignment
+      : DEFAULT_IMAGE_ALIGNMENT;
 
-    if (displayWidth !== null) {
+    if (displayWidth !== null || alignment !== DEFAULT_IMAGE_ALIGNMENT) {
       const parts = [
         `src="${escapeHtmlAttr(src)}"`,
         `alt="${escapeHtmlAttr(rawAlt)}"`,
       ];
       if (title) parts.push(`title="${escapeHtmlAttr(title)}"`);
-      parts.push(`width="${displayWidth}"`);
+      if (displayWidth !== null) parts.push(`width="${displayWidth}"`);
+      if (alignment !== DEFAULT_IMAGE_ALIGNMENT) parts.push(`data-align="${alignment}"`);
       return `<img ${parts.join(" ")} />`;
     }
 

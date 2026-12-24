@@ -13,6 +13,10 @@ import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
 import { Attachment } from "../attachment";
+import {
+  DEFAULT_IMAGE_ALIGNMENT,
+  isImageAlignment,
+} from "../image-alignment";
 
 function ImageView({
   node,
@@ -25,6 +29,9 @@ function ImageView({
   const src = (node.attrs.src as string) || "";
   const alt = (node.attrs.alt as string) || "";
   const title = (node.attrs.title as string | null) ?? "";
+  const alignment = isImageAlignment(node.attrs.alignment)
+    ? node.attrs.alignment
+    : DEFAULT_IMAGE_ALIGNMENT;
   const uploading = node.attrs.uploading as boolean;
   const width = (node.attrs.width as number | null) ?? undefined;
   const height = (node.attrs.height as number | null) ?? undefined;
@@ -64,6 +71,7 @@ function ImageView({
           width,
           height,
           displayWidth,
+          alignment,
           caption: title || undefined,
           // Tiptap image node is structurally an image regardless of alt.
           forceKind: "image",
@@ -82,6 +90,11 @@ function ImageView({
             : undefined
         }
         onCaptionEnter={editor.isEditable ? focusAfterImage : undefined}
+          onAlignmentChange={
+            editor.isEditable
+              ? (nextAlignment) => updateAttributes({ alignment: nextAlignment })
+              : undefined
+          }
       />
     </NodeViewWrapper>
   );

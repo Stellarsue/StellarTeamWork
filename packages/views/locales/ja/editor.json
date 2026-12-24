@@ -49,6 +49,9 @@
     "resize_right": "右端から画像サイズを変更",
     "caption_placeholder": "キャプションを追加...",
     "caption_label": "画像のキャプション",
+    "align_left": "左揃え",
+    "align_center": "中央揃え",
+    "align_right": "右揃え",
     "resize_badge": "{{width}} px · {{percent}}%"
   },
   "canvas": {

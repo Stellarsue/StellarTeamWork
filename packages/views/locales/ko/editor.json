@@ -49,6 +49,9 @@
     "resize_right": "오른쪽 가장자리에서 이미지 크기 조정",
     "caption_placeholder": "캡션 추가...",
     "caption_label": "이미지 캡션",
+    "align_left": "왼쪽 정렬",
+    "align_center": "가운데 정렬",
+    "align_right": "오른쪽 정렬",
     "resize_badge": "{{width}} px · {{percent}}%"
   },
   "canvas": {
