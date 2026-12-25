@@ -8,6 +8,11 @@ import { stripChannelMediaMarkers } from "@multica/core/types/attachment-url";
 
 const LATEX_DISPLAY_DELIMITER_RE = /\\\[([\s\S]*?)\\\]/g;
 const LATEX_INLINE_DELIMITER_RE = /(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g;
+// Some pasted Markdown escapes the dollar signs used for display math, which
+// leaves `\\$$` as literal text and shifts every later `$$` delimiter. Only
+// normalize line-only fences so a prose string containing a dollar amount is
+// left untouched.
+const ESCAPED_DOLLAR_DISPLAY_FENCE_RE = /(^|\r?\n)([ \t]*)\\+\$\$([ \t]*)(?=\r?\n|$)/g;
 
 // A bare URL is promoted only when it identifies a known image format. This
 // keeps ordinary links and image-like endpoints that return HTML or JSON as
@@ -91,7 +96,13 @@ function looksLikeLatexExpression(value: string): boolean {
  * the source. Escaped Markdown links such as `\[label\](url)` stay untouched.
  */
 function normalizeLatexDisplayMath(markdown: string): string {
-  const withDisplayMath = markdown.replace(
+  const withDollarFences = markdown.replace(
+    ESCAPED_DOLLAR_DISPLAY_FENCE_RE,
+    (_match, prefix: string, indent: string, trailing: string) =>
+      `${prefix}${indent}$$${trailing}`,
+  );
+
+  const withDisplayMath = withDollarFences.replace(
     LATEX_DISPLAY_DELIMITER_RE,
     (match, expression: string, offset: number, source: string) => {
       const after = source.slice(offset + match.length);

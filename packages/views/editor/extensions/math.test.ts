@@ -98,4 +98,20 @@ describe("math editor extension", () => {
     expect(findAll(editor.getJSON() as JsonNode, "inlineMath")).toHaveLength(1);
     expect(editor.getMarkdown().trim()).toBe(String.raw`磁场为 \(B_{chip}=A B_{world}\)。`);
   });
+
+  it("parses escaped dollar display fences after preprocessing", () => {
+    editor = makeEditor();
+    const source = [
+      String.raw`\$$`,
+      String.raw`\mathbf{m} = \mathbf{M} V`,
+      "$$",
+    ].join("\n");
+    const markdown = preprocessMarkdown(source, { cdnDomain: "" });
+
+    editor.commands.setContent(markdown, { contentType: "markdown" });
+
+    const blocks = findAll(editor.getJSON() as JsonNode, "blockMath");
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]?.attrs?.expression).toBe(String.raw`\mathbf{m} = \mathbf{M} V`);
+  });
 });

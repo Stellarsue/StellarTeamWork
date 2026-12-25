@@ -128,6 +128,26 @@ describe("ReadonlyContent math rendering", () => {
     expect(container.textContent).toContain("B_{chip}=A B_{world}");
   });
 
+  it("keeps escaped dollar math from swallowing the following table", () => {
+    const { container } = render(
+      <ReadonlyContent
+        content={[
+          String.raw`\$$`,
+          String.raw`\mathbf{m} = \mathbf{M} V`,
+          "$$",
+          "",
+          "| 符号 | 含义 |",
+          "| --- | --- |",
+          "| m | 磁偶极矩 |",
+        ].join("\n")}
+      />,
+    );
+
+    expect(container.querySelector(".katex-display")).not.toBeNull();
+    expect(container.querySelector("table")).not.toBeNull();
+    expect(container.querySelector(".katex-error")).toBeNull();
+  });
+
   it("renders escaped inline LaTeX delimiters used by pasted documents", () => {
     const { container } = render(
       <ReadonlyContent content={String.raw`磁场为 \(B_{chip}=A B_{world}\)。`} />,

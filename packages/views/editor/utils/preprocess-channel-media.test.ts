@@ -28,4 +28,22 @@ describe("preprocessMarkdown channel-media provenance", () => {
     expect(result).toContain("$$\nB_{chip}=A B_{world}\n$$");
     expect(result).toContain(String.raw`\[项目说明\](C:/docs/project.md)`);
   });
+
+  it("normalizes dollar display fences that were escaped during paste", () => {
+    const source = [
+      String.raw`\$$`,
+      String.raw`\mathbf{m} = \mathbf{M} V`,
+      "$$",
+      "",
+      "| 符号 | 含义 |",
+      "| --- | --- |",
+      "| m | 磁偶极矩 |",
+    ].join("\n");
+
+    const result = preprocessMarkdown(source, { cdnDomain: "" });
+
+    expect(result).toContain("$$\n\\mathbf{m} = \\mathbf{M} V\n$$");
+    expect(result).toContain("| 符号 | 含义 |");
+    expect(result).not.toContain(String.raw`\$$`);
+  });
 });
