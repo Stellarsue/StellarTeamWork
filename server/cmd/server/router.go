@@ -2071,6 +2071,10 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		// without this guard a prompt-injected agent could trade its scoped,
 		// short-lived credential for a 30-day session JWT.
 		r.With(handler.RequireHumanActor).Post("/api/cli-token", h.IssueCliToken)
+		// The browser uses this short-lived credential when it talks directly
+		// to the user's loopback Codex gateway. The gateway cannot receive the
+		// browser's HttpOnly session cookie because it runs on another origin.
+		r.With(handler.RequireHumanActor).Post("/api/local-codex/gateway-token", h.IssueLocalCodexGatewayToken)
 		// The browser half of `multica login --remote`: mints the one-time
 		// code the user pastes into the CLI (MUL-11130). Same human-only rule.
 		r.With(handler.RequireHumanActor, authVerifyRL).Post("/api/cli-login-code", h.CreateCLILoginCode)

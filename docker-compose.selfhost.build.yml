@@ -19,6 +19,8 @@ services:
       dockerfile: Dockerfile.web
       args:
         NEXT_PUBLIC_APP_VERSION: dev
+        NEXT_PUBLIC_LOCAL_CODEX: ${NEXT_PUBLIC_LOCAL_CODEX:-false}
+        NEXT_PUBLIC_LOCAL_CODEX_GATEWAY_URL: ${NEXT_PUBLIC_LOCAL_CODEX_GATEWAY_URL:-}
 
   collab:
     image: multica-collab:dev

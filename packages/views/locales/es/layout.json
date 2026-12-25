@@ -73,6 +73,7 @@
     "cancel": "Cancel",
     "create_selected_projects": "Create selected projects ({{count}})",
     "local_codex_daemon_missing": "No online local Codex runtime was found. Connect one before binding directories.",
+    "local_codex_sync_success": "Se sincronizaron {{count}} conversaciones de Codex",
     "pending_invitations_label": "Invitaciones pendientes",
     "log_out": "Cerrar sesión",
     "new_issue": "Nueva tarea",

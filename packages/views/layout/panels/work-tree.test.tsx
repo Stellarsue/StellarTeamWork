@@ -357,6 +357,7 @@ describe("ProjectsSection", () => {
     const items = Array.from(menu.querySelectorAll('[role="menuitem"]'), (el) => el.textContent?.trim());
     expect(items).toEqual([
       "New issue in this project",
+      "View development history",
       "Rename",
       "Open in new tab",
       "Pin to sidebar",
@@ -369,7 +370,7 @@ describe("ProjectsSection", () => {
     expect(openCreateIssue).toHaveBeenCalledWith({ project_id: "p2" });
   });
 
-  it("lists issues outside every project under No project, which only expands", () => {
+  it("lists issues outside every project under No project", () => {
     renderSection();
     expect(screen.queryByRole("link", { name: "No project" })).toBeNull();
 
@@ -377,6 +378,20 @@ describe("ProjectsSection", () => {
     expect(useSidebarTreeStore.getState().expanded).toEqual([NO_PROJECT_SIDEBAR_SOURCE]);
     expect(screen.getByRole("button", { name: "No project" })).toHaveAttribute("aria-expanded", "true");
     expect(document.querySelector(`[data-sidebar-list="${NO_PROJECT_SIDEBAR_SOURCE}"]`)).not.toBeNull();
+  });
+
+  it("opens the No project folder menu on right-click", async () => {
+    renderSection();
+    fireEvent.contextMenu(screen.getByRole("button", { name: "No project" }), { clientX: 20, clientY: 40 });
+
+    const menu = await screen.findByRole("menu");
+    expect(Array.from(menu.querySelectorAll('[role="menuitem"]'), (el) => el.textContent?.trim())).toEqual([
+      "New issue without a project",
+    ]);
+
+    openCreateIssue.mockClear();
+    fireEvent.click(screen.getByRole("menuitem", { name: "New issue without a project" }));
+    expect(openCreateIssue).toHaveBeenCalledWith({ project_id: null });
   });
 
   it("counts the open issues outside every project", () => {

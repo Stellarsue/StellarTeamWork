@@ -118,6 +118,7 @@
     "cancel": "取消",
     "create_selected_projects": "创建选中的项目（{{count}}）",
     "local_codex_daemon_missing": "未检测到在线的本地 Codex 运行时，连接后才能绑定目录",
+    "local_codex_sync_success": "已同步 {{count}} 条 Codex 会话",
     "pending_invitations_label": "待处理的邀请",
     "log_out": "退出登录",
     "new_issue": "新建任务",

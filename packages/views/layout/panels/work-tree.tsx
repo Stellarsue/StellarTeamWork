@@ -74,7 +74,7 @@ import { CollectionRowContext } from "../collection-list/row-context";
 import { useDragClickGuard } from "../use-drag-click-guard";
 import { ProjectsSectionSettings, SECTION_SETTINGS_REVEAL_CLASS } from "./sidebar-settings";
 import { PrivateProjectLock, SidebarIssueList, TreeRow, TreeToggleRow } from "./sidebar-tree";
-import { localCodexThreadHref, type LocalCodexThread } from "../local-codex-projects";
+import { localCodexThreadHref, primeLocalCodexBridge, type LocalCodexThread } from "../local-codex-projects";
 import { useAppShell } from "../app-shell-context";
 import { ProjectDevelopmentHistoryDialog } from "../project-development-history-dialog";
 import { SessionKnowledgeDialog, type SessionKnowledgeSource } from "../session-knowledge-dialog";
@@ -704,6 +704,7 @@ function NoProjectTreeItem({
   const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: NO_PROJECT_ORDER_ID,
   });
+  const rowMenu = useRowMenu();
 
   return (
     <li
@@ -722,6 +723,9 @@ function NoProjectTreeItem({
         onExpandedChange={setExpanded}
         listId={listId}
         onPrefetch={prefetch}
+        onContextMenu={(event: MouseEvent) => {
+          if (shouldOpenRowMenu(event)) rowMenu.openAtPointer(event);
+        }}
         trailing={
           <span className="relative flex h-5 min-w-5 items-center justify-end">
             {showCount && (
@@ -742,6 +746,20 @@ function NoProjectTreeItem({
             </IconButton>
           </span>
         }
+      />
+      <RowActionsPointMenu
+        menu={rowMenu.menu}
+        onOpenChange={(open) => {
+          if (!open) rowMenu.setMenu((current) => ({ ...current, open: false }));
+        }}
+        groups={[[
+          {
+            key: "new-issue-no-project",
+            icon: <Plus className="size-3.5" />,
+            label: t(($) => $.panels.work.new_issue_no_project),
+            onSelect: () => openCreateIssueWithPreference({ project_id: null }),
+          },
+        ]]}
       />
       <PanelDisclosure open={expanded}>
         <LocalCodexThreadList
@@ -956,7 +974,14 @@ function ProjectTreeItem({
                   <Plus />
                   {t(($) => $.panels.work.new_issue_here)}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onViewDevelopmentHistory(project)}>
+                <DropdownMenuItem
+                  onClick={() => {
+                    // Start the loopback bridge from the user's menu gesture
+                    // before the history dialog begins its background sync.
+                    primeLocalCodexBridge();
+                    onViewDevelopmentHistory(project);
+                  }}
+                >
                   <History />
                   {t(($) => $.panels.work.development_history.menu)}
                 </DropdownMenuItem>

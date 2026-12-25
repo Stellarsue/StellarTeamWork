@@ -49,6 +49,180 @@ export const LOCAL_CODEX_PROJECT_LINKS_KEY = ["local-codex", "project-links"] as
 export const REMOTE_LOCAL_CODEX_THREADS_KEY = ["local-codex", "remote-threads"] as const;
 const LOCAL_CODEX_PROJECT_LINKS_STORAGE_KEY = "multica.local-codex-project-links";
 const LOCAL_CODEX_SOURCE_ID_STORAGE_KEY = "multica.local-codex-source-id";
+const DEFAULT_LOCAL_CODEX_GATEWAY_URL = "http://127.0.0.1:47362";
+
+let localCodexGatewayToken: { value: string; expiresAt: number } | null = null;
+let localCodexGatewayTokenRequest: Promise<string> | null = null;
+
+function localCodexGatewayUrl(): string {
+  const configured =
+    typeof process !== "undefined" ? process.env.NEXT_PUBLIC_LOCAL_CODEX_GATEWAY_URL?.trim() : undefined;
+  return (configured || DEFAULT_LOCAL_CODEX_GATEWAY_URL).replace(/\/+$/, "");
+}
+
+function needsLoopbackBridge(gatewayUrl: string): boolean {
+  if (typeof window === "undefined" || window.isSecureContext) return false;
+  try {
+    const url = new URL(gatewayUrl);
+    return (
+      url.protocol === "http:" &&
+      ["127.0.0.1", "localhost", "::1", "[::1]"].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+type LocalCodexBridgeResponse = {
+  type?: unknown;
+  id?: unknown;
+  status?: unknown;
+  body?: unknown;
+  error?: unknown;
+};
+
+let localCodexBridgeWindow: Window | null = null;
+let localCodexBridgeReady: Promise<void> | null = null;
+
+/**
+ * Open the loopback bridge during the user's click gesture. A top-level
+ * loopback window is allowed by Chromium even when the Multica page itself is
+ * plain HTTP. An iframe is rejected by the browser's local-network checks.
+ */
+export function primeLocalCodexBridge(): void {
+  const gatewayUrl = localCodexGatewayUrl();
+  if (!needsLoopbackBridge(gatewayUrl) || typeof window === "undefined") return;
+  if (localCodexBridgeWindow && !localCodexBridgeWindow.closed && localCodexBridgeReady) return;
+
+  const gatewayOrigin = new URL(gatewayUrl).origin;
+  const bridgeUrl = `${gatewayUrl}/auth/local-codex/bridge`;
+  // Edge can reject an off-screen 1x1 popup even when the call happens in a
+  // user gesture. Retry as a regular named tab in the same gesture so the
+  // bridge still works under stricter popup heuristics.
+  const bridgeWindow =
+    window.open(bridgeUrl, "multica-local-codex-bridge", "popup,width=1,height=1,left=-10000,top=-10000") ||
+    window.open(bridgeUrl, "multica-local-codex-bridge");
+  if (!bridgeWindow) {
+    localCodexBridgeWindow = null;
+    localCodexBridgeReady = Promise.reject(new Error("浏览器阻止了本地 Codex 桥接窗口"));
+    void localCodexBridgeReady.catch(() => undefined);
+    return;
+  }
+
+  localCodexBridgeWindow = bridgeWindow;
+  localCodexBridgeReady = new Promise<void>((resolve, reject) => {
+    let timeout = 0;
+    const onMessage = (event: MessageEvent<LocalCodexBridgeResponse>) => {
+      if (
+        event.source !== bridgeWindow ||
+        event.origin !== gatewayOrigin ||
+        event.data?.type !== "multica-local-codex-ready"
+      ) {
+        return;
+      }
+      window.clearTimeout(timeout);
+      window.removeEventListener("message", onMessage);
+      resolve();
+    };
+    window.addEventListener("message", onMessage);
+    timeout = window.setTimeout(() => {
+      window.removeEventListener("message", onMessage);
+      reject(new Error("本地 Codex Gateway 桥接窗口加载超时"));
+    }, 10_000);
+  });
+  void localCodexBridgeReady.catch(() => undefined);
+  bridgeWindow.blur();
+  window.focus();
+}
+
+async function requestViaLoopbackBridge(
+  gatewayUrl: string,
+  route: string,
+  body: Record<string, unknown>,
+  token: string,
+): Promise<Response> {
+  if (typeof window === "undefined") throw new Error("本地 Codex 桥接页面不可用");
+  const gatewayOrigin = new URL(gatewayUrl).origin;
+  primeLocalCodexBridge();
+  const bridgeWindow = localCodexBridgeWindow;
+  const bridgeReady = localCodexBridgeReady;
+  if (!bridgeWindow || !bridgeReady) throw new Error("本地 Codex 桥接窗口不可用");
+  await bridgeReady;
+  const requestId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `local-codex-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  return new Promise<Response>((resolve, reject) => {
+    let settled = false;
+    let timeout = 0;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      window.removeEventListener("message", onMessage);
+    };
+    timeout = window.setTimeout(() => {
+      finish();
+      reject(new Error("本地 Codex Gateway 桥接页面加载超时"));
+    }, 10_000);
+    const onMessage = (event: MessageEvent<LocalCodexBridgeResponse>) => {
+      if (event.source !== bridgeWindow || event.origin !== gatewayOrigin) return;
+      const message = event.data;
+      if (
+        !message ||
+        message.type !== "multica-local-codex-response" ||
+        message.id !== requestId
+      ) {
+        return;
+      }
+      finish();
+      const status = typeof message.status === "number" ? message.status : 0;
+      if (status <= 0) {
+        reject(new TypeError(typeof message.error === "string" ? message.error : "本地 Codex Gateway 请求失败"));
+        return;
+      }
+      resolve(
+        new Response(typeof message.body === "string" ? message.body : "", {
+          status,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    };
+    window.addEventListener("message", onMessage);
+    bridgeWindow.postMessage(
+      {
+        type: "multica-local-codex-request",
+        id: requestId,
+        route,
+        token,
+        body,
+      },
+      gatewayOrigin,
+    );
+  });
+}
+
+async function getLocalCodexGatewayToken(forceRefresh = false): Promise<string> {
+  const now = Date.now();
+  if (!forceRefresh && localCodexGatewayToken && localCodexGatewayToken.expiresAt > now + 30_000) {
+    return localCodexGatewayToken.value;
+  }
+  if (localCodexGatewayTokenRequest) return localCodexGatewayTokenRequest;
+
+  localCodexGatewayTokenRequest = api
+    .issueLocalCodexGatewayToken()
+    .then(({ token, expires_in }) => {
+      if (typeof token !== "string" || token.trim() === "") throw new Error("本地 Codex 授权令牌无效");
+      const seconds = typeof expires_in === "number" && Number.isFinite(expires_in) ? expires_in : 600;
+      localCodexGatewayToken = { value: token, expiresAt: now + Math.max(60, seconds) * 1000 };
+      return token;
+    })
+    .finally(() => {
+      localCodexGatewayTokenRequest = null;
+    });
+  return localCodexGatewayTokenRequest;
+}
 
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
@@ -111,29 +285,28 @@ function parseLocalCodexTranscript(value: unknown): LocalCodexTranscript {
 }
 
 async function requestLocalCodex(route: string, body: Record<string, unknown> = {}) {
-  const request = () =>
-    fetch(`/auth/local-codex/${route}`, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Multica-Local": "1",
-      },
-      body: JSON.stringify(body),
-    });
+  const request = async (forceRefresh = false) => {
+    const token = await getLocalCodexGatewayToken(forceRefresh);
+    const gatewayUrl = localCodexGatewayUrl();
+    if (needsLoopbackBridge(gatewayUrl)) {
+      return requestViaLoopbackBridge(gatewayUrl, route, body, token);
+    }
+    return fetch(`${gatewayUrl}/auth/local-codex/${route}`, {
+        method: "POST",
+        mode: "cors",
+        credentials: "omit",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Multica-Local": "1",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+  };
   let response = await request();
-  if (response.status === 403) {
-    const pairResponse = await fetch("/auth/local-codex/pair", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Multica-Local": "1",
-      },
-      body: "{}",
-    });
-    if (pairResponse.ok) response = await request();
-    else if (pairResponse.status === 401) response = pairResponse;
+  if (response.status === 401) {
+    localCodexGatewayToken = null;
+    response = await request(true);
   }
   return response;
 }
@@ -143,17 +316,15 @@ async function throwLocalCodexError(response: Response): Promise<never> {
     throw new Error("本地 Codex 读取需要先登录 Multica");
   }
   if (response.status === 403) {
-    throw new Error("当前浏览器尚未获得本地 Codex 授权，请先运行本地 Codex 授权程序");
+    throw new Error("本地 Codex Gateway 拒绝了当前网页来源，请检查 Gateway 配置");
   }
   if (response.status === 404) {
-    throw new Error("本地 Codex 读取服务未接入，请先启动本地 Codex 读取器或桌面网关");
+    throw new Error("本地 Codex Gateway 未启动，请先启动本机 Gateway");
   }
   if (response.status === 503) {
     throw new Error("本地 Codex 读取器不可用，请确认读取服务正在运行");
   }
-  if (response.status === 500 || response.status === 502) {
-    throw new Error("Windows 本地 Codex 网关未启动，请先运行 deploy/local-windows/install-gateway.ps1");
-  }
+  if (response.status === 500 || response.status === 502) throw new Error("本地 Codex Gateway 未启动");
   throw new Error(`读取本地 Codex 失败（HTTP ${response.status}）`);
 }
 
@@ -260,16 +431,25 @@ export async function syncLocalCodexThread(
 export async function syncLocalCodexThreads(
   threads: readonly LocalCodexThread[],
   projectLinks: Readonly<Record<string, string>>,
+  projectIdOverride?: string | null,
 ): Promise<number> {
   let synced = 0;
   for (const thread of threads) {
     if (thread.remoteId) continue;
     try {
       const transcript = await fetchLocalCodexThread(thread.localThreadId ?? thread.id);
-      await syncLocalCodexThread(thread, transcript, projectIdForLocalCodexProject(thread.project, projectLinks));
+      await syncLocalCodexThread(
+        thread,
+        transcript,
+        projectIdOverride ?? projectIdForLocalCodexProject(thread.project, projectLinks),
+      );
       synced += 1;
-    } catch {
+    } catch (error) {
       // A single unreadable local transcript must not stop the remaining sync.
+      console.warn("[local-codex] transcript sync failed", {
+        threadId: thread.localThreadId ?? thread.id,
+        error,
+      });
     }
   }
   return synced;

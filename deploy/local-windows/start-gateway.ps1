@@ -12,6 +12,10 @@ if (-not (Test-Path -LiteralPath $gateway)) {
 $env:LOCAL_CODEX_GATEWAY_ADDR = "127.0.0.1:$Port"
 $env:LOCAL_CODEX_BACKEND_URL = $BackendUrl
 $env:LOCAL_CODEX_PUBLIC_ORIGIN = $PublicOrigin
-$env:LOCAL_CODEX_DATA_DIR = if ($env:LOCAL_CODEX_DATA_DIR) { $env:LOCAL_CODEX_DATA_DIR } else { Join-Path $env:LOCALAPPDATA "Multica\LocalCodex" }
+$dataDir = $env:LOCAL_CODEX_DATA_DIR
+if (-not $dataDir) {
+  $dataDir = Join-Path $env:LOCALAPPDATA "Multica\LocalCodex"
+}
+$env:LOCAL_CODEX_DATA_DIR = $dataDir
 Write-Host "Windows Codex 网关已启动，地址为 http://127.0.0.1:$Port"
 & $gateway

@@ -1032,6 +1032,56 @@ func (h *Handler) IssueCliToken(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"token": tokenString})
 }
 
+// IssueLocalCodexGatewayToken returns a short-lived bearer token for the
+// browser's loopback Codex gateway. The gateway runs on the user's computer,
+// so it cannot receive the browser's HttpOnly session cookie. Keeping this
+// token short-lived limits the impact of a local helper process or an exposed
+// browser request while leaving the normal browser session untouched.
+func (h *Handler) IssueLocalCodexGatewayToken(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireSessionMintingUser(w, r)
+	if !ok {
+		return
+	}
+
+	user, err := h.Queries.GetUser(r.Context(), parseUUID(userID))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	if user.DeletedAt.Valid {
+		writeError(w, http.StatusForbidden, auth.AccountDeletedError)
+		return
+	}
+	if auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email) {
+		writeError(w, http.StatusForbidden, auth.TemporarilyDisabledUserError)
+		return
+	}
+
+	const ttl = 10 * time.Minute
+	sid, err := auth.NewSessionID()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to generate gateway token")
+		return
+	}
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub":     uuidToString(user.ID),
+		"email":   user.Email,
+		"name":    user.Name,
+		"sid":     sid,
+		"purpose": "local-codex-gateway",
+		"exp":     time.Now().Add(ttl).Unix(),
+		"iat":     time.Now().Unix(),
+	}).SignedString(auth.JWTSecret())
+	if err != nil {
+		slog.Warn("local-codex gateway token: failed to sign token", append(logger.RequestAttrs(r), "error", err, "user_id", userID)...)
+		writeError(w, http.StatusInternalServerError, "failed to generate gateway token")
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"token": token, "expires_in": int(ttl.Seconds())})
+}
+
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	auth.ClearAuthCookies(w)
 	writeJSON(w, http.StatusOK, map[string]string{"message": "logged out"})

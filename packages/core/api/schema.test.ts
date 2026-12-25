@@ -26,6 +26,15 @@ afterEach(() => {
 // app in past incidents. The contract is: a malformed response degrades to
 // an empty/safe shape, never throws into React.
 describe("ApiClient schema fallback", () => {
+  it("parses the local Codex gateway token and defaults malformed expiry", async () => {
+    const client = new ApiClient("https://api.example.test");
+    stubFetchJson({ token: "gateway-token", expires_in: "bad" });
+    await expect(client.issueLocalCodexGatewayToken()).resolves.toEqual({ token: "gateway-token", expires_in: 0 });
+
+    stubFetchJson({ token: 123 });
+    await expect(client.issueLocalCodexGatewayToken()).resolves.toEqual({ token: "", expires_in: 0 });
+  });
+
   describe("workspace pin responses", () => {
     it("defaults missing or malformed pinned_at to null and falls back on malformed lists", async () => {
       const ws = { id: "ws-1", name: "One", slug: "one", description: null, context: null, settings: {}, repos: [], issue_prefix: "ONE", avatar_url: null, created_at: "2026-01-01", updated_at: "2026-01-01" };

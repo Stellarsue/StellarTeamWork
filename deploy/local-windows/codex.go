@@ -44,6 +44,23 @@ func localCodexHandler(config localCodexConfig) http.Handler {
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 
+		origin := r.Header.Get("Origin")
+		if origin != "" {
+			if !allowedOrigin(origin, config.PublicOrigin, r.Host) {
+				http.Error(w, "Forbidden", http.StatusForbidden)
+				return
+			}
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Multica-Local")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Private-Network", "true")
+			w.Header().Set("Vary", "Origin")
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
 		requestPath := r.URL.Path
 		if requestPath == strings.TrimSuffix(readerPath, "/") {
 			requestPath = readerPath
@@ -58,6 +75,16 @@ func localCodexHandler(config localCodexConfig) http.Handler {
 			return
 		}
 		switch path {
+		case "bridge":
+			if r.Method != http.MethodGet {
+				http.Error(w, "Bad method", http.StatusMethodNotAllowed)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Content-Security-Policy", localCodexBridgeCSP(config.PublicOrigin))
+			w.Header().Set("Cross-Origin-Opener-Policy", "unsafe-none")
+			_, _ = io.WriteString(w, localCodexBridgeHTML(config.PublicOrigin))
+			return
 		case "", "app.js", "app.css":
 			if r.Method != http.MethodGet {
 				http.Error(w, "Bad method", http.StatusMethodNotAllowed)
@@ -66,10 +93,6 @@ func localCodexHandler(config localCodexConfig) http.Handler {
 		case "pair":
 			if r.Method != http.MethodPost || r.Header.Get("X-Multica-Local") != "1" ||
 				r.Header.Get("Content-Type") != "application/json" || r.ContentLength <= 0 || r.ContentLength > 4096 {
-				http.Error(w, "Forbidden", http.StatusForbidden)
-				return
-			}
-			if origin := r.Header.Get("Origin"); origin != "" && !allowedOrigin(origin, config.PublicOrigin) {
 				http.Error(w, "Forbidden", http.StatusForbidden)
 				return
 			}
@@ -98,19 +121,19 @@ func localCodexHandler(config localCodexConfig) http.Handler {
 				http.Error(w, "Forbidden", http.StatusForbidden)
 				return
 			}
-			origin := r.Header.Get("Origin")
-			if origin != "" && !allowedOrigin(origin, config.PublicOrigin) {
-				http.Error(w, "Forbidden", http.StatusForbidden)
-				return
-			}
 			if !signedIn(r, config.BackendURL) {
 				http.Error(w, "Sign in", http.StatusUnauthorized)
 				return
 			}
-			cookie, err := r.Cookie("multica_codex_device")
-			if err != nil || len(deviceKey) != 64 || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(deviceKey)) != 1 {
-				http.Error(w, "Pair this browser", http.StatusForbidden)
-				return
+			// Browser requests from the remote Multica app carry the short-lived
+			// gateway bearer directly. The device cookie remains the credential
+			// for the legacy standalone local page.
+			if r.Header.Get("Authorization") == "" {
+				cookie, err := r.Cookie("multica_codex_device")
+				if err != nil || len(deviceKey) != 64 || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(deviceKey)) != 1 {
+					http.Error(w, "Pair this browser", http.StatusForbidden)
+					return
+				}
 			}
 		default:
 			http.NotFound(w, r)
@@ -131,8 +154,11 @@ func localCodexHandler(config localCodexConfig) http.Handler {
 	})
 }
 
-func allowedOrigin(origin, publicOrigin string) bool {
+func allowedOrigin(origin, publicOrigin, host string) bool {
 	if origin == publicOrigin {
+		return true
+	}
+	if origin == "http://"+host || origin == "https://"+host {
 		return true
 	}
 	return (publicOrigin == "http://localhost:3000" && origin == "http://127.0.0.1:3000") ||
@@ -140,15 +166,17 @@ func allowedOrigin(origin, publicOrigin string) bool {
 }
 
 func signedIn(r *http.Request, backendURL string) bool {
-	cookie, err := r.Cookie("multica_auth")
-	if err != nil {
-		return false
-	}
 	request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, strings.TrimRight(backendURL, "/")+"/api/me", nil)
 	if err != nil {
 		return false
 	}
-	request.AddCookie(cookie)
+	if authorization := strings.TrimSpace(r.Header.Get("Authorization")); authorization != "" {
+		request.Header.Set("Authorization", authorization)
+	} else if cookie, cookieErr := r.Cookie("multica_auth"); cookieErr == nil {
+		request.AddCookie(cookie)
+	} else {
+		return false
+	}
 	response, err := (&http.Client{Timeout: 5 * time.Second}).Do(request)
 	if err != nil {
 		return false

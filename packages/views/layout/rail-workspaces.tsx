@@ -38,6 +38,7 @@ import { useT } from "../i18n";
 import { AppLink, useNavigation } from "../navigation";
 import { WorkspaceAvatar } from "../workspace/workspace-avatar";
 import { LocalCodexProjectDialog } from "./local-codex-project-dialog";
+import { primeLocalCodexBridge } from "./local-codex-projects";
 
 // Stable empty defaults: an inline `= []` is a new array every render.
 const EMPTY_WORKSPACES: Workspace[] = [];
@@ -263,7 +264,12 @@ export function RailWorkspaces() {
           )}
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => setLocalCodexScanOpen(true)}>
+            <DropdownMenuItem
+              onClick={() => {
+                primeLocalCodexBridge();
+                setLocalCodexScanOpen(true);
+              }}
+            >
               <Scan />
               {t(($) => $.sidebar.scan_local_codex_projects)}
             </DropdownMenuItem>

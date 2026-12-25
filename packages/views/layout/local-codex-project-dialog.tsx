@@ -23,7 +23,11 @@ import {
   fetchLocalCodexIndex,
   LOCAL_CODEX_INDEX_KEY,
   LOCAL_CODEX_PROJECT_LINKS_KEY,
+  REMOTE_LOCAL_CODEX_THREADS_KEY,
+  primeLocalCodexBridge,
   rememberLocalCodexProjectLink,
+  readLocalCodexProjectLinks,
+  syncLocalCodexThreads,
 } from "./local-codex-projects";
 
 function lastPathPart(path: string): string {
@@ -89,7 +93,8 @@ export function LocalCodexProjectDialog({
       (runtime) => runtime.runtime_mode === "local" && runtime.status === "online" && runtime.daemon_id,
     )?.daemon_id ??
     null;
-  const selectedProjects = projects.filter((project) => selectedIds.has(project.id) && project.paths.length > 0);
+  const selectedProjects = projects.filter((project) => selectedIds.has(project.id));
+  const selectedProjectsNeedDaemon = selectedProjects.some((project) => project.paths.length > 0);
 
   const toggleProject = (id: string) => {
     setSelectedIds((current) => {
@@ -102,7 +107,7 @@ export function LocalCodexProjectDialog({
 
   const createSelectedProjects = async () => {
     if (selectedProjects.length === 0) return;
-    if (!daemonId) {
+    if (selectedProjectsNeedDaemon && !daemonId) {
       setCreateError(t(($) => $.sidebar.local_codex_daemon_missing));
       return;
     }
@@ -113,22 +118,24 @@ export function LocalCodexProjectDialog({
     try {
       for (const project of selectedProjects) {
         const path = project.paths[0];
-        if (!path) continue;
-        const request: CreateProjectRequest = {
-          title: project.name || lastPathPart(path),
-          description: `来自本地 Codex 项目\n${project.paths.join("\n")}`,
-          resources: [
-            {
-              resource_type: "local_directory",
+        const resources = path && selectedDaemonId
+          ? [{
+              resource_type: "local_directory" as const,
               label: project.name || lastPathPart(path),
               resource_ref: {
                 local_path: path,
                 daemon_id: selectedDaemonId,
                 label: project.name || lastPathPart(path),
-                execution_mode: "in_place",
+                execution_mode: "in_place" as const,
               },
-            },
-          ],
+            }]
+          : undefined;
+        const request: CreateProjectRequest = {
+          title: project.name || lastPathPart(path ?? ""),
+          description: project.paths.length > 0
+            ? `来自本地 Codex 项目\n${project.paths.join("\n")}`
+            : "来自本地 Codex 项目",
+          ...(resources ? { resources } : {}),
         };
         const createdProject = await createProject.mutateAsync(request);
         queryClient.setQueryData(
@@ -136,6 +143,18 @@ export function LocalCodexProjectDialog({
           rememberLocalCodexProjectLink(createdProject.id, project.id),
         );
         created += 1;
+      }
+      // The work sidebar normally performs this in the background. The scan
+      // dialog can also be opened from Docs, Chat or Settings, where that
+      // sidebar is not mounted. Start the same sync here so creating a local
+      // project always uploads its Codex transcripts to the active workspace.
+      const threads = indexQuery.data?.threads ?? [];
+      if (threads.length > 0) {
+        const links = readLocalCodexProjectLinks();
+        void syncLocalCodexThreads(threads, links).then((synced) => {
+          void queryClient.invalidateQueries({ queryKey: [...REMOTE_LOCAL_CODEX_THREADS_KEY, wsId] });
+          if (synced > 0) toast.success(t(($) => $.sidebar.local_codex_sync_success, { count: synced }));
+        });
       }
       toast.success(`已创建 ${created} 个项目`);
       onOpenChange(false);
@@ -167,7 +186,16 @@ export function LocalCodexProjectDialog({
               ? t(($) => $.sidebar.scanning_local_codex)
               : t(($) => $.sidebar.local_codex_project_count, { count: projects.length })}
           </span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void indexQuery.refetch()} disabled={indexQuery.isFetching}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              primeLocalCodexBridge();
+              void indexQuery.refetch();
+            }}
+            disabled={indexQuery.isFetching}
+          >
             {indexQuery.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             {t(($) => $.sidebar.rescan_local_codex)}
           </Button>
@@ -195,7 +223,6 @@ export function LocalCodexProjectDialog({
                   key={project.id}
                   type="button"
                   aria-pressed={selected}
-                  disabled={project.paths.length === 0}
                   onClick={() => toggleProject(project.id)}
                   className={`group rounded-lg border p-3 text-left transition-colors ${
                     selected ? "border-brand bg-brand/10" : "border-surface-border hover:bg-surface-hover"
@@ -227,7 +254,7 @@ export function LocalCodexProjectDialog({
           </div>
         )}
 
-        {(createError || (selectedProjects.length > 0 && !daemonId)) && (
+        {(createError || (selectedProjectsNeedDaemon && !daemonId)) && (
           <p className="text-caption text-warning">
             {createError ?? t(($) => $.sidebar.local_codex_daemon_missing)}
           </p>
@@ -239,7 +266,7 @@ export function LocalCodexProjectDialog({
           <Button
             type="button"
             onClick={() => void createSelectedProjects()}
-            disabled={selectedProjects.length === 0 || !daemonId || creating}
+            disabled={selectedProjects.length === 0 || (selectedProjectsNeedDaemon && !daemonId) || creating}
           >
             {creating && <Loader2 className="animate-spin" />}
             {selectedProjects.length > 0

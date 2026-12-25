@@ -1440,6 +1440,22 @@ export const EMPTY_CLI_LOGIN_CODE_RESPONSE: CliLoginCodeResponse = {
   expires_in: 0,
 };
 
+/** Short-lived credential used by the browser to call its loopback Codex gateway. */
+export interface LocalCodexGatewayTokenResponse {
+  token: string;
+  expires_in: number;
+}
+
+export const LocalCodexGatewayTokenResponseSchema = z.object({
+  token: z.string().catch(""),
+  expires_in: z.number().int().nonnegative().catch(0),
+}).loose();
+
+export const EMPTY_LOCAL_CODEX_GATEWAY_TOKEN_RESPONSE: LocalCodexGatewayTokenResponse = {
+  token: "",
+  expires_in: 0,
+};
+
 export const AppConfigSchema = z.object({
   cdn_domain: z.string().default(""),
   attachment_public_url: OptionalStringSchema,

@@ -118,6 +118,7 @@
     "cancel": "取消",
     "create_selected_projects": "建立選取的專案（{{count}}）",
     "local_codex_daemon_missing": "未偵測到線上的本機 Codex 執行階段，連線後才能繫結目錄",
+    "local_codex_sync_success": "已同步 {{count}} 條 Codex 對話",
     "pending_invitations_label": "待處理的邀請",
     "log_out": "退出登入",
     "new_issue": "新建任務",

@@ -14,7 +14,12 @@ if (-not $go) {
   }
 }
 $output = Join-Path $PSScriptRoot "multica-local-codex-gateway.exe"
-$goExecutable = if ($go.Source) { $go.Source } else { $go.FullName }
+$goExecutable = $null
+if ($go.Source) {
+  $goExecutable = $go.Source
+} else {
+  $goExecutable = $go.FullName
+}
 Push-Location $root
 try {
   $previous = $env:GO111MODULE

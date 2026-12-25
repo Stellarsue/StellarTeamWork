@@ -80,6 +80,7 @@
     "cancel": "Cancel",
     "create_selected_projects": "Create selected projects ({{count}})",
     "local_codex_daemon_missing": "No online local Codex runtime was found. Connect one before binding directories.",
+    "local_codex_sync_success": "Синхронизировано бесед Codex: {{count}}",
     "pending_invitations_label": "Ожидающие приглашения",
     "log_out": "Выйти",
     "new_issue": "Новая задача",

@@ -71,12 +71,14 @@ func auth(r *http.Request, path string, body map[string]string) (int, []string) 
 }
 
 func signedIn(r *http.Request) bool {
-	c, err := r.Cookie("multica_auth")
-	if err != nil {
+	req, _ := http.NewRequestWithContext(r.Context(), "GET", backendRequestURL("/api/me"), nil)
+	if authorization := strings.TrimSpace(r.Header.Get("Authorization")); authorization != "" {
+		req.Header.Set("Authorization", authorization)
+	} else if c, err := r.Cookie("multica_auth"); err == nil {
+		req.AddCookie(c)
+	} else {
 		return false
 	}
-	req, _ := http.NewRequestWithContext(r.Context(), "GET", backendRequestURL("/api/me"), nil)
-	req.AddCookie(c)
 	res, err := client.Do(req)
 	if err != nil {
 		return false
@@ -131,6 +133,15 @@ func login(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	if directGateway {
+		addr := strings.TrimSpace(os.Getenv("LOCAL_CODEX_GATEWAY_ADDR"))
+		if addr == "" {
+			addr = "127.0.0.1:47362"
+		}
+		log.Printf("Multica local Codex gateway listening on http://%s", addr)
+		server := http.Server{Addr: addr, Handler: codexHandler(), ReadHeaderTimeout: 10 * time.Second}
+		log.Fatal(server.ListenAndServe())
+	}
 	if !proxyLogin && (!regexp.MustCompile("^[0-9]{6}$").MatchString(pin) || !regexp.MustCompile("^[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+$").MatchString(email)) {
 		log.Fatal("Invalid local login configuration")
 	}

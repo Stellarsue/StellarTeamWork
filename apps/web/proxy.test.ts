@@ -256,6 +256,19 @@ describe("proxy runtime upstream rewrites", () => {
     }
   });
 
+  it("keeps local Codex requests in the browser origin", () => {
+    const previous = process.env.REMOTE_API_URL;
+    process.env.REMOTE_API_URL = "http://backend:8080";
+    try {
+      const res = proxy(makeRequest("/auth/local-codex/"));
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+    } finally {
+      restoreEnv("REMOTE_API_URL", previous);
+    }
+  });
+
   it("lets logged-out browsers reach /apps/return without redirecting to /login", () => {
     const res = proxy(makeRequest("/apps/return?app_connected=gmail&return_to=%2Facme%2Fapps"));
 

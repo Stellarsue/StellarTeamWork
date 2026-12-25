@@ -438,6 +438,9 @@ import {
   type CliLoginCodeResponse,
   CliLoginCodeResponseSchema,
   EMPTY_CLI_LOGIN_CODE_RESPONSE,
+  type LocalCodexGatewayTokenResponse,
+  LocalCodexGatewayTokenResponseSchema,
+  EMPTY_LOCAL_CODEX_GATEWAY_TOKEN_RESPONSE,
   IssueTableFacetsResponseSchema,
   IssueTableGroupsResponseSchema,
   IssueTableRowsResponseSchema,
@@ -1585,6 +1588,16 @@ export class ApiClient {
 
   async issueCliToken(): Promise<{ token: string }> {
     return this.fetch("/api/cli-token", { method: "POST" });
+  }
+
+  async issueLocalCodexGatewayToken(): Promise<LocalCodexGatewayTokenResponse> {
+    const raw = await this.fetch<unknown>("/api/local-codex/gateway-token", { method: "POST" });
+    return parseWithFallback(
+      raw,
+      LocalCodexGatewayTokenResponseSchema,
+      EMPTY_LOCAL_CODEX_GATEWAY_TOKEN_RESPONSE,
+      { endpoint: "POST /api/local-codex/gateway-token" },
+    );
   }
 
   /**

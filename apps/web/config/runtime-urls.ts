@@ -111,6 +111,12 @@ export function runtimeRewriteDestination(
   pathname: string,
   env: RuntimeEnv,
 ): string | undefined {
+  // Local Codex is a browser-to-loopback connection. Forwarding this path to
+  // the remote API would make the server inspect its own .codex directory and
+  // would defeat the per-computer reader boundary.
+  if (pathname === "/auth/local-codex" || pathname.startsWith("/auth/local-codex/")) {
+    return undefined;
+  }
   const docsUrl = resolveDocsUrl(env);
   if (pathname === "/docs") {
     return docsUrl ? appendPath(docsUrl, "/docs") : undefined;

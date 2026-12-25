@@ -118,6 +118,7 @@
     "cancel": "Cancel",
     "create_selected_projects": "Create selected projects ({{count}})",
     "local_codex_daemon_missing": "No online local Codex runtime was found. Connect one before binding directories.",
+    "local_codex_sync_success": "Codex 대화 {{count}}개를 동기화했습니다",
     "pending_invitations_label": "대기 중인 초대",
     "log_out": "로그아웃",
     "new_issue": "새 태스크",
