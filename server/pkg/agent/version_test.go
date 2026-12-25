@@ -89,6 +89,9 @@ func TestCheckMinCLIVersion(t *testing.T) {
 		{"git-describe dev build past old tag", "v0.2.15-235-gdaf0e935", nil},
 		{"git-describe dirty dev build", "v0.2.15-235-gdaf0e935-dirty", nil},
 		{"git-describe dev build past current tag", "v0.2.21-3-gabc1234", nil},
+		{"local development build", "dev", nil},
+		{"local development build long label", "development", nil},
+		{"local development build is case insensitive", "DEV", nil},
 	}
 	for _, tt := range tests {
 		err := CheckMinCLIVersion(tt.input)

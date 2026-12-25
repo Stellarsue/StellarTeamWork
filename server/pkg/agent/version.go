@@ -86,6 +86,11 @@ var (
 // gate for staging or production users running stale stable releases.
 var devDescribeRe = regexp.MustCompile(`^v?\d+\.\d+\.\d+-\d+-g[0-9a-fA-F]+`)
 
+// Local development builds use the linker default "dev" when no release
+// metadata is supplied. It carries the same trust signal as a git-describe
+// build because it is produced from the checked-out daemon source.
+var devBuildRe = regexp.MustCompile(`(?i)^(?:dev|development)$`)
+
 // CheckMinCLIVersion returns nil when `detected` parses as ≥ minimum. Returns
 // ErrCLIVersionMissing for empty or unparsable input, and ErrCLIVersionTooOld
 // when parsable but below the minimum. The caller can check for these
@@ -106,7 +111,7 @@ func CheckMinCLIVersionFor(detected, minimum string) error {
 	if d == "" {
 		return ErrCLIVersionMissing
 	}
-	if devDescribeRe.MatchString(d) {
+	if devDescribeRe.MatchString(d) || devBuildRe.MatchString(d) {
 		return nil
 	}
 	parsed, err := parseSemver(d)

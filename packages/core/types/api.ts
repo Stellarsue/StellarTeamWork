@@ -45,6 +45,7 @@ export interface CreateCommentSubIssueAgentRequest {
     priority?: IssuePriority;
     due_date?: string;
     project_id?: string | null;
+    issue_view_id?: string | null;
     attachment_ids?: string[];
   };
 }

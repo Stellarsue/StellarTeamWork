@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   FolderKanban,
+  Layers,
   Maximize2,
   Minimize2,
   MoreHorizontal,
@@ -76,6 +77,10 @@ import { ProjectPicker } from "../projects/components/project-picker";
 import { DueDatePicker, PriorityIcon, PriorityPicker } from "../issues/components";
 import { canAssignAgent } from "../issues/components/pickers/assignee-picker";
 import { isAgentRuntimeBound } from "@multica/core/agents";
+import {
+  canManageIssueView,
+  issueViewEverywhereOptions,
+} from "@multica/core/issue-views/queries";
 import {
   PropertyPicker,
   PickerItem,
@@ -158,7 +163,7 @@ export function AgentCreatePanel({
     : undefined;
   const onSourceContextExpandedChange = data?.source_context_on_expanded_change as ((expanded: boolean) => void) | undefined;
   const sourceContextFailureMessage = useSourceContextFailureMessage();
-  const userId = useAuthStore((s) => s.user?.id);
+  const userId = useAuthStore((s) => s.user?.id) ?? null;
   const { data: members = [] } = useQuery(memberListOptions(wsId));
   const { data: agents = [] } = useQuery(agentListOptions(wsId));
   const { data: runtimes = [] } = useQuery(runtimeListOptions(wsId));
@@ -171,8 +176,15 @@ export function AgentCreatePanel({
   );
 
   const memberRole = useMemo(
-    () => members.find((m) => m.user_id === userId)?.role,
+    () => members.find((m) => m.user_id === userId)?.role ?? null,
     [members, userId],
+  );
+  const { data: issueViews = [] } = useQuery(issueViewEverywhereOptions(wsId));
+  const manageableIssueViews = useMemo(
+    () => issueViews.filter((view) =>
+      view.assignment_mode === "manual" && canManageIssueView(view, userId, memberRole),
+    ),
+    [issueViews, memberRole, userId],
   );
 
   // Visible = not archived AND assignable by this user. Squads inherit
@@ -185,7 +197,7 @@ export function AgentCreatePanel({
         (a) =>
           !a.archived_at &&
           isAgentRuntimeBound(a) &&
-          canAssignAgent(a, userId, memberRole),
+          canAssignAgent(a, userId ?? undefined, memberRole ?? undefined),
       ),
     [agents, userId, memberRole],
   );
@@ -344,6 +356,10 @@ export function AgentCreatePanel({
     if (data && "project_id" in data) return (data.project_id as string | null | undefined) ?? null;
     return draft.shared.projectId ?? null;
   });
+  const initialIssueViewId = typeof data?.issue_view_id === "string" ? data.issue_view_id : null;
+  const [issueViewId, setIssueViewId] = useState<string | null>(initialIssueViewId);
+  const [issueViewSelectionTouched, setIssueViewSelectionTouched] = useState(false);
+  const selectedIssueView = manageableIssueViews.find((view) => view.id === issueViewId);
   const [priority, setPriority] = useState<IssuePriority>(
     (data?.priority as IssuePriority | undefined) ?? draft.shared.priority,
   );
@@ -535,6 +551,7 @@ export function AgentCreatePanel({
                 : { squad_id: actor.id }),
               prompt: md,
               project_id: projectId ?? undefined,
+              ...(issueViewId ? { issue_view_id: issueViewId } : {}),
               ...(priority !== "none" ? { priority } : {}),
               ...(dueDate ? { due_date: dueDate } : {}),
               ...(activeAttachmentIds.length > 0 ? { attachment_ids: activeAttachmentIds } : {}),
@@ -547,6 +564,7 @@ export function AgentCreatePanel({
               : { squad_id: actor.id }),
             prompt: md,
             project_id: projectId ?? undefined,
+            ...(issueViewId ? { issue_view_id: issueViewId } : {}),
             ...(priority !== "none" ? { priority } : {}),
             ...(dueDate ? { due_date: dueDate } : {}),
             parent_issue_id: parentIssueId,
@@ -699,6 +717,9 @@ export function AgentCreatePanel({
     if (parentIssueIdentifier) carry.parent_issue_identifier = parentIssueIdentifier;
     if (data?.manual_assignee_cleared === true) carry.manual_assignee_cleared = true;
     if (data && "issue_view_id" in data) carry.issue_view_id = data.issue_view_id;
+    if (initialIssueViewId !== null || issueViewId !== null || issueViewSelectionTouched) {
+      carry.issue_view_id = issueViewId;
+    }
     onSwitchMode?.(Object.keys(carry).length > 0 ? carry : null);
   };
 
@@ -760,6 +781,52 @@ export function AgentCreatePanel({
             <span className="text-muted-foreground">{workspaceName}</span>
             <ChevronRight className="size-3 text-faint-foreground" />
             <span className="font-medium">{t(($) => $.create_issue.agent_breadcrumb)}</span>
+            {manageableIssueViews.length > 0 && (
+              <>
+                <ChevronRight className="size-3 text-faint-foreground" />
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        disabled={submitting || gate.uploading}
+                        aria-label={tIssues(($) => $.actions.add_to_view)}
+                        className="inline-flex max-w-52 items-center gap-1 rounded-md px-1.5 py-1 text-caption text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground disabled:opacity-50"
+                      >
+                        <Layers className="size-3 shrink-0" />
+                        <span className="truncate">
+                          {selectedIssueView?.name ?? t(($) => $.create_issue.view_unassigned)}
+                        </span>
+                        <ChevronDown className="size-3 shrink-0" />
+                      </button>
+                    }
+                  />
+                  <DropdownMenuContent align="start" className="min-w-48 max-w-72">
+                    <DropdownMenuItem onClick={() => {
+                      setIssueViewSelectionTouched(true);
+                      setIssueViewId(null);
+                    }}>
+                      <span className="min-w-0 flex-1 truncate">
+                        {t(($) => $.create_issue.view_unassigned)}
+                      </span>
+                      {!issueViewId && <Check className="ml-auto size-3.5 text-muted-foreground" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {manageableIssueViews.map((view) => (
+                      <DropdownMenuItem key={view.id} onClick={() => {
+                        setIssueViewSelectionTouched(true);
+                        setIssueViewId(view.id);
+                      }}>
+                        <span className="min-w-0 flex-1 truncate">{view.name}</span>
+                        {issueViewId === view.id && (
+                          <Check className="ml-auto size-3.5 text-muted-foreground" />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
           </div>
           {/* DeferredTooltip instead of Base UI Tooltip — Tooltip opens on
               keyboard focus, and the dialog's focus trap briefly lands focus

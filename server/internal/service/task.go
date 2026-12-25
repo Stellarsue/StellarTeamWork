@@ -1850,6 +1850,7 @@ type QuickCreateContext struct {
 	Priority      string   `json:"priority,omitempty"`
 	DueDate       string   `json:"due_date,omitempty"`
 	ProjectID     string   `json:"project_id,omitempty"`
+	IssueViewID   string   `json:"issue_view_id,omitempty"`
 	SquadID       string   `json:"squad_id,omitempty"`
 	AttachmentIDs []string `json:"attachment_ids,omitempty"`
 	// ParentIssueID is the optional UUID of the parent issue the new issue
@@ -1887,14 +1888,28 @@ const QuickCreateContextType = "quick_create"
 // open the modal from "Add sub issue"). The handler is responsible for
 // validating it belongs to the same workspace before passing it in.
 func (s *TaskService) EnqueueQuickCreateTask(ctx context.Context, workspaceID, requesterID pgtype.UUID, agentID, squadID pgtype.UUID, prompt, priority, dueDate string, projectID, parentIssueID pgtype.UUID, attachmentIDs []pgtype.UUID) (db.AgentTaskQueue, error) {
-	return s.enqueueQuickCreateTask(ctx, workspaceID, requesterID, agentID, squadID, prompt, priority, dueDate, projectID, parentIssueID, attachmentIDs, nil)
+	return s.enqueueQuickCreateTask(ctx, workspaceID, requesterID, agentID, squadID, prompt, priority, dueDate, projectID, parentIssueID, pgtype.UUID{}, attachmentIDs, nil)
+}
+
+// EnqueueQuickCreateTaskWithView is the quick-create variant used when the
+// caller selected a manually-managed saved view. The view membership is added
+// after the agent creates the issue, since quick-create itself is asynchronous.
+func (s *TaskService) EnqueueQuickCreateTaskWithView(ctx context.Context, workspaceID, requesterID pgtype.UUID, agentID, squadID pgtype.UUID, prompt, priority, dueDate string, projectID, parentIssueID, issueViewID pgtype.UUID, attachmentIDs []pgtype.UUID) (db.AgentTaskQueue, error) {
+	return s.enqueueQuickCreateTask(ctx, workspaceID, requesterID, agentID, squadID, prompt, priority, dueDate, projectID, parentIssueID, issueViewID, attachmentIDs, nil)
 }
 
 func (s *TaskService) EnqueueQuickCreateTaskWithSourceContext(ctx context.Context, workspaceID, requesterID pgtype.UUID, agentID, squadID pgtype.UUID, prompt, priority, dueDate string, projectID, parentIssueID pgtype.UUID, attachmentIDs []pgtype.UUID, capture SourceContextCapture) (db.AgentTaskQueue, error) {
-	return s.enqueueQuickCreateTask(ctx, workspaceID, requesterID, agentID, squadID, prompt, priority, dueDate, projectID, parentIssueID, attachmentIDs, &capture)
+	return s.enqueueQuickCreateTask(ctx, workspaceID, requesterID, agentID, squadID, prompt, priority, dueDate, projectID, parentIssueID, pgtype.UUID{}, attachmentIDs, &capture)
 }
 
-func (s *TaskService) enqueueQuickCreateTask(ctx context.Context, workspaceID, requesterID pgtype.UUID, agentID, squadID pgtype.UUID, prompt, priority, dueDate string, projectID, parentIssueID pgtype.UUID, attachmentIDs []pgtype.UUID, capture *SourceContextCapture) (db.AgentTaskQueue, error) {
+// EnqueueQuickCreateTaskWithSourceContextAndView combines source-context
+// capture with a saved-view destination. It follows the same asynchronous
+// membership path as ordinary quick-create.
+func (s *TaskService) EnqueueQuickCreateTaskWithSourceContextAndView(ctx context.Context, workspaceID, requesterID pgtype.UUID, agentID, squadID pgtype.UUID, prompt, priority, dueDate string, projectID, parentIssueID, issueViewID pgtype.UUID, attachmentIDs []pgtype.UUID, capture SourceContextCapture) (db.AgentTaskQueue, error) {
+	return s.enqueueQuickCreateTask(ctx, workspaceID, requesterID, agentID, squadID, prompt, priority, dueDate, projectID, parentIssueID, issueViewID, attachmentIDs, &capture)
+}
+
+func (s *TaskService) enqueueQuickCreateTask(ctx context.Context, workspaceID, requesterID pgtype.UUID, agentID, squadID pgtype.UUID, prompt, priority, dueDate string, projectID, parentIssueID, issueViewID pgtype.UUID, attachmentIDs []pgtype.UUID, capture *SourceContextCapture) (db.AgentTaskQueue, error) {
 	agent, err := s.Queries.GetAgent(ctx, agentID)
 	if err != nil {
 		return db.AgentTaskQueue{}, fmt.Errorf("load agent: %w", err)
@@ -1916,6 +1931,9 @@ func (s *TaskService) enqueueQuickCreateTask(ctx context.Context, workspaceID, r
 	}
 	if projectID.Valid {
 		payload.ProjectID = util.UUIDToString(projectID)
+	}
+	if issueViewID.Valid {
+		payload.IssueViewID = util.UUIDToString(issueViewID)
 	}
 	if squadID.Valid {
 		payload.SquadID = util.UUIDToString(squadID)
@@ -9301,6 +9319,29 @@ func (s *TaskService) notifyQuickCreateCompleted(ctx context.Context, task db.Ag
 			"issue_id", util.UUIDToString(issue.ID),
 			"error", err,
 		)
+	}
+
+	// A selected saved view is attached after the asynchronous quick-create
+	// issue exists. The enqueue path validates the view, while this write is
+	// best-effort so a view deleted during the run cannot hide the successful
+	// issue creation from the requester.
+	if qc.IssueViewID != "" {
+		if viewID, parseErr := util.ParseUUID(qc.IssueViewID); parseErr == nil {
+			if err := s.Queries.AddIssueViewIssue(ctx, db.AddIssueViewIssueParams{
+				WorkspaceID: workspaceID,
+				ViewID:      viewID,
+				IssueID:     issue.ID,
+			}); err != nil {
+				slog.Warn("quick-create completion: saved-view membership failed",
+					"task_id", util.UUIDToString(task.ID),
+					"issue_id", util.UUIDToString(issue.ID),
+					"view_id", qc.IssueViewID,
+					"error", err,
+				)
+			}
+		} else {
+			slog.Warn("quick-create completion: invalid saved-view id", "task_id", util.UUIDToString(task.ID), "view_id", qc.IssueViewID)
+		}
 	}
 
 	// Subscribing the requester used to happen here, at completion. It now

@@ -2197,6 +2197,7 @@ export class ApiClient {
     priority?: IssuePriority;
     due_date?: string;
     project_id?: string | null;
+    issue_view_id?: string | null;
     parent_issue_id?: string | null;
     attachment_ids?: string[];
   }): Promise<{ task_id: string }> {

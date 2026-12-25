@@ -3121,6 +3121,7 @@ type QuickCreateIssueRequest struct {
 	Priority      string   `json:"priority,omitempty"`
 	DueDate       string   `json:"due_date,omitempty"`
 	ProjectID     string   `json:"project_id,omitempty"`
+	IssueViewID   string   `json:"issue_view_id,omitempty"`
 	ParentIssueID string   `json:"parent_issue_id,omitempty"`
 	AttachmentIDs []string `json:"attachment_ids,omitempty"`
 }
@@ -3317,6 +3318,37 @@ func (h *Handler) QuickCreateIssue(w http.ResponseWriter, r *http.Request) {
 		projectUUID = pid
 	}
 
+	// Optional saved-view destination. Only manually-managed views can contain
+	// explicit issues. Match the manual create dialog's ownership rules here so
+	// a forged quick-create request cannot add an issue to somebody else's
+	// private view or to an automatic view.
+	var issueViewUUID pgtype.UUID
+	if strings.TrimSpace(req.IssueViewID) != "" {
+		vid, ok := parseUUIDOrBadRequest(w, req.IssueViewID, "issue_view_id")
+		if !ok {
+			return
+		}
+		view, err := h.Queries.GetIssueView(r.Context(), db.GetIssueViewParams{
+			ID: vid, WorkspaceID: wsUUID,
+		})
+		if err != nil || !canReadIssueView(view, parseUUIDOrInvalid(h.privateViewerID(r))) {
+			writeError(w, http.StatusBadRequest, "issue view not found")
+			return
+		}
+		if view.AssignmentMode != "manual" {
+			writeError(w, http.StatusBadRequest, "only manual views can contain explicit issues")
+			return
+		}
+		if !h.canManageIssueView(r, view, requesterID) {
+			writeError(w, http.StatusForbidden, "insufficient permissions")
+			return
+		}
+		if view.ScopeType == "project" && !h.requireProjectVisible(w, r, uuidToString(wsUUID), view.ScopeID, http.StatusBadRequest, "issue view not found") {
+			return
+		}
+		issueViewUUID = vid
+	}
+
 	// Optional parent_issue_id — validate same-workspace membership just like
 	// the regular CreateIssue path. Frontend seeds this from the "Add sub
 	// issue" entry, but the handler re-checks so a forged request can't
@@ -3341,7 +3373,7 @@ func (h *Handler) QuickCreateIssue(w http.ResponseWriter, r *http.Request) {
 		parentIssueUUID = pid
 	}
 
-	task, err := h.TaskService.EnqueueQuickCreateTask(r.Context(), wsUUID, requesterUUID, agentUUID, squadUUID, prompt, priority, dueDate, projectUUID, parentIssueUUID, attachmentIDs)
+	task, err := h.TaskService.EnqueueQuickCreateTaskWithView(r.Context(), wsUUID, requesterUUID, agentUUID, squadUUID, prompt, priority, dueDate, projectUUID, parentIssueUUID, issueViewUUID, attachmentIDs)
 	if err != nil {
 		if writeIssueBlockerError(w, err) {
 			return

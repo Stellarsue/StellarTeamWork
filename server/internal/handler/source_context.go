@@ -562,7 +562,7 @@ func (h *Handler) CreateCommentSubIssue(w http.ResponseWriter, r *http.Request) 
 			h.writeSourceContextError(w, err, build.Limits)
 			return
 		}
-		preparedAgent, err = h.prepareAgentCommentSubIssue(w, r, wsUUID, *req.QuickCreate)
+		preparedAgent, err = h.prepareAgentCommentSubIssue(w, r, wsUUID, userID, *req.QuickCreate)
 		if err != nil {
 			if !errors.Is(err, errSourceContextResponseWritten) {
 				h.writeSourceContextError(w, err, service.SourceContextLimitUsage{})
@@ -828,11 +828,11 @@ func (h *Handler) createManualCommentSubIssue(w http.ResponseWriter, r *http.Req
 type preparedAgentCommentSubIssue struct {
 	agentID, squadID, runtimeID pgtype.UUID
 	prompt, priority, dueDate   string
-	projectID                   pgtype.UUID
+	projectID, issueViewID      pgtype.UUID
 	attachmentIDs               []pgtype.UUID
 }
 
-func (h *Handler) prepareAgentCommentSubIssue(w http.ResponseWriter, r *http.Request, workspaceID pgtype.UUID, input QuickCreateIssueRequest) (*preparedAgentCommentSubIssue, error) {
+func (h *Handler) prepareAgentCommentSubIssue(w http.ResponseWriter, r *http.Request, workspaceID pgtype.UUID, userID string, input QuickCreateIssueRequest) (*preparedAgentCommentSubIssue, error) {
 	prompt := strings.TrimSpace(input.Prompt)
 	if prompt == "" {
 		return nil, sourceContextBadRequest("prompt is required")
@@ -926,10 +926,34 @@ func (h *Handler) prepareAgentCommentSubIssue(w http.ResponseWriter, r *http.Req
 		}
 		projectID = parsed
 	}
+	var issueViewID pgtype.UUID
+	if strings.TrimSpace(input.IssueViewID) != "" {
+		parsed, err := util.ParseUUID(strings.TrimSpace(input.IssueViewID))
+		if err != nil {
+			return nil, sourceContextBadRequest("invalid issue_view_id")
+		}
+		view, err := h.Queries.GetIssueView(r.Context(), db.GetIssueViewParams{
+			ID: parsed, WorkspaceID: workspaceID,
+		})
+		if err != nil || !canReadIssueView(view, parseUUIDOrInvalid(h.privateViewerID(r))) {
+			return nil, sourceContextBadRequest("issue view not found")
+		}
+		if view.AssignmentMode != "manual" {
+			return nil, sourceContextBadRequest("only manual views can contain explicit issues")
+		}
+		if !h.canManageIssueView(r, view, userID) {
+			writeError(w, http.StatusForbidden, "insufficient permissions")
+			return nil, errSourceContextResponseWritten
+		}
+		if view.ScopeType == "project" && !h.requireProjectVisible(w, r, uuidToString(workspaceID), view.ScopeID, http.StatusBadRequest, "issue view not found") {
+			return nil, errSourceContextResponseWritten
+		}
+		issueViewID = parsed
+	}
 	return &preparedAgentCommentSubIssue{
 		agentID: agentID, squadID: squadID, runtimeID: agent.RuntimeID,
 		prompt: prompt, priority: priority, dueDate: dueDate,
-		projectID: projectID, attachmentIDs: attachmentIDs,
+		projectID: projectID, issueViewID: issueViewID, attachmentIDs: attachmentIDs,
 	}, nil
 }
 
@@ -941,7 +965,7 @@ func (h *Handler) createAgentCommentSubIssue(w http.ResponseWriter, r *http.Requ
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"code": "source_context_quick_create_unsupported", "error": "selected agent runtime must be updated before using captured context"})
 		return errSourceContextResponseWritten
 	}
-	task, err := h.TaskService.EnqueueQuickCreateTaskWithSourceContext(r.Context(), workspaceID, userID, prepared.agentID, prepared.squadID, prepared.prompt, prepared.priority, prepared.dueDate, prepared.projectID, capture.SourceIssueID, prepared.attachmentIDs, capture)
+	task, err := h.TaskService.EnqueueQuickCreateTaskWithSourceContextAndView(r.Context(), workspaceID, userID, prepared.agentID, prepared.squadID, prepared.prompt, prepared.priority, prepared.dueDate, prepared.projectID, capture.SourceIssueID, prepared.issueViewID, prepared.attachmentIDs, capture)
 	if err != nil {
 		return err
 	}
