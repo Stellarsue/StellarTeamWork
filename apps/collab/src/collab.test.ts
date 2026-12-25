@@ -185,6 +185,18 @@ async function waitFor(check: () => boolean, timeout = 3000) {
 }
 
 const markdown = (doc: Y.Doc) => codec.ydocToMarkdown(doc);
+
+function legacyState(text: string): string {
+  const doc = new Y.Doc();
+  doc.getMap("meta").set("epoch", "legacy");
+  const paragraph = new Y.XmlElement("paragraph");
+  const content = new Y.XmlText();
+  content.insert(0, text);
+  paragraph.insert(0, [content]);
+  doc.getXmlFragment(COLLAB_FIELD).insert(0, [paragraph]);
+  return Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64");
+}
+
 /** Types into the text of the n-th top-level block. */
 function typeInto(doc: Y.Doc, block: number, offset: number, text: string) {
   const element = doc.getXmlFragment(COLLAB_FIELD).get(block) as Y.XmlElement;
@@ -201,6 +213,31 @@ async function internal(path: "write" | "edit" | "flush" | "detach", body: unkno
 }
 
 describe("collaboration server", () => {
+  it("rebuilds an equal-revision Yjs snapshot after a Markdown codec fix", async () => {
+    const source = [
+      String.raw`\$$`,
+      String.raw`\mathbf{m} = \mathbf{M} V`,
+      "$$",
+      "",
+      "| 符号 | 含义 |",
+      "| --- | --- |",
+      "| m | 磁偶极矩 |",
+    ].join("\n");
+    resetDoc(source);
+    const legacy = legacyState(source);
+    fake.ystate = legacy;
+    fake.ystateRevision = fake.revision;
+
+    const a = await connect(ada);
+
+    const result = markdown(a.document);
+    expect(result).toContain("$$\n\\mathbf{m} = \\mathbf{M} V\n$$");
+    expect(result).toMatch(/\|\s*符号\s*\|\s*含义\s*\|/);
+    expect(result).toContain("磁偶极矩");
+    expect(result).not.toContain(String.raw`\$$`);
+    expect(fake.ystate).not.toBe(legacy);
+  });
+
   it("syncs two editors typing in the same paragraph and credits both", async () => {
     resetDoc("Hello world\n\nSecond");
     const a = await connect(ada);

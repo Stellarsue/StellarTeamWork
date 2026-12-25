@@ -174,9 +174,12 @@ export class DocumentStore {
       if (documentEpoch(candidate)) {
         ydoc = candidate;
         from = "state";
-        // A state saved with this revision is the doc; re-parsing its Markdown
-        // only risks the round trip changing something.
-        const target = stored.ystate_revision < stored.revision ? this.codec.parse(stored.content) : null;
+        // Re-parse even when the revisions match. The Markdown codec can gain
+        // compatibility fixes while an old Yjs snapshot remains at the latest
+        // revision. Without this comparison, that snapshot would keep serving
+        // malformed legacy blocks forever. A matching canonical Markdown
+        // string leaves the state untouched.
+        const target = this.codec.parse(stored.content);
         if (target && this.codec.ydocToMarkdown(candidate) !== this.codec.serialize(target)) {
           this.applyParsed(candidate, target, serverOrigin({ type: "member", id: "", name: "" }));
           from = "state+catch-up";
