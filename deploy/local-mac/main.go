@@ -16,10 +16,36 @@ import (
 )
 
 var (
-	email  = os.Getenv("LOCAL_LOGIN_ACCOUNT")
-	pin    = os.Getenv("LOCAL_LOGIN_PIN")
+	email       = os.Getenv("LOCAL_LOGIN_ACCOUNT")
+	pin         = os.Getenv("LOCAL_LOGIN_PIN")
+	backendURL  = configuredURL("LOCAL_CODEX_BACKEND_URL", "http://backend:8080")
+	frontendURL = configuredURL("LOCAL_CODEX_FRONTEND_URL", "http://frontend:3000")
+	proxyLogin  = strings.EqualFold(os.Getenv("LOCAL_CODEX_PROXY_LOGIN"), "1") ||
+		strings.EqualFold(os.Getenv("LOCAL_CODEX_PROXY_LOGIN"), "true")
 	client = &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 )
+
+func configuredURL(name, fallback string) *url.URL {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		raw = fallback
+	}
+	target, err := url.Parse(raw)
+	if err != nil || target.Host == "" || (target.Scheme != "http" && target.Scheme != "https") || target.User != nil {
+		log.Fatalf("Invalid %s", name)
+	}
+	target.Path = strings.TrimRight(target.Path, "/")
+	target.RawQuery = ""
+	target.Fragment = ""
+	return target
+}
+
+func backendRequestURL(path string) string {
+	target := *backendURL
+	target.Path = strings.TrimRight(backendURL.Path, "/") + path
+	target.RawPath = ""
+	return target.String()
+}
 
 const page = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>登录 Multica</title><link rel="icon" href="/favicon.svg">
@@ -33,7 +59,7 @@ button{font:inherit;cursor:pointer;border:none;border-radius:9px;background:#141
 
 func auth(r *http.Request, path string, body map[string]string) (int, []string) {
 	data, _ := json.Marshal(body)
-	req, _ := http.NewRequestWithContext(r.Context(), "POST", "http://backend:8080/auth/"+path, bytes.NewReader(data))
+	req, _ := http.NewRequestWithContext(r.Context(), "POST", backendRequestURL("/auth/"+path), bytes.NewReader(data))
 	req.Header.Set("Content-Type", "application/json")
 	res, err := client.Do(req)
 	if err != nil {
@@ -49,7 +75,7 @@ func signedIn(r *http.Request) bool {
 	if err != nil {
 		return false
 	}
-	req, _ := http.NewRequestWithContext(r.Context(), "GET", "http://backend:8080/api/me", nil)
+	req, _ := http.NewRequestWithContext(r.Context(), "GET", backendRequestURL("/api/me"), nil)
 	req.AddCookie(c)
 	res, err := client.Do(req)
 	if err != nil {
@@ -105,11 +131,15 @@ func login(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	if !regexp.MustCompile("^[0-9]{6}$").MatchString(pin) || !regexp.MustCompile("^[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+$").MatchString(email) {
+	if !proxyLogin && (!regexp.MustCompile("^[0-9]{6}$").MatchString(pin) || !regexp.MustCompile("^[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+$").MatchString(email)) {
 		log.Fatal("Invalid local login configuration")
 	}
-	target, _ := url.Parse("http://frontend:3000")
-	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy := httputil.NewSingleHostReverseProxy(frontendURL)
+	director := proxy.Director
+	proxy.Director = func(r *http.Request) {
+		director(r)
+		r.Host = frontendURL.Host
+	}
 	reader := codexHandler()
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != "localhost:3000" && r.Host != "127.0.0.1:3000" {
@@ -120,7 +150,7 @@ func main() {
 			reader.ServeHTTP(w, r)
 			return
 		}
-		if r.URL.Path == "/login" {
+		if r.URL.Path == "/login" && !proxyLogin {
 			if r.Method == "GET" && r.URL.Query().Get("local-codex") == "1" && signedIn(r) {
 				http.Redirect(w, r, readerPath, 303)
 				return

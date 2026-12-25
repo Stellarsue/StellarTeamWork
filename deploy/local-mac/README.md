@@ -20,6 +20,23 @@ deploy/local-mac/compose up -d --pull never
 deploy/local-mac/compose stop
 ```
 
+如果 Multica 运行在云服务器上，仍可在这台 Mac 上读取本地 Codex。先启动读取器，然后编译并运行本地网关。网关会把普通页面请求代理到云端，把 `/auth/local-codex/` 请求转发到本机读取器。浏览器需要打开 `http://localhost:3000`，不要直接打开云端地址。
+
+```sh
+python3 -B deploy/local-mac/install-reader.py
+mkdir -p .multica/local-login
+GOWORK=off CGO_ENABLED=0 go build -o .multica/local-login/login deploy/local-mac/*.go
+set -a
+. ./.env
+set +a
+LOCAL_CODEX_FRONTEND_URL=http://43.143.209.246:6018 \
+LOCAL_CODEX_BACKEND_URL=http://43.143.209.246:6018 \
+LOCAL_CODEX_PROXY_LOGIN=true \
+.multica/local-login/login
+```
+
+在云端登录页完成登录后，再打开「扫描本地 Codex 项目」。`LOCAL_CODEX_PROXY_LOGIN=true` 会让网关使用云端登录页，不会使用本地 Docker 配置中的固定验证码。
+
 读取程序由当前用户的 macOS 启动代理在登录时启动，独立于 Docker。它只监听 `127.0.0.1:47361`，请求需要网关单独提供的密钥。程序安装在 `~/Library/Application Support/Multica/LocalCodex`。下面的命令依次用于查看状态、停止服务和重新安装启动。需要永久停用时，在停止后移除对应的 plist。
 
 ```sh
