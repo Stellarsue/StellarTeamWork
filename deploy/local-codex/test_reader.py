@@ -5,7 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 
-from reader import Reader, STATE, HISTORY, SETTINGS
+from reader import Reader, STATE, HISTORY, SETTINGS, SETTINGS_JSON
 
 
 class LocalReaderTests(unittest.TestCase):
@@ -78,6 +78,17 @@ class LocalReaderTests(unittest.TestCase):
         self.assertEqual(self.reader.search('progress', True)['ids'], ['one'])
         for term in ['private', 'attachment']:
             self.assertEqual(self.reader.search(term, True)['ids'], [])
+
+    def test_json_global_settings_fallback(self):
+        (self.root / SETTINGS).unlink()
+        (self.root / SETTINGS_JSON).write_text(json.dumps({
+            'app-server-project-id-by-legacy-project-id-by-host': {'host': {'old': 'a'}},
+            'thread-project-assignments': {'three': {'projectKind': 'local', 'projectId': 'old'}},
+            'projectless-thread-ids': ['four'],
+        }))
+        result = self.reader.index()
+        self.assertEqual({t['id']: t['project'] for t in result['threads']},
+                         {'one': 'b', 'two': None, 'three': 'a', 'four': None, 'five': 'b'})
 
     def test_invalid_threads_and_read_only_mode(self):
         for tid in ['child', 'guardian', 'bogus', "' OR 1=1 --"]:

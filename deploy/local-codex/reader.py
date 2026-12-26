@@ -6,6 +6,7 @@ import sqlite3
 
 STATE = "state_5.sqlite"
 SETTINGS = ".codex-global-state.sqlite"
+SETTINGS_JSON = ".codex-global-state.json"
 HISTORY = "thread_history_1.sqlite"
 USER_THREADS = """
     SELECT id, name, title, cwd, project_id, archived, model, git_branch,
@@ -39,12 +40,28 @@ class Reader:
             yield db
 
     def assignments(self, projects):
-        with self.connect(SETTINGS) as db:
-            settings = {k: json.loads(v) for k, v in db.execute("""
-                SELECT key, value FROM settings WHERE key IN (
-                    'thread-project-assignments', 'projectless-thread-ids',
-                    'app-server-project-id-by-legacy-project-id-by-host')
-            """)}
+        settings = {}
+        settings_path = self.directory / SETTINGS
+        if settings_path.exists():
+            with self.connect(SETTINGS) as db:
+                settings = {k: json.loads(v) for k, v in db.execute("""
+                    SELECT key, value FROM settings WHERE key IN (
+                        'thread-project-assignments', 'projectless-thread-ids',
+                        'app-server-project-id-by-legacy-project-id-by-host')
+                """)}
+        else:
+            json_path = self.directory / SETTINGS_JSON
+            if json_path.exists():
+                raw = json.loads(json_path.read_text())
+                settings = {
+                    key: raw.get(key)
+                    for key in (
+                        'thread-project-assignments',
+                        'projectless-thread-ids',
+                        'app-server-project-id-by-legacy-project-id-by-host',
+                    )
+                    if key in raw
+                }
         # The global settings use legacy IDs. Only map to projects in this local index.
         aliases = {}
         for host in settings.get("app-server-project-id-by-legacy-project-id-by-host", {}).values():

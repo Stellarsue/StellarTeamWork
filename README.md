@@ -2,7 +2,7 @@
 
 这是基于 [`multica`](https://github.com/multica-ai/multica) 的本地个人使用版本，基础代码对应上游提交 [`499642a7d65c1b03931d450f28ff2515c5965d54`](https://github.com/multica-ai/multica/tree/499642a7d65c1b03931d450f28ff2515c5965d54)。此次修改精简了 Web 端宣传和定价页面，增加本机登录、工作台左侧「本地 Codex」菜单、只读的项目与会话检索功能，以及本地单机运行所需的 CLI 打包和连接配置。
 
-[本机部署与使用说明](deploy/local-mac/README.md) · [Multica 许可证](LICENSE) · [版权声明](NOTICE)
+[本机部署与使用说明](deploy/local-mac/README.md) · [Linux 本地 Codex 网关](deploy/local-linux/README.md) · [Multica 许可证](LICENSE) · [版权声明](NOTICE)
 
 本机登录仅适合单用户环境，请勿将服务暴露到公网。仓库不包含个人登录配置、设备密钥或会话数据。
 
