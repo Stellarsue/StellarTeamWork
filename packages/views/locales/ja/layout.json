@@ -4,6 +4,7 @@
     "local_codex": "ローカル Codex",
     "inbox": "インボックス",
     "chat": "チャット",
+    "accounting": "家計簿",
     "my_issues": "マイタスク",
     "issues": "タスク",
     "projects": "プロジェクト",
@@ -128,7 +129,8 @@
   },
   "spaces": {
     "work": "作業",
-    "team": "チーム"
+    "team": "チーム",
+    "accounting": "家計簿"
   },
   "rail": {
     "label": "アプリナビゲーション",
@@ -136,6 +138,7 @@
     "work": "作業",
     "team": "チーム",
     "chat": "チャット",
+    "accounting": "家計簿",
     "autopilots": "自動化",
     "switch_workspace": "ワークスペースを切り替え",
     "pin_workspace": "ワークスペースをピン留め",

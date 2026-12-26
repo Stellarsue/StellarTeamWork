@@ -4,6 +4,7 @@
     "local_codex": "Codex local",
     "inbox": "Boîte de réception",
     "chat": "Discussion",
+    "accounting": "Comptabilité",
     "my_issues": "Mes tâches",
     "issues": "Tâches",
     "projects": "Projets",
@@ -130,7 +131,8 @@
   },
   "spaces": {
     "work": "Travail",
-    "team": "Équipe"
+    "team": "Équipe",
+    "accounting": "Comptabilité"
   },
   "rail": {
     "label": "Navigation de l'application",
@@ -138,6 +140,7 @@
     "work": "Travail",
     "team": "Équipe",
     "chat": "Chat",
+    "accounting": "Comptabilité",
     "autopilots": "Auto",
     "switch_workspace": "Changer d'espace de travail",
     "pin_workspace": "Épingler l’espace de travail",

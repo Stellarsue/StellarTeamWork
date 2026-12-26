@@ -4,6 +4,7 @@
     "local_codex": "本機 Codex",
     "inbox": "收件箱",
     "chat": "聊天",
+    "accounting": "記帳",
     "my_issues": "我的任務",
     "issues": "任務",
     "projects": "專案",
@@ -128,7 +129,8 @@
   },
   "spaces": {
     "work": "工作",
-    "team": "團隊"
+    "team": "團隊",
+    "accounting": "記帳"
   },
   "rail": {
     "label": "應用導覽",
@@ -136,6 +138,7 @@
     "work": "工作",
     "team": "團隊",
     "chat": "聊天",
+    "accounting": "記帳",
     "autopilots": "自動化",
     "switch_workspace": "切換工作區",
     "pin_workspace": "置頂工作區",

@@ -4,6 +4,7 @@
     "local_codex": "Codex local",
     "inbox": "Bandeja de entrada",
     "chat": "Chat",
+    "accounting": "Gastos",
     "my_issues": "Mis tareas",
     "issues": "Tareas",
     "projects": "Proyectos",
@@ -130,7 +131,8 @@
   },
   "spaces": {
     "work": "Trabajo",
-    "team": "Equipo"
+    "team": "Equipo",
+    "accounting": "Gastos"
   },
   "rail": {
     "label": "Navegación de la app",
@@ -138,6 +140,7 @@
     "work": "Trabajo",
     "team": "Equipo",
     "chat": "Chat",
+    "accounting": "Gastos",
     "autopilots": "Auto",
     "switch_workspace": "Cambiar de espacio de trabajo",
     "pin_workspace": "Fijar espacio de trabajo",

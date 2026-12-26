@@ -514,6 +514,9 @@ deleted_unlinked_activity AS (
 deleted_inbox AS (
     DELETE FROM inbox_item WHERE workspace_id = $1
 ),
+deleted_accounting_entries AS (
+    DELETE FROM accounting_entry WHERE workspace_id = $1
+),
 deleted_issue_blockers AS (
  DELETE FROM issue_blocker WHERE workspace_id=$1
 ),

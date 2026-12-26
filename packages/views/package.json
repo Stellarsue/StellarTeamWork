@@ -68,6 +68,7 @@
     "./auth": "./auth/index.ts",
     "./search": "./search/index.ts",
     "./chat": "./chat/index.ts",
+    "./accounting": "./accounting/index.ts",
     "./chat/floating-chat": "./chat/floating-chat.tsx",
     "./chat/floating-chat-visibility": "./chat/floating-chat-visibility.ts",
     "./settings": "./settings/index.ts",

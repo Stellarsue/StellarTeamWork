@@ -395,7 +395,7 @@ function LocalCodexRailLink({ href, label, shortLabel }: { href: string; label: 
 const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 
 /**
- * The app rail: workspaces, New issue and search, the four spaces in the
+ * The app rail: workspaces, New issue and search, the workspace spaces in the
  * user's order (drag to reorder), then help, settings and the account. It
  * sits on the app shell, outside the content card, and stays put while the
  * panel beside it collapses.
@@ -463,6 +463,12 @@ export function AppRail({
       icon: routeIconForPath(p.chat()),
       label: t(($) => $.rail.chat),
       fullLabel: t(($) => $.nav.chat),
+    },
+    accounting: {
+      href: p.accounting(),
+      icon: routeIconForPath(p.accounting()),
+      label: t(($) => $.rail.accounting),
+      fullLabel: t(($) => $.nav.accounting),
     },
     autopilots: {
       href: p.autopilots(),

@@ -352,6 +352,9 @@ import type {
   CreateCommentSubIssueManualRequest,
   CreateCommentSubIssueAgentRequest,
   CreateCommentSubIssueRequest,
+  AccountingEntry,
+  CreateAccountingEntryRequest,
+  AccountingSummary,
 } from "../types";
 import type { OnboardingCompletionPath } from "../onboarding/types";
 import type {
@@ -704,6 +707,9 @@ import {
   type IssueView,
   type IssueViewPreference,
   type CreateIssueViewRequest,
+  AccountingEntryListSchema,
+  AccountingEntrySchema,
+  AccountingSummarySchema,
 } from "./schemas";
 
 /** Identifies the calling client to the server.
@@ -5035,6 +5041,59 @@ export class ApiClient {
 
   async deleteChatSession(id: string, workspace?: WorkspaceScope): Promise<void> {
     await this.fetch(`/api/chat/sessions/${id}`, { method: "DELETE", headers: workspaceHeader(workspace) });
+  }
+
+  async listAccountingEntries(
+    params?: { from?: string; to?: string },
+    workspace?: WorkspaceScope,
+  ): Promise<AccountingEntry[]> {
+    const query = new URLSearchParams();
+    if (params?.from) query.set("from", params.from);
+    if (params?.to) query.set("to", params.to);
+    const suffix = query.size > 0 ? `?${query.toString()}` : "";
+    const raw: unknown = await this.fetch(`/api/accounting/entries${suffix}`, {
+      headers: workspaceHeader(workspace),
+    });
+    return parseWithFallback(raw, AccountingEntryListSchema, [], {
+      endpoint: "GET /api/accounting/entries",
+    });
+  }
+
+  async createAccountingEntry(
+    data: CreateAccountingEntryRequest,
+    workspace?: WorkspaceScope,
+  ): Promise<AccountingEntry> {
+    const raw: unknown = await this.fetch("/api/accounting/entries", {
+      method: "POST",
+      headers: workspaceHeader(workspace),
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, AccountingEntrySchema, {
+      id: "",
+      workspace_id: "",
+      user_id: "",
+      amount: "0",
+      currency: data.currency ?? "CNY",
+      note: data.note,
+      category: data.category ?? null,
+      payment_method: data.payment_method ?? null,
+      source_text: data.source_text,
+      occurred_at: data.occurred_at ?? new Date().toISOString(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { endpoint: "POST /api/accounting/entries" });
+  }
+
+  async getAccountingSummary(month: string, workspace?: WorkspaceScope): Promise<AccountingSummary> {
+    const raw: unknown = await this.fetch(`/api/accounting/summary?month=${encodeURIComponent(month)}`, {
+      headers: workspaceHeader(workspace),
+    });
+    return parseWithFallback(raw, AccountingSummarySchema, {
+      month,
+      total: "0.00",
+      count: 0,
+      by_category: {},
+    }, { endpoint: "GET /api/accounting/summary" });
   }
 
   // Refresh the quick-action suggestions for a session's latest assistant turn.

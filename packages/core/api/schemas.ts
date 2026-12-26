@@ -5463,6 +5463,29 @@ export const WorkspaceWakeupPageSchema = z.object({
   agents: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 
+export const AccountingEntrySchema = z.object({
+  id: z.string(),
+  workspace_id: z.string(),
+  user_id: z.string(),
+  amount: z.union([z.string(), z.number()]).transform(String),
+  currency: z.string().default("CNY"),
+  note: z.string().default(""),
+  category: z.string().nullable().optional().transform((value) => value ?? null),
+  payment_method: z.string().nullable().optional().transform((value) => value ?? null),
+  source_text: z.string().default(""),
+  occurred_at: z.string(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+export const AccountingEntryListSchema = z.array(AccountingEntrySchema);
+export const AccountingSummarySchema = z.object({
+  month: z.string(),
+  total: z.union([z.string(), z.number()]).transform(String),
+  count: z.number().int().nonnegative(),
+  by_category: z.record(z.string(), z.union([z.string(), z.number()]).transform(String)).default({}),
+});
+
 // Older servers omit runtime_type; the protocol remains their compatibility target.
 export const RuntimeProfileSchema = z
   .object({

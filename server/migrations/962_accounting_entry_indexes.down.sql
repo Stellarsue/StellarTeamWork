@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_accounting_entry_workspace_user_occurred;

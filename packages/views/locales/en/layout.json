@@ -4,6 +4,7 @@
     "local_codex": "Local Codex",
     "inbox": "Inbox",
     "chat": "Chat",
+    "accounting": "Accounting",
     "my_issues": "My issues",
     "issues": "Issues",
     "projects": "Projects",
@@ -130,7 +131,8 @@
   },
   "spaces": {
     "work": "Work",
-    "team": "Team"
+    "team": "Team",
+    "accounting": "Accounting"
   },
   "rail": {
     "label": "App navigation",
@@ -138,6 +140,7 @@
     "work": "Work",
     "team": "Team",
     "chat": "Chat",
+    "accounting": "Accounting",
     "autopilots": "Auto",
     "switch_workspace": "Switch workspace",
     "pin_workspace": "Pin workspace",

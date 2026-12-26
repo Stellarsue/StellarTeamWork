@@ -3081,6 +3081,12 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Post("/wakeups/{wakeupId}/retry", h.RetryChatSessionWakeup)
 				})
 			})
+
+			r.Route("/api/accounting", func(r chi.Router) {
+				r.Get("/entries", h.ListAccountingEntries)
+				r.Post("/entries", h.CreateAccountingEntry)
+				r.Get("/summary", h.GetAccountingSummary)
+			})
 			r.Get("/api/chat/pending-tasks", h.ListPendingChatTasks)
 			r.Get("/api/chat/pending-tasks/has-any", h.HasPendingChatTasks)
 			r.Get("/api/chat/my-wakeups", h.ListMyChatWakeups)

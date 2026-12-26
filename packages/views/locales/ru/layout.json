@@ -4,6 +4,7 @@
     "local_codex": "Локальный Codex",
     "inbox": "Входящие",
     "chat": "Чат",
+    "accounting": "Расходы",
     "my_issues": "Мои задачи",
     "issues": "Задачи",
     "projects": "Проекты",
@@ -90,7 +91,8 @@
   },
   "spaces": {
     "work": "Работа",
-    "team": "Команда"
+    "team": "Команда",
+    "accounting": "Расходы"
   },
   "rail": {
     "label": "Навигация по приложению",
@@ -98,6 +100,7 @@
     "work": "Работа",
     "team": "Агенты",
     "chat": "Чат",
+    "accounting": "Расходы",
     "autopilots": "Авто",
     "switch_workspace": "Сменить рабочее пространство",
     "open_in_new_window": "Открыть в новом окне",
