@@ -13,13 +13,13 @@ import (
 var accountingAmountPattern = regexp.MustCompile(`^\d+(?:\.\d{1,2})?$`)
 
 type accountingEntryRequest struct {
-	Amount         string  `json:"amount"`
-	Currency       string  `json:"currency"`
-	Note           string  `json:"note"`
-	Category       *string `json:"category"`
-	PaymentMethod  *string `json:"payment_method"`
-	SourceText     string  `json:"source_text"`
-	OccurredAt     string  `json:"occurred_at"`
+	Amount        string  `json:"amount"`
+	Currency      string  `json:"currency"`
+	Note          string  `json:"note"`
+	Category      *string `json:"category"`
+	PaymentMethod *string `json:"payment_method"`
+	SourceText    string  `json:"source_text"`
+	OccurredAt    string  `json:"occurred_at"`
 }
 
 func (h *Handler) ListAccountingEntries(w http.ResponseWriter, r *http.Request) {
@@ -114,11 +114,12 @@ func (h *Handler) CreateAccountingEntry(w http.ResponseWriter, r *http.Request) 
 	}
 	occurredAt := time.Now().UTC()
 	if req.OccurredAt != "" {
-		occurredAt, err = time.Parse(time.RFC3339, req.OccurredAt)
+		parsedOccurredAt, err := time.Parse(time.RFC3339, req.OccurredAt)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, "invalid occurred_at")
 			return
 		}
+		occurredAt = parsedOccurredAt
 	}
 	var id, ws, user, amount, currency, note, category, paymentMethod, sourceText string
 	var createdAt, updatedAt time.Time
@@ -194,4 +195,3 @@ func nullableString(value string) any {
 func itoa(value int) string {
 	return strconv.Itoa(value)
 }
-
