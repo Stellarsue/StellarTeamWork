@@ -149,6 +149,26 @@ SELECT * FROM doc
 WHERE id = $1 AND workspace_id = $2
 FOR UPDATE;
 
+-- name: ListPublicKnowledgeBaseDocsForUpdate :many
+SELECT d.*
+FROM doc d
+JOIN doc_folder f ON f.id = d.folder_id AND f.workspace_id = d.workspace_id
+WHERE f.title = @folder_title
+  AND d.title = @doc_title
+  AND d.visibility = 'workspace'
+ORDER BY d.workspace_id, d.id
+FOR UPDATE;
+
+-- name: GetLatestPublicKnowledgeBaseDoc :one
+SELECT d.*
+FROM doc d
+JOIN doc_folder f ON f.id = d.folder_id AND f.workspace_id = d.workspace_id
+WHERE f.title = @folder_title
+  AND d.title = @doc_title
+  AND d.visibility = 'workspace'
+ORDER BY d.updated_at DESC, d.workspace_id, d.id
+LIMIT 1;
+
 -- name: CreateDoc :one
 INSERT INTO doc (
     workspace_id, folder_id, title, content, visibility, owner_id,

@@ -74,7 +74,7 @@ type docWrite struct {
 // doc. Unlabeled edits fold into the latest snapshot while the same editing
 // stretch lasts: the same author and task, or, for people co-editing live,
 // any member, with everyone added as a contributor.
-func commitDocWrite(ctx context.Context, qtx *db.Queries, doc db.Doc, wr docWrite) (db.Doc, int32, error) {
+func commitDocWrite(ctx context.Context, qtx *db.Queries, doc db.Doc, wr docWrite) (db.Doc, int32, []db.Doc, error) {
 	if len(wr.contributors) == 0 {
 		wr.contributors = []DocContributor{{Type: wr.actorType, ID: wr.actorID}}
 	}
@@ -94,7 +94,7 @@ func commitDocWrite(ctx context.Context, qtx *db.Queries, doc db.Doc, wr docWrit
 			})
 		}
 		if err != nil {
-			return db.Doc{}, 0, err
+			return db.Doc{}, 0, nil, err
 		}
 		merged = rows == 1
 	}
@@ -111,7 +111,7 @@ func commitDocWrite(ctx context.Context, qtx *db.Queries, doc db.Doc, wr docWrit
 			Action: wr.action, ActionRef: actionRef, TaskID: wr.taskID, IssueID: wr.issueID,
 			Contributors: docContributorsJSON(wr.contributors),
 		}); err != nil {
-			return db.Doc{}, 0, err
+			return db.Doc{}, 0, nil, err
 		}
 	}
 	updated, err := qtx.UpdateDocContent(ctx, db.UpdateDocContentParams{
@@ -120,12 +120,71 @@ func commitDocWrite(ctx context.Context, qtx *db.Queries, doc db.Doc, wr docWrit
 		ID: doc.ID, WorkspaceID: doc.WorkspaceID,
 	})
 	if err != nil {
-		return db.Doc{}, 0, err
+		return db.Doc{}, 0, nil, err
 	}
 	if err := recordDocRevision(ctx, qtx, updated); err != nil {
-		return db.Doc{}, 0, err
+		return db.Doc{}, 0, nil, err
 	}
-	return updated, number, nil
+	synced, err := syncPublicKnowledgeBaseCopies(ctx, qtx, doc, wr)
+	if err != nil {
+		return db.Doc{}, 0, nil, err
+	}
+	return updated, number, synced, nil
+}
+
+func syncPublicKnowledgeBaseCopies(ctx context.Context, qtx *db.Queries, source db.Doc, wr docWrite) ([]db.Doc, error) {
+	if !source.FolderID.Valid {
+		return nil, nil
+	}
+	folder, err := qtx.GetDocFolder(ctx, db.GetDocFolderParams{ID: source.FolderID, WorkspaceID: source.WorkspaceID})
+	if err != nil || folder.Title != defaultWorkspaceKnowledgeBaseFolderTitle {
+		return nil, nil
+	}
+	copies, err := qtx.ListPublicKnowledgeBaseDocsForUpdate(ctx, db.ListPublicKnowledgeBaseDocsForUpdateParams{
+		FolderTitle: defaultWorkspaceKnowledgeBaseFolderTitle,
+		DocTitle:    source.Title,
+	})
+	if err != nil {
+		return nil, err
+	}
+	updatedCopies := make([]db.Doc, 0, len(copies))
+	for _, copy := range copies {
+		if copy.ID == source.ID {
+			continue
+		}
+		version := copy.VersionCount + 1
+		if _, err := qtx.InsertDocVersion(ctx, db.InsertDocVersionParams{
+			DocID:        copy.ID,
+			WorkspaceID:  copy.WorkspaceID,
+			Number:       version,
+			Title:        wr.title,
+			Content:      wr.content,
+			AuthorType:   wr.actorType,
+			AuthorID:     parseUUID(wr.actorID),
+			Message:      "同步公共知识库",
+			Action:       "edit",
+			Contributors: docContributorsJSON(wr.contributors),
+		}); err != nil {
+			return nil, err
+		}
+		updated, err := qtx.UpdateDocContent(ctx, db.UpdateDocContentParams{
+			Title:         wr.title,
+			Content:       wr.content,
+			VersionCount:  version,
+			UpdatedByType: wr.actorType,
+			UpdatedByID:   parseUUID(wr.actorID),
+			ID:            copy.ID,
+			WorkspaceID:   copy.WorkspaceID,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if err := recordDocRevision(ctx, qtx, updated); err != nil {
+			return nil, err
+		}
+		updatedCopies = append(updatedCopies, updated)
+	}
+	return updatedCopies, nil
 }
 
 // recordDocRevision keeps the content of recent revisions, the merge base for
@@ -624,7 +683,7 @@ func (h *Handler) EditDoc(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, DocWriteResponse{DocResponse: DocResponse{DocSummaryResponse: docToSummary(doc), Content: doc.Content}})
 		return
 	}
-	updated, number, err := commitDocWrite(ctx, qtx, doc, docWrite{
+	updated, number, syncedCopies, err := commitDocWrite(ctx, qtx, doc, docWrite{
 		title: doc.Title, content: content, actorType: actorType, actorID: actorID,
 		message: req.Message, action: "edit", taskID: taskID, issueID: issueID,
 	})
@@ -639,6 +698,11 @@ func (h *Handler) EditDoc(w http.ResponseWriter, r *http.Request) {
 	h.publishDocEvent(protocol.EventDocUpdated, workspaceID, actorType, actorID, updated.Visibility, updated.OwnerID, map[string]any{
 		"doc": docToSummary(updated), "version": number,
 	})
+	for _, copy := range syncedCopies {
+		h.publishDocEvent(protocol.EventDocUpdated, uuidToString(copy.WorkspaceID), actorType, actorID, copy.Visibility, copy.OwnerID, map[string]any{
+			"doc": docToSummary(copy), "version": copy.VersionCount,
+		})
+	}
 	writeJSON(w, http.StatusOK, DocWriteResponse{DocResponse: DocResponse{DocSummaryResponse: docToSummary(updated), Content: updated.Content}})
 }
 
@@ -802,6 +866,7 @@ func (h *Handler) StoreCollabDoc(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated, number := doc, int32(0)
+	var syncedCopies []db.Doc
 	actorType, actorID := doc.UpdatedByType, uuidToString(doc.UpdatedByID)
 	if len(contributors) > 0 {
 		actorType, actorID = contributors[0].Type, contributors[0].ID
@@ -817,7 +882,7 @@ func (h *Handler) StoreCollabDoc(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		updated, number, err = commitDocWrite(ctx, qtx, doc, docWrite{
+		updated, number, syncedCopies, err = commitDocWrite(ctx, qtx, doc, docWrite{
 			title: title, content: req.Content, actorType: actorType, actorID: actorID,
 			contributors: contributors, message: req.Message, action: req.Action, actionRef: req.ActionRef,
 			taskID: taskID, issueID: issueID,
@@ -841,6 +906,11 @@ func (h *Handler) StoreCollabDoc(w http.ResponseWriter, r *http.Request) {
 		h.publishDocEvent(protocol.EventDocUpdated, uuidToString(updated.WorkspaceID), actorType, actorID, updated.Visibility, updated.OwnerID, map[string]any{
 			"doc": docToSummary(updated), "version": number,
 		})
+		for _, copy := range syncedCopies {
+			h.publishDocEvent(protocol.EventDocUpdated, uuidToString(copy.WorkspaceID), actorType, actorID, copy.Visibility, copy.OwnerID, map[string]any{
+				"doc": docToSummary(copy), "version": copy.VersionCount,
+			})
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"revision": updated.Revision, "title": updated.Title})
 }

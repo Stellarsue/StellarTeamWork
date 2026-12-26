@@ -180,16 +180,21 @@ func TestSummaryWaitersRemainBoundedAfterCancellation(t *testing.T) {
 }
 
 func TestConfigDefaultsAndInvalidValues(t *testing.T) {
-	for _, name := range []string{"INBOX_READ_CONCURRENCY", "INBOX_READ_STATEMENT_TIMEOUT_MS", "INBOX_READ_TIMEOUT_MS"} {
+	for _, name := range []string{"INBOX_READ_CONCURRENCY", "INBOX_READ_SETUP_TIMEOUT_MS", "INBOX_READ_STATEMENT_TIMEOUT_MS", "INBOX_READ_TIMEOUT_MS"} {
 		t.Setenv(name, "")
 	}
-	if cfg := ConfigFromEnv(); cfg.Concurrency != 2 || cfg.StatementTimeout != 3*time.Second || cfg.RequestTimeout != 5*time.Second {
+	if cfg := ConfigFromEnv(); cfg.Concurrency != 2 || cfg.SetupTimeout != 200*time.Millisecond || cfg.StatementTimeout != 3*time.Second || cfg.RequestTimeout != 5*time.Second {
 		t.Fatalf("defaults = %+v", cfg)
 	}
 	t.Setenv("INBOX_READ_CONCURRENCY", "0")
+	t.Setenv("INBOX_READ_SETUP_TIMEOUT_MS", "garbage")
 	t.Setenv("INBOX_READ_STATEMENT_TIMEOUT_MS", "garbage")
-	if cfg := ConfigFromEnv(); cfg.Concurrency != 2 || cfg.StatementTimeout != 3*time.Second {
+	if cfg := ConfigFromEnv(); cfg.Concurrency != 2 || cfg.SetupTimeout != 200*time.Millisecond || cfg.StatementTimeout != 3*time.Second {
 		t.Fatalf("invalid config = %+v", cfg)
+	}
+	t.Setenv("INBOX_READ_SETUP_TIMEOUT_MS", "2000")
+	if cfg := ConfigFromEnv(); cfg.SetupTimeout != 2*time.Second {
+		t.Fatalf("setup timeout = %+v", cfg)
 	}
 	t.Setenv("INBOX_READ_STATEMENT_TIMEOUT_MS", "6000")
 	if cfg := ConfigFromEnv(); cfg.RequestTimeout < cfg.StatementTimeout+time.Second {

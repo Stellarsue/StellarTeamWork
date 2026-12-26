@@ -22,16 +22,17 @@ import (
 var ErrBusy = errors.New("inbox read capacity unavailable")
 
 const (
-	queueLimit     = 20
-	queueWait      = 200 * time.Millisecond
-	setupTimeout   = 200 * time.Millisecond
-	cleanupTimeout = 250 * time.Millisecond
+	queueLimit          = 20
+	queueWait           = 200 * time.Millisecond
+	defaultSetupTimeout = 200 * time.Millisecond
+	cleanupTimeout      = 250 * time.Millisecond
 )
 
 type Config struct {
 	Concurrency      int
 	StatementTimeout time.Duration
 	RequestTimeout   time.Duration
+	SetupTimeout     time.Duration
 }
 
 func ConfigFromEnv() Config {
@@ -39,6 +40,10 @@ func ConfigFromEnv() Config {
 		Concurrency:      envInt("INBOX_READ_CONCURRENCY", 2, 1, 20),
 		StatementTimeout: time.Duration(envInt("INBOX_READ_STATEMENT_TIMEOUT_MS", 3000, 1, 60000)) * time.Millisecond,
 		RequestTimeout:   time.Duration(envInt("INBOX_READ_TIMEOUT_MS", 5000, 1000, 120000)) * time.Millisecond,
+		// A remote database connection can take a few round trips to establish
+		// a transaction. Deployments using a tunnel can raise this independently
+		// of the query statement budget.
+		SetupTimeout: time.Duration(envInt("INBOX_READ_SETUP_TIMEOUT_MS", int(defaultSetupTimeout.Milliseconds()), 1, 10000)) * time.Millisecond,
 	}
 	if cfg.RequestTimeout < cfg.StatementTimeout+time.Second {
 		slog.Warn("inbox read deadline needs headroom above statement timeout; increasing deadline")
@@ -68,6 +73,7 @@ type Guard struct {
 	summaryCalls     map[string]*summaryQueue
 	statementTimeout time.Duration
 	requestTimeout   time.Duration
+	setupTimeout     time.Duration
 	Metrics          *metrics.InboxReadMetrics
 }
 
@@ -96,6 +102,9 @@ func New(cfg Config) *Guard {
 	if cfg.RequestTimeout <= 0 {
 		cfg.RequestTimeout = 5 * time.Second
 	}
+	if cfg.SetupTimeout <= 0 {
+		cfg.SetupTimeout = defaultSetupTimeout
+	}
 	return &Guard{
 		active:           make(chan struct{}, cfg.Concurrency),
 		queued:           make(chan struct{}, queueLimit),
@@ -103,6 +112,7 @@ func New(cfg Config) *Guard {
 		summaryCalls:     make(map[string]*summaryQueue),
 		statementTimeout: cfg.StatementTimeout,
 		requestTimeout:   cfg.RequestTimeout,
+		setupTimeout:     cfg.SetupTimeout,
 	}
 }
 
@@ -166,7 +176,7 @@ func (g *Guard) Run(ctx context.Context, operation string, starter TxStarter, qu
 	g.Metrics.Active(1)
 	defer func() { g.Metrics.Active(-1); g.Metrics.Observe(operation, time.Since(start), err) }()
 
-	setupCtx, setupCancel := context.WithTimeout(ctx, setupTimeout)
+	setupCtx, setupCancel := context.WithTimeout(ctx, g.setupTimeout)
 	defer setupCancel()
 	tx, err := starter.Begin(setupCtx)
 	if err != nil {

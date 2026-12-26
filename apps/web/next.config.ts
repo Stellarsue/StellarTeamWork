@@ -22,10 +22,10 @@ const remoteApiUrl = isDev
 const docsUrl = isDev
   ? resolveDevDocsUrl(process.env)
   : resolveDocsUrl(process.env);
-// The local Codex gateway is called directly by the browser. The development
-// rewrite remains available for the legacy local overlay, while production
-// pages use the browser-side loopback URL configured through
-// NEXT_PUBLIC_LOCAL_CODEX_GATEWAY_URL.
+// Keep local Codex requests on the Web app origin during development. The
+// rewrite lets the server reach the user's Gateway without forcing a visible
+// loopback bridge window. An explicit gateway URL still supports deployments
+// that need the browser-side loopback path.
 const localCodexGatewayUrl = isDev
   ? process.env.LOCAL_CODEX_GATEWAY_URL || "http://127.0.0.1:47362"
   : undefined;

@@ -132,6 +132,12 @@ func allowedOrigin(origin, publicOrigin, host string) bool {
 	if origin == publicOrigin || origin == "http://"+host || origin == "https://"+host {
 		return true
 	}
+	// The development Web app can reach the loopback Gateway through a
+	// same-origin Next.js rewrite. The Gateway only listens on loopback, so
+	// accepting these two local origins does not expose it to remote origins.
+	if origin == "http://localhost:3000" || origin == "http://127.0.0.1:3000" {
+		return true
+	}
 	return (publicOrigin == "http://localhost:3000" && origin == "http://127.0.0.1:3000") ||
 		(publicOrigin == "http://127.0.0.1:3000" && origin == "http://localhost:3000")
 }

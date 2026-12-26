@@ -1527,7 +1527,11 @@ export class ApiClient {
       // development overlay cover the page, and that overlay can remain visible
       // after a later login or navigation. Session expiry is still handled
       // above through `handleUnauthorized`.
-      const logLevel = res.status === 404 || res.status === 401 ? "warn" : "error";
+      // Conflicts are expected responses for user-resolvable races and
+      // validation failures, such as an already-used workspace slug. Keep
+      // them out of the development error overlay while the caller still
+      // receives the ApiError for inline handling.
+      const logLevel = res.status === 404 || res.status === 401 || res.status === 409 ? "warn" : "error";
       this.logger[logLevel](`← ${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms`, error: message });
       observer?.onEnd({ requestId: rid, status: res.status, error: message });
       throw new ApiError(message, res.status, res.statusText, body, parseRetryAfter(res.headers.get("Retry-After")));

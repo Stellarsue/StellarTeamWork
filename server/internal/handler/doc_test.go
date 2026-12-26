@@ -24,6 +24,68 @@ func createDocForTest(t *testing.T) DocResponse {
 	return doc
 }
 
+func TestPublicKnowledgeBaseEditsSyncAcrossWorkspaces(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+
+	workspaceIDs := make([]string, 0, 2)
+	for _, slug := range []string{"handler-tests-sync-a", "handler-tests-sync-b"} {
+		var workspaceID string
+		dbfx.QueryRow(t, `
+			INSERT INTO workspace (name, slug, issue_prefix)
+			VALUES ($1, $2, $3)
+			RETURNING id
+		`, "Public Knowledge Base Sync", slug, "PKB").Scan(&workspaceID)
+		dbfx.Exec(t, `INSERT INTO member (workspace_id, user_id, role) VALUES ($1, $2, 'owner')`, workspaceID, testUserID)
+		workspaceIDs = append(workspaceIDs, workspaceID)
+	}
+	t.Cleanup(func() {
+		for _, workspaceID := range workspaceIDs {
+			testPool.Exec(context.Background(), testutil.DeleteWorkspaceByID, workspaceID)
+		}
+	})
+
+	create := func(workspaceID string) DocResponse {
+		t.Helper()
+		folderReq := newRequest("POST", "/api/doc-folders", map[string]any{"title": defaultWorkspaceKnowledgeBaseFolderTitle})
+		folderReq.Header.Set("X-Workspace-ID", workspaceID)
+		var folder DocFolderResponse
+		testutil.Call(t, testHandler.CreateDocFolder, folderReq).Want(http.StatusCreated).JSON(&folder)
+
+		docReq := newRequest("POST", "/api/docs", map[string]any{
+			"title":     defaultWorkspaceKnowledgeBaseDocTitle,
+			"content":   "初始内容",
+			"folder_id": folder.ID,
+		})
+		docReq.Header.Set("X-Workspace-ID", workspaceID)
+		var doc DocResponse
+		testutil.Call(t, testHandler.CreateDoc, docReq).Want(http.StatusCreated).JSON(&doc)
+		return doc
+	}
+
+	source := create(workspaceIDs[0])
+	create(workspaceIDs[1])
+	updateReq := newRequest("PATCH", "/api/docs/"+source.ID, map[string]any{
+		"base_revision": 1,
+		"content":       "同步后的排查内容",
+	})
+	updateReq.Header.Set("X-Workspace-ID", workspaceIDs[0])
+	testutil.Call(t, testHandler.UpdateDoc, withURLParam(updateReq, "id", source.ID)).Want(http.StatusOK)
+
+	var content string
+	var revision int64
+	dbfx.QueryRow(t, `
+		SELECT d.content, d.revision
+		FROM doc d
+		JOIN doc_folder f ON f.id = d.folder_id
+		WHERE d.workspace_id = $1 AND f.title = $2 AND d.title = $3
+	`, workspaceIDs[1], defaultWorkspaceKnowledgeBaseFolderTitle, defaultWorkspaceKnowledgeBaseDocTitle).Scan(&content, &revision)
+	if content != "同步后的排查内容" || revision != 2 {
+		t.Fatalf("synced public knowledge base copy = %q revision %d", content, revision)
+	}
+}
+
 func TestDocSnapshotsConflictRestoreAndIsolation(t *testing.T) {
 	doc := createDocForTest(t)
 	var updated DocResponse

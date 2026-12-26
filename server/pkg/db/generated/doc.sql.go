@@ -553,6 +553,94 @@ func (q *Queries) GetDocForUpdate(ctx context.Context, arg GetDocForUpdateParams
 	return i, err
 }
 
+const listPublicKnowledgeBaseDocsForUpdate = `-- name: ListPublicKnowledgeBaseDocsForUpdate :many
+SELECT d.id, d.workspace_id, d.folder_id, d.title, d.content, d.revision, d.version_count, d.created_by_type, d.created_by_id, d.updated_by_type, d.updated_by_id, d.created_at, d.updated_at, d.position, d.visibility, d.owner_id
+FROM doc d
+JOIN doc_folder f ON f.id = d.folder_id AND f.workspace_id = d.workspace_id
+WHERE f.title = $1
+  AND d.title = $2
+  AND d.visibility = 'workspace'
+ORDER BY d.workspace_id, d.id
+FOR UPDATE
+`
+
+type ListPublicKnowledgeBaseDocsForUpdateParams struct {
+	FolderTitle string `json:"folder_title"`
+	DocTitle    string `json:"doc_title"`
+}
+
+func (q *Queries) ListPublicKnowledgeBaseDocsForUpdate(ctx context.Context, arg ListPublicKnowledgeBaseDocsForUpdateParams) ([]Doc, error) {
+	rows, err := q.db.Query(ctx, listPublicKnowledgeBaseDocsForUpdate, arg.FolderTitle, arg.DocTitle)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Doc{}
+	for rows.Next() {
+		var i Doc
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.FolderID,
+			&i.Title,
+			&i.Content,
+			&i.Revision,
+			&i.VersionCount,
+			&i.CreatedByType,
+			&i.CreatedByID,
+			&i.UpdatedByType,
+			&i.UpdatedByID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Position,
+			&i.Visibility,
+			&i.OwnerID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getLatestPublicKnowledgeBaseDoc = `-- name: GetLatestPublicKnowledgeBaseDoc :one
+SELECT d.id, d.workspace_id, d.folder_id, d.title, d.content, d.revision, d.version_count, d.created_by_type, d.created_by_id, d.updated_by_type, d.updated_by_id, d.created_at, d.updated_at, d.position, d.visibility, d.owner_id
+FROM doc d
+JOIN doc_folder f ON f.id = d.folder_id AND f.workspace_id = d.workspace_id
+WHERE f.title = $1
+  AND d.title = $2
+  AND d.visibility = 'workspace'
+ORDER BY d.updated_at DESC, d.workspace_id, d.id
+LIMIT 1
+`
+
+func (q *Queries) GetLatestPublicKnowledgeBaseDoc(ctx context.Context, arg ListPublicKnowledgeBaseDocsForUpdateParams) (Doc, error) {
+	row := q.db.QueryRow(ctx, getLatestPublicKnowledgeBaseDoc, arg.FolderTitle, arg.DocTitle)
+	var i Doc
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.FolderID,
+		&i.Title,
+		&i.Content,
+		&i.Revision,
+		&i.VersionCount,
+		&i.CreatedByType,
+		&i.CreatedByID,
+		&i.UpdatedByType,
+		&i.UpdatedByID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Position,
+		&i.Visibility,
+		&i.OwnerID,
+	)
+	return i, err
+}
+
 const getDocRevisionContent = `-- name: GetDocRevisionContent :one
 SELECT content FROM doc_revision
 WHERE doc_id = $1 AND revision = $2

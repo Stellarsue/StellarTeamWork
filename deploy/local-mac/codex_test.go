@@ -94,6 +94,11 @@ func TestAllowedOriginAcceptsConfiguredAndRejectsUnknownOrigins(t *testing.T) {
 	if !allowedOrigin("https://multica.example.com", "https://multica.example.com", "127.0.0.1:47362") {
 		t.Fatal("configured public origin was rejected")
 	}
+	for _, origin := range []string{"http://localhost:3000", "http://127.0.0.1:3000"} {
+		if !allowedOrigin(origin, "https://multica.example.com", "127.0.0.1:47362") {
+			t.Fatalf("local origin %q was rejected", origin)
+		}
+	}
 	if allowedOrigin("https://evil.example.com", "https://multica.example.com", "127.0.0.1:47362") {
 		t.Fatal("unknown origin was accepted")
 	}

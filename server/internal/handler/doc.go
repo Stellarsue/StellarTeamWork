@@ -651,7 +651,7 @@ func (h *Handler) UpdateDoc(w http.ResponseWriter, r *http.Request) {
 	}
 	// Autosave writes every pause; keep one snapshot per editing stretch
 	// instead of one per pause.
-	updated, number, err := commitDocWrite(ctx, qtx, doc, docWrite{
+	updated, number, syncedCopies, err := commitDocWrite(ctx, qtx, doc, docWrite{
 		title: title, content: content, actorType: actorType, actorID: actorID,
 		message: req.Message, action: req.Action, actionRef: req.ActionRef,
 		taskID: taskID, issueID: issueID,
@@ -669,6 +669,12 @@ func (h *Handler) UpdateDoc(w http.ResponseWriter, r *http.Request) {
 		"doc":     docToSummary(updated),
 		"version": number,
 	})
+	for _, copy := range syncedCopies {
+		h.publishDocEvent(protocol.EventDocUpdated, uuidToString(copy.WorkspaceID), actorType, actorID, copy.Visibility, copy.OwnerID, map[string]any{
+			"doc":     docToSummary(copy),
+			"version": copy.VersionCount,
+		})
+	}
 	writeJSON(w, http.StatusOK, DocResponse{DocSummaryResponse: docToSummary(updated), Content: updated.Content})
 }
 

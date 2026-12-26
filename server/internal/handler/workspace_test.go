@@ -80,6 +80,42 @@ func TestCreateWorkspace_DoesNotMarkOnboarded(t *testing.T) {
 	}
 }
 
+func TestCreateWorkspace_SeedsPublicKnowledgeBase(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+
+	const slug = "handler-tests-default-docs"
+	ctx := context.Background()
+	_, _ = testPool.Exec(ctx, testutil.DeleteWorkspaceBySlug, slug)
+	t.Cleanup(func() {
+		_, _ = testPool.Exec(context.Background(), testutil.DeleteWorkspaceBySlug, slug)
+	})
+
+	var workspace WorkspaceResponse
+	testutil.Call(t, testHandler.CreateWorkspace, newRequest("POST", "/api/workspaces", map[string]any{
+		"name": "Default Docs Probe",
+		"slug": slug,
+	})).Want(http.StatusCreated).JSON(&workspace)
+
+	var folderTitle, docTitle, visibility, content string
+	dbfx.QueryRow(t, `
+		SELECT f.title, d.title, d.visibility, d.content
+		FROM doc_folder f
+		JOIN doc d ON d.folder_id = f.id
+		WHERE f.workspace_id = $1 AND f.title = $2
+	`, workspace.ID, defaultWorkspaceKnowledgeBaseFolderTitle).Scan(&folderTitle, &docTitle, &visibility, &content)
+	if folderTitle != defaultWorkspaceKnowledgeBaseFolderTitle {
+		t.Fatalf("default folder title = %q", folderTitle)
+	}
+	if docTitle != defaultWorkspaceKnowledgeBaseDocTitle || visibility != docVisibilityWorkspace {
+		t.Fatalf("default doc = title %q visibility %q", docTitle, visibility)
+	}
+	if !strings.Contains(content, "127.0.0.1:47362") || !strings.Contains(content, "install-gateway.py") {
+		t.Fatalf("default doc is missing Gateway troubleshooting content")
+	}
+}
+
 // TestCreateWorkspace_DisabledByConfig guards the self-host gate added by
 // #3433: when DisableWorkspaceCreation is true on the handler config, every
 // caller — even an already-authenticated user — must receive 403 and the

@@ -57,11 +57,32 @@ let localCodexGatewayTokenRequest: Promise<string> | null = null;
 function localCodexGatewayUrl(): string {
   const configured =
     typeof process !== "undefined" ? process.env.NEXT_PUBLIC_LOCAL_CODEX_GATEWAY_URL?.trim() : undefined;
+  // The local Web app has a same-origin Next.js rewrite for this path. Using
+  // it keeps the Gateway request on the page origin and avoids opening a
+  // visible loopback bridge window in browsers that enforce Private Network
+  // Access for plain HTTP pages.
+  if (!configured && typeof window !== "undefined") return window.location.origin;
   return (configured || DEFAULT_LOCAL_CODEX_GATEWAY_URL).replace(/\/+$/, "");
 }
 
+function localCodexRequestUrl(gatewayUrl: string, route: string): string {
+  const base = gatewayUrl.replace(/\/+$/, "");
+  return base.endsWith("/auth/local-codex")
+    ? `${base}/${route}`
+    : `${base}/auth/local-codex/${route}`;
+}
+
+function isSameOriginGateway(gatewayUrl: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return new URL(gatewayUrl, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 function needsLoopbackBridge(gatewayUrl: string): boolean {
-  if (typeof window === "undefined" || window.isSecureContext) return false;
+  if (typeof window === "undefined" || window.isSecureContext || isSameOriginGateway(gatewayUrl)) return false;
   try {
     const url = new URL(gatewayUrl);
     return (
@@ -95,7 +116,7 @@ export function primeLocalCodexBridge(): void {
   if (localCodexBridgeWindow && !localCodexBridgeWindow.closed && localCodexBridgeReady) return;
 
   const gatewayOrigin = new URL(gatewayUrl).origin;
-  const bridgeUrl = `${gatewayUrl}/auth/local-codex/bridge`;
+  const bridgeUrl = localCodexRequestUrl(gatewayUrl, "bridge");
   // Edge can reject an off-screen 1x1 popup even when the call happens in a
   // user gesture. Retry as a regular named tab in the same gesture so the
   // bridge still works under stricter popup heuristics.
@@ -291,7 +312,7 @@ async function requestLocalCodex(route: string, body: Record<string, unknown> = 
     if (needsLoopbackBridge(gatewayUrl)) {
       return requestViaLoopbackBridge(gatewayUrl, route, body, token);
     }
-    return fetch(`${gatewayUrl}/auth/local-codex/${route}`, {
+    return fetch(localCodexRequestUrl(gatewayUrl, route), {
         method: "POST",
         mode: "cors",
         credentials: "omit",
