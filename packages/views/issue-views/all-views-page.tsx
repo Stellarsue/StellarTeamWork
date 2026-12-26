@@ -282,6 +282,7 @@ export function AllViewsPage() {
                 <Link2 className="size-3.5" />
                 {t(($) => $.views.copy_link)}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => openSummary(view.id, "view")}>
                 <FileText className="size-3.5" />
                 查看总结
@@ -290,6 +291,7 @@ export function AllViewsPage() {
                 <RefreshCw className="size-3.5" />
                 更新总结
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <ViewVisibilityMenuItems view={view} actions={actions} />
               {actions.canManage(view) && (
                 <>

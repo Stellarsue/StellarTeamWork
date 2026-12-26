@@ -543,6 +543,7 @@ function SavedViewRow({
                 <Link2 className="size-3.5" />
                 {t(($) => $.panels.work.view_copy_link)}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => openSummary(view.id, "view")}>
                 <FileText className="size-3.5" />
                 查看总结
@@ -551,6 +552,7 @@ function SavedViewRow({
                 <RefreshCw className="size-3.5" />
                 更新总结
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <ViewVisibilityMenuItems view={view} actions={actions} />
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => actions.sidebar.unstar(item.id)}>
