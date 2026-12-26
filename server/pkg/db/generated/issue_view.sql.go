@@ -181,6 +181,10 @@ swept_pins AS (
     WHERE pinned_item.item_type = 'view'
       AND pinned_item.workspace_id = $2
       AND pinned_item.item_id IN (SELECT deleted.id FROM deleted)
+),
+swept_summaries AS (
+    DELETE FROM issue_view_summary
+    WHERE issue_view_summary.view_id IN (SELECT deleted.id FROM deleted)
 )
 SELECT deleted.id FROM deleted
 `

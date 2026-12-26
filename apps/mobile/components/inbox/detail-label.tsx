@@ -38,6 +38,7 @@ const TYPE_KEY: Record<InboxItemType, string> = {
   issue_assigned: "type.assigned",
   issue_subscribed: "type.subscribed",
   issue_snoozed: "type.issue_snoozed",
+  issue_view_summary_completed: "type.issue_view_summary_completed",
   issue_created: "type.issue_created",
   unassigned: "type.unassigned",
   assignee_changed: "type.reassigned",

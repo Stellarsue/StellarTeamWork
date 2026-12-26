@@ -864,6 +864,48 @@ export type IssueView = z.infer<typeof IssueViewSchema>;
 
 export const IssueViewListSchema = z.array(IssueViewSchema);
 
+const IssueViewSummaryTaskSchema = z.object({
+  identifier: z.string().default(""),
+  title: z.string().default(""),
+  status: z.string().default(""),
+  status_category: z.string().nullable().default(null),
+  updated_at: z.string().default(""),
+}).loose();
+
+const IssueViewSummarySnapshotSchema = z.object({
+  view_name: z.string().default(""),
+  generated_at: z.string().default(""),
+  total: z.number().int().nonnegative().default(0),
+  completed_task_count: z.number().int().nonnegative().default(0),
+  aggregates: z.object({
+    statuses: z.record(z.string(), z.number().int().nonnegative()).default({}),
+    priorities: z.record(z.string(), z.number().int().nonnegative()).default({}),
+  }).loose().default({ statuses: {}, priorities: {} }),
+  completed_tasks: z.array(IssueViewSummaryTaskSchema).default([]),
+  tasks: z.array(IssueViewSummaryTaskSchema).default([]),
+  truncated: z.boolean().default(false),
+}).loose();
+
+export const IssueViewSummarySchema = z.object({
+  id: z.string(),
+  workspace_id: z.string().default(""),
+  view_id: z.string().default(""),
+  creator_id: z.string().default(""),
+  agent_id: z.string().default(""),
+  chat_session_id: z.string().default(""),
+  generation: z.number().int().positive().default(1),
+  status: z.enum(["pending", "completed", "failed"]).catch("pending"),
+  snapshot: IssueViewSummarySnapshotSchema.default({}),
+  content: z.string().nullable().default(null),
+  task_count: z.number().int().nonnegative().default(0),
+  completed_task_count: z.number().int().nonnegative().default(0),
+  started_at: z.string().default(""),
+  completed_at: z.string().nullable().default(null),
+  updated_at: z.string().default(""),
+}).loose();
+
+export const IssueViewSummaryListSchema = z.array(IssueViewSummarySchema);
+
 export const IssueViewPreferenceSchema = z.object({
   scope_type: z.string().default("workspace"),
   scope_id: z.string().nullish(),

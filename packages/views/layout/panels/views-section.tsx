@@ -6,7 +6,7 @@ import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type D
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { Copy, EyeOff, Filter, Layers, Link2, MoreHorizontal, Pencil, Plus, Trash2 } from "@multica/ui/icons";
+import { Copy, EyeOff, FileText, Filter, Layers, Link2, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
@@ -51,6 +51,7 @@ import {
   type SidebarViewItem,
 } from "@multica/core/issue-views/sidebar-views";
 import { issueViewTarget } from "@multica/core/issue-views/view-target";
+import { useIssueViewSummaryDialogStore } from "@multica/core/issue-views/summary-store";
 import type { IssueViewActions } from "../../issue-views/use-view-actions";
 import { DeleteViewDialog } from "../../issue-views/delete-view-dialog";
 import { ViewNameInput } from "../../issue-views/view-name-input";
@@ -479,6 +480,7 @@ function SavedViewRow({
   const showCount = useSidebarTreeStore((s) => s.viewsShowCount);
   const count = useListedCount(wsId, request, showCount);
   const canManage = actions.canManage(view);
+  const openSummary = useIssueViewSummaryDialogStore((state) => state.open);
 
   if (renaming) {
     return (
@@ -540,6 +542,14 @@ function SavedViewRow({
               <DropdownMenuItem onClick={() => actions.copyLink(target.href)}>
                 <Link2 className="size-3.5" />
                 {t(($) => $.panels.work.view_copy_link)}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openSummary(view.id, "view")}>
+                <FileText className="size-3.5" />
+                查看总结
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openSummary(view.id, "update")}>
+                <RefreshCw className="size-3.5" />
+                更新总结
               </DropdownMenuItem>
               <ViewVisibilityMenuItems view={view} actions={actions} />
               <DropdownMenuSeparator />

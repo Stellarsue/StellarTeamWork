@@ -17,6 +17,7 @@ import { cachedIssueRouteRef } from "@multica/core/issues/canonical-id";
 import { useInboxSelectionStore, type LastInboxCleared } from "@multica/core/inbox/selection-store";
 import { inboxRowKey, nextInboxRow } from "@multica/core/inbox/open-row";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
+import { useIssueViewSummaryDialogStore } from "@multica/core/issue-views/summary-store";
 import {
   inboxListOptions,
   archivedInboxLookupOptions,
@@ -1262,6 +1263,10 @@ export function InboxPage() {
         <div className="mt-4 text-body leading-relaxed text-foreground">
           {t(($) => $.detail.project_owner_joined_body, { name: detailItem.details.joined_by })}
         </div>
+      ) : detailItem.type === "issue_view_summary_completed" ? (
+        <div className="mt-4 text-body leading-relaxed text-foreground">
+          视图中的任务总结已经生成，可以从这里打开最新总结。
+        </div>
       ) : detailItem.body ? (
         <div className="mt-4 whitespace-pre-wrap text-body leading-relaxed text-foreground">
           {detailItem.body}
@@ -1309,6 +1314,15 @@ export function InboxPage() {
             nativeButton={false}
           >
             {t(($) => $.detail.open_project)}
+          </Button>
+        )}
+        {detailItem.type === "issue_view_summary_completed" && detailItem.details?.view_id && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => useIssueViewSummaryDialogStore.getState().open(detailItem.details!.view_id!, "view")}
+          >
+            查看总结
           </Button>
         )}
         {detailItem.type === "quick_create_failed" &&

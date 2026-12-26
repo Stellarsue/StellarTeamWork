@@ -18,6 +18,7 @@ import { AppShellSkeleton } from "./workspace-loader";
 import { GlobalShortcuts } from "./global-shortcuts";
 import { LocalCodexSessionPanel } from "./local-codex-session-panel";
 import { useAppShell } from "./app-shell-context";
+import { IssueViewSummaryHost } from "../issue-views/issue-view-summary-host";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -105,6 +106,7 @@ export function DashboardLayout({
                   <NavigationProgress />
                   {children}
                   <ModalRegistry />
+                  <IssueViewSummaryHost />
                   {extra}
                 </AppShellCard>
                 <AppBottomBar />

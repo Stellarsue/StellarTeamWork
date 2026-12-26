@@ -637,6 +637,10 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 	}
 	h.PRRefresh = ghsnapshot.NewManager(ghClient, queries, txStarter, h.broadcastPRSnapshotApplied)
 	taskSvc.PRSnapshotsEnabled = h.PRRefresh.Enabled()
+	if bus != nil {
+		bus.Subscribe(protocol.EventChatDone, h.HandleIssueViewSummaryChatDone)
+		bus.Subscribe(protocol.EventTaskFailed, h.HandleIssueViewSummaryTaskFailed)
+	}
 
 	return h
 }

@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Copy,
+  FileText,
   Layers,
   Link2,
   Plus,
+  RefreshCw,
   Star,
   Trash2,
 } from "@multica/ui/icons";
@@ -34,6 +36,7 @@ import {
 } from "@multica/core/issue-views/sidebar-views";
 import { issueViewTarget } from "@multica/core/issue-views/view-target";
 import { useActiveIssueViewStore } from "@multica/core/issue-views/active-view-store";
+import { useIssueViewSummaryDialogStore } from "@multica/core/issue-views/summary-store";
 import { ActorAvatar } from "../common/actor-avatar";
 import {
   CollectionCreateButton,
@@ -73,6 +76,7 @@ export function AllViewsPage() {
   const actions = useIssueViewActions();
   const builtinNav = useBuiltinViewNavigation();
   const setActive = useActiveIssueViewStore((s) => s.setActive);
+  const openSummary = useIssueViewSummaryDialogStore((state) => state.open);
   const { data: views = EMPTY_VIEWS } = useQuery(issueViewEverywhereOptions(wsId));
   const { data: projects = [] } = useQuery(projectListOptions(wsId));
   const { data: members = [] } = useQuery(memberListOptions(wsId));
@@ -277,6 +281,14 @@ export function AllViewsPage() {
               >
                 <Link2 className="size-3.5" />
                 {t(($) => $.views.copy_link)}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openSummary(view.id, "view")}>
+                <FileText className="size-3.5" />
+                查看总结
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openSummary(view.id, "update")}>
+                <RefreshCw className="size-3.5" />
+                更新总结
               </DropdownMenuItem>
               <ViewVisibilityMenuItems view={view} actions={actions} />
               {actions.canManage(view) && (

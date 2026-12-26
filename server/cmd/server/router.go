@@ -2833,6 +2833,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.With(h.RequireTrigger).Post("/", h.CreateIssueView)
 				r.Route("/{id}", func(r chi.Router) {
 					r.Get("/", h.GetIssueViewByID)
+					r.Get("/summary", h.GetIssueViewSummary)
+					r.Post("/summary", h.StartIssueViewSummary)
 					r.Get("/issues", h.ListIssueViewIssues)
 					r.Post("/issues/{issueId}", h.AddIssueViewIssue)
 					r.Delete("/issues/{issueId}", h.DeleteIssueViewIssue)
@@ -2840,6 +2842,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Delete("/", h.DeleteIssueView)
 				})
 			})
+			r.Get("/api/issue-view-summaries/pending", h.ListPendingIssueViewSummaries)
+			r.Post("/api/issue-view-summaries/{id}/complete", h.CompleteIssueViewSummary)
 			r.With(h.PreferTrigger).Get("/api/issues/{issueId}/issue-views", h.ListIssueViewsForIssue)
 
 			// Attachments

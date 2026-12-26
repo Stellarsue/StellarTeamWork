@@ -7,6 +7,7 @@ export type InboxItemType =
   | "issue_subscribed"
   // Personal snooze reminder created from outside the inbox (MUL-11141).
   | "issue_snoozed"
+  | "issue_view_summary_completed"
   // A new issue in a project the recipient subscribes to.
   | "issue_created"
   | "unassigned"

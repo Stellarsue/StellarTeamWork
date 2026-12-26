@@ -80,6 +80,7 @@ import type {
   IssueTableGroupsResponse,
   IssueTableRowsRequest,
   IssueTableRowsResponse,
+  IssueViewSummary,
   Agent,
   MikaBootstrapResponse,
   CreateAgentRequest,
@@ -671,6 +672,8 @@ import {
   EMPTY_SKILL_IMPORT_RESULT,
   IssueViewSchema,
   IssueViewListSchema,
+  IssueViewSummarySchema,
+  IssueViewSummaryListSchema,
   IssueViewPreferenceSchema,
   EMPTY_ISSUE_VIEW_PREFERENCE,
   EMPTY_PLUGIN_INSTALLATION,
@@ -6229,6 +6232,52 @@ export class ApiClient {
 
   async deleteIssueView(id: string): Promise<void> {
     await this.fetch(`/api/issue-views/${id}`, { method: "DELETE" });
+  }
+
+  async getIssueViewSummary(id: string): Promise<IssueViewSummary | null> {
+    const raw = await this.fetch<unknown>(`/api/issue-views/${id}/summary`);
+    return parseWithFallback(raw, IssueViewSummarySchema.nullable(), null, {
+      endpoint: "GET /api/issue-views/{id}/summary",
+    });
+  }
+
+  async startIssueViewSummary(
+    viewId: string,
+    data: {
+      agent_id: string;
+      chat_session_id: string;
+      snapshot: Record<string, unknown>;
+      task_count: number;
+      completed_task_count: number;
+    },
+  ): Promise<IssueViewSummary | null> {
+    const raw = await this.fetch<unknown>(`/api/issue-views/${viewId}/summary`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, IssueViewSummarySchema.nullable(), null, {
+      endpoint: "POST /api/issue-views/{id}/summary",
+    });
+  }
+
+  async listPendingIssueViewSummaries(): Promise<IssueViewSummary[]> {
+    const raw = await this.fetch<unknown>("/api/issue-view-summaries/pending");
+    return parseWithFallback(raw, IssueViewSummaryListSchema, [], {
+      endpoint: "GET /api/issue-view-summaries/pending",
+    });
+  }
+
+  async completeIssueViewSummary(
+    id: string,
+    data: { generation: number; status: "completed" | "failed"; content: string },
+  ): Promise<IssueViewSummary | null> {
+    const raw = await this.fetch<unknown>(`/api/issue-view-summaries/${id}/complete`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, IssueViewSummarySchema.nullable(), null, {
+      endpoint: "POST /api/issue-view-summaries/{id}/complete",
+    });
   }
 
   async listIssueViewsForIssue(issueId: string): Promise<IssueView[]> {

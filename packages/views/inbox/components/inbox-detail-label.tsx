@@ -20,6 +20,7 @@ export function useTypeLabels(): Record<InboxItemType, string> {
     issue_assigned: t(($) => $.types.issue_assigned),
     issue_subscribed: t(($) => $.types.issue_subscribed),
     issue_snoozed: t(($) => $.types.issue_snoozed),
+    issue_view_summary_completed: "视图总结已完成",
     issue_created: t(($) => $.types.issue_created),
     unassigned: t(($) => $.types.unassigned),
     assignee_changed: t(($) => $.types.assignee_changed),

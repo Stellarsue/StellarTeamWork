@@ -1524,6 +1524,25 @@ type IssueView struct {
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
+type IssueViewSummary struct {
+	ID                   pgtype.UUID        `json:"id"`
+	WorkspaceID          pgtype.UUID        `json:"workspace_id"`
+	ViewID               pgtype.UUID        `json:"view_id"`
+	CreatorID            pgtype.UUID        `json:"creator_id"`
+	AgentID              pgtype.UUID        `json:"agent_id"`
+	ChatSessionID        pgtype.UUID        `json:"chat_session_id"`
+	Generation           int32             `json:"generation"`
+	Status               string             `json:"status"`
+	Snapshot             []byte             `json:"snapshot"`
+	Content              pgtype.Text        `json:"content"`
+	TaskCount            int32             `json:"task_count"`
+	CompletedTaskCount   int32             `json:"completed_task_count"`
+	StartedAt            pgtype.Timestamptz `json:"started_at"`
+	CompletedAt          pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+}
+
 type IssueViewPreference struct {
 	WorkspaceID pgtype.UUID        `json:"workspace_id"`
 	UserID      pgtype.UUID        `json:"user_id"`
