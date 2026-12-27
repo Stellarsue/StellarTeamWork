@@ -62,6 +62,7 @@ import type { IssueIdentifierResolver } from "./extensions/issue-identifier-auto
 import type { BuiltinCommandSuggestionOptions } from "./extensions/slash-command-suggestion";
 import { EditorEscapeContext } from "./extensions/blur-shortcut";
 import { createEditorExtensions, type EditorCollaboration } from "./extensions";
+import type { FileCardLayout } from "./extensions/file-card";
 import {
   uploadAndInsertFile,
   insertUploadPlaceholder,
@@ -278,6 +279,8 @@ interface ContentEditorBaseProps {
   attachments?: Attachment[];
   /** True while the caller's attachment inventory is still being fetched. */
   attachmentsLoading?: boolean;
+  /** Render uploaded non-image files as full-width rows or compact cards. */
+  fileCardLayout?: FileCardLayout;
   /**
    * Flush a pending debounced `onUpdate` when the editor unmounts instead of
    * dropping it. Default false ON PURPOSE: most composers clear their draft
@@ -474,6 +477,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
       quickActionMenu,
       attachments,
       attachmentsLoading = false,
+      fileCardLayout = "block",
       flushPendingOnUnmount = false,
       onReady,
       collaboration,
@@ -732,6 +736,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
         },
         resolveIssueIdentifierRef,
         collaboration,
+        fileCardLayout,
       }),
     );
     const editorProps = useMemo<EditorProps>(

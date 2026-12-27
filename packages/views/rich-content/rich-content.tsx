@@ -595,6 +595,43 @@ function RichListItem({
 // The components map is module-level and static: it never depends on density,
 // phase or the fence gate, so its identity is stable for the lifetime of the
 // app and react-markdown can bail out of unchanged subtrees.
+const RICH_CONTENT_ATTACHMENT_LAYOUT = createContext<"block" | "card">("block");
+
+function RichDiv({ node, children, ...props }: ComponentPropsWithoutRef<"div"> & ExtraProps) {
+  const attachmentLayout = useContext(RICH_CONTENT_ATTACHMENT_LAYOUT);
+  const dataType = stringProperty(node, "dataType");
+  if (dataType === "fileCard") {
+    const rawHref = stringProperty(node, "dataHref");
+    const href = isAllowedFileCardHref(rawHref) ? rawHref : "";
+    return (
+      <AttachmentRenderer
+        attachment={{
+          kind: "url",
+          url: href,
+          filename: stringProperty(node, "dataFilename"),
+        }}
+        layout={attachmentLayout}
+      />
+    );
+  }
+  if (dataType === "callout") {
+    const rawTone = stringProperty(node, "dataTone");
+    const tone: CalloutTone = isCalloutTone(rawTone) ? rawTone : "note";
+    const Icon = CALLOUT_TONE_ICONS[tone];
+    return (
+      <div className="callout-node" data-type="callout" data-tone={tone}>
+        <span className="callout-icon-slot" aria-hidden="true">
+          <span className="callout-icon-static">
+            <Icon className="size-4" />
+          </span>
+        </span>
+        <div className="callout-content">{children}</div>
+      </div>
+    );
+  }
+  return <div {...props}>{children}</div>;
+}
+
 const COMPONENTS: Partial<Components> = {
   a: RichLink,
   li: RichListItem,
@@ -634,38 +671,7 @@ const COMPONENTS: Partial<Components> = {
   },
 
   // FileCard & Callout — intercept <div data-type="...">
-  div: ({ node, children, ...props }) => {
-    const dataType = stringProperty(node, "dataType");
-    if (dataType === "fileCard") {
-      const rawHref = stringProperty(node, "dataHref");
-      const href = isAllowedFileCardHref(rawHref) ? rawHref : "";
-      return (
-        <AttachmentRenderer
-          attachment={{
-            kind: "url",
-            url: href,
-            filename: stringProperty(node, "dataFilename"),
-          }}
-        />
-      );
-    }
-    if (dataType === "callout") {
-      const rawTone = stringProperty(node, "dataTone");
-      const tone: CalloutTone = isCalloutTone(rawTone) ? rawTone : "note";
-      const Icon = CALLOUT_TONE_ICONS[tone];
-      return (
-        <div className="callout-node" data-type="callout" data-tone={tone}>
-          <span className="callout-icon-slot" aria-hidden="true">
-            <span className="callout-icon-static">
-              <Icon className="size-4" />
-            </span>
-          </span>
-          <div className="callout-content">{children}</div>
-        </div>
-      );
-    }
-    return <div {...props}>{children}</div>;
-  },
+  div: RichDiv,
 
   // Toggle (<details> / <summary>) — mirrors the editor's frameless disclosure.
   details: RichDetails,
@@ -772,6 +778,8 @@ export interface RichContentProps {
   attachmentsLoading?: boolean;
   /** CSS density only — never changes the semantic DOM. */
   density?: RichContentDensity;
+  /** Render Markdown file cards as full-width rows or compact cards. */
+  attachmentLayout?: "block" | "card";
   /**
    * Streaming lifecycle. Does not gate fence upgrades (closedness does); it
    * exists so surfaces can express that content is still arriving.
@@ -831,7 +839,13 @@ function PlainTextContent(props: RichContentProps) {
 }
 
 function MarkdownContent(props: RichContentProps) {
-  const { content, attachments, attachmentsLoading = false, phase = "settled" } = props;
+  const {
+    content,
+    attachments,
+    attachmentsLoading = false,
+    attachmentLayout = "block",
+    phase = "settled",
+  } = props;
   // Subscribed, not read once. The CDN config is fetched asynchronously after
   // auth, so content that renders first would otherwise keep its legacy CDN
   // links as plain anchors permanently — the preprocess step that turns them
@@ -870,10 +884,12 @@ function MarkdownContent(props: RichContentProps) {
 
   return (
     <AttachmentDownloadProvider attachments={attachments} loading={attachmentsLoading}>
-      <div ref={wrapperRef} {...contentWrapperProps(props)}>
-        {markdown}
-        <LinkHoverCard {...hover} />
-      </div>
+      <RICH_CONTENT_ATTACHMENT_LAYOUT.Provider value={attachmentLayout}>
+        <div ref={wrapperRef} {...contentWrapperProps(props)}>
+          {markdown}
+          <LinkHoverCard {...hover} />
+        </div>
+      </RICH_CONTENT_ATTACHMENT_LAYOUT.Provider>
     </AttachmentDownloadProvider>
   );
 }

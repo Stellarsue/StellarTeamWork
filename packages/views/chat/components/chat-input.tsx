@@ -1054,6 +1054,7 @@ export function ChatInput({
               uploadPlaceholdersRef.current.set(key, { seen, present: new Set(uploadIds) });
             }}
             attachments={draftAttachments}
+            fileCardLayout="card"
             debounceMs={100}
             mentionMode={contextItems ? "context" : "default"}
             mentionContextItems={contextItems}

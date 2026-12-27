@@ -71,7 +71,7 @@ import { createMarkdownCopyExtension } from "./markdown-copy";
 import { createBlurShortcutExtension } from "./blur-shortcut";
 import { createSubmitShortcutExtension } from "./submit-shortcut";
 import { createFileUploadExtension } from "./file-upload";
-import { FileCardExtension } from "./file-card";
+import { FileCardExtension, type FileCardLayout } from "./file-card";
 import { ImageView } from "./image-view";
 import { BlockMathExtension, InlineMathExtension } from "./math";
 import { HighlightExtension } from "./highlight";
@@ -188,6 +188,8 @@ export interface EditorExtensionsOptions {
    * history comes from Yjs so undo only reverts this user's changes.
    */
   collaboration?: EditorCollaboration;
+  /** Render uploaded non-image files as full-width rows or compact cards. */
+  fileCardLayout?: FileCardLayout;
 }
 
 export function createEditorExtensions(
@@ -262,7 +264,7 @@ export function createEditorExtensions(
     // Make Cmd+C / Cmd+X / drag write Markdown source to clipboard text/plain
     // so users can copy rich content out as the original Markdown.
     createMarkdownCopyExtension(),
-    FileCardExtension,
+    FileCardExtension.configure({ layout: options.fileCardLayout ?? "block" }),
     // Must precede the mention and slash pickers: it supplies the "the user
     // typed this trigger" signal their `shouldShow` reads (MUL-5429).
     SuggestionTriggerArmingExtension,

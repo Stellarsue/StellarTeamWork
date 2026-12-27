@@ -19,9 +19,11 @@ import type { NodeViewProps } from "@tiptap/react";
 import { Attachment } from "../attachment";
 import { FileCardSchema } from "../schema/file-card";
 
+export type FileCardLayout = "block" | "card";
+
 // React NodeView — thin wrapper, all rendering lives in <Attachment>
 
-export function FileCardView({ node, editor, deleteNode }: NodeViewProps) {
+export function FileCardView({ node, editor, extension, deleteNode }: NodeViewProps) {
   const href = (node.attrs.href as string) || "";
   const filename = (node.attrs.filename as string) || "";
   const uploading = node.attrs.uploading as boolean;
@@ -32,6 +34,7 @@ export function FileCardView({ node, editor, deleteNode }: NodeViewProps) {
       <div contentEditable={false}>
         <Attachment
           attachment={{ kind: "url", url: href, filename, uploading }}
+          layout={extension.options.layout as FileCardLayout}
           editable={editable}
           onDelete={editable ? deleteNode : undefined}
         />
@@ -41,6 +44,12 @@ export function FileCardView({ node, editor, deleteNode }: NodeViewProps) {
 }
 
 export const FileCardExtension = FileCardSchema.extend({
+  addOptions() {
+    return {
+      layout: "block" as FileCardLayout,
+    };
+  },
+
   addNodeView() {
     return ReactNodeViewRenderer(FileCardView);
   },

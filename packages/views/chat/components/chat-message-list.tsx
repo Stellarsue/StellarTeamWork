@@ -680,6 +680,7 @@ const MessageBubble = memo(function MessageBubble({
             content={message.content}
             attachments={message.attachments}
             density="compact"
+            attachmentLayout="card"
             phase="settled"
           />
           <AttachmentList
