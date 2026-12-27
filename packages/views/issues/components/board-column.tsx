@@ -148,6 +148,7 @@ export const BoardColumn = memo(function BoardColumn({
   projectId,
   onCreateIssue,
   sortLabel,
+  emptyColumnWidth,
 }: {
   group: BoardColumnGroup;
   issueIds: string[];
