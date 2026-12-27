@@ -4,10 +4,11 @@ import { useMemo, useState, type ReactNode } from "react";
 import {
   Zap, Play, Clock, Plus, Trash2, CheckCircle2, XCircle, Loader2, Pencil,
   Ban, ChevronDown, ChevronRight, MoreHorizontal, Link2, ArrowUpRight, FilePlus2,
-  Webhook, RotateCw, Server, FileQuestion, FileText, Square, Archive,
+  Webhook, RotateCw, Server, FileQuestion, FileText, Square, Archive, ListTodo,
 } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { autopilotDetailOptions, autopilotRunsOptions, autopilotRunOptions } from "@multica/core/autopilots/queries";
+import { issueViewDetailOptions } from "@multica/core/issue-views/queries";
 import { projectDetailOptions } from "@multica/core/projects/queries";
 import {
   useUpdateAutopilot,
@@ -85,6 +86,7 @@ import { WebhookDeliveriesSection } from "./webhook-deliveries-section";
 import { AgentPicker } from "./pickers/agent-picker";
 import { ProjectPicker } from "../../projects/components/project-picker";
 import { ProjectIcon } from "../../projects/components/project-icon";
+import { IssueViewPicker } from "./pickers/issue-view-picker";
 import {
   PickerEmpty,
   PickerItem,
@@ -878,9 +880,14 @@ function AutopilotProperties({ autopilot, canWrite }: { autopilot: Autopilot; ca
   const { getActorName } = useActorName();
   const updateAutopilot = useUpdateAutopilot();
   const projectId = autopilot.project_id ?? null;
+  const issueViewId = autopilot.issue_view_id ?? null;
   const { data: project, isLoading: projectLoading } = useQuery({
     ...projectDetailOptions(wsId, projectId ?? ""),
     enabled: Boolean(projectId),
+  });
+  const { data: issueView, isLoading: issueViewLoading } = useQuery({
+    ...issueViewDetailOptions(wsId, issueViewId ?? ""),
+    enabled: Boolean(issueViewId),
   });
 
   const update = (fields: Omit<Parameters<typeof updateAutopilot.mutate>[0], "id">) =>
@@ -960,7 +967,13 @@ function AutopilotProperties({ autopilot, canWrite }: { autopilot: Autopilot; ca
               <DropdownMenuRadioGroup
                 value={mode}
                 onValueChange={(next) => {
-                  if (next !== mode) update({ execution_mode: next as AutopilotExecutionMode });
+                  if (next !== mode) {
+                    const nextMode = next as AutopilotExecutionMode;
+                    update({
+                      execution_mode: nextMode,
+                      ...(nextMode === "run_only" ? { issue_view_id: null } : {}),
+                    });
+                  }
                 }}
               >
                 {OUTPUT_MODES.map((key) => {
@@ -990,9 +1003,18 @@ function AutopilotProperties({ autopilot, canWrite }: { autopilot: Autopilot; ca
         {canWrite ? (
           <ProjectPicker
             projectId={projectId}
+            disabled={Boolean(issueViewId && issueViewLoading)}
             onUpdate={(u) => {
               const next = u.project_id ?? null;
-              if (next !== projectId) update({ project_id: next });
+              if (next !== projectId) {
+                const clearsProjectView =
+                  issueView?.scope_type === "project" &&
+                  issueView.scope_id !== next;
+                update({
+                  project_id: next,
+                  ...(clearsProjectView ? { issue_view_id: null } : {}),
+                });
+              }
             }}
             triggerRender={<button type="button" className={PROPERTY_TRIGGER} />}
           />
@@ -1010,6 +1032,31 @@ function AutopilotProperties({ autopilot, canWrite }: { autopilot: Autopilot; ca
           </AppLink>
         )}
       </ObjectProperty>
+      {autopilot.execution_mode === "create_issue" && (
+        <ObjectProperty label={t(($) => $.detail.field_view)}>
+          {canWrite ? (
+            <IssueViewPicker
+              issueViewId={issueViewId}
+              projectId={projectId}
+              onUpdate={(next) => {
+                if (next !== issueViewId) update({ issue_view_id: next });
+              }}
+              triggerRender={<button type="button" className={PROPERTY_TRIGGER} />}
+            />
+          ) : !issueViewId ? (
+            <span className="truncate text-muted-foreground">{t(($) => $.detail.no_view)}</span>
+          ) : issueViewLoading ? (
+            <Skeleton className="h-4 w-24" />
+          ) : issueView ? (
+            <>
+              <ListTodo className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate">{issueView.name}</span>
+            </>
+          ) : (
+            <span className="truncate text-muted-foreground">{t(($) => $.detail.view_unavailable)}</span>
+          )}
+        </ObjectProperty>
+      )}
       {autopilot.execution_mode === "create_issue" && (
         <ObjectProperty label={t(($) => $.detail.field_subscribers)}>
           <SubscribersProperty autopilot={autopilot} canWrite={canWrite} />
@@ -1369,6 +1416,7 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
             title: autopilot.title,
             description: autopilot.description ?? "",
             project_id: autopilot.project_id ?? null,
+            issue_view_id: autopilot.issue_view_id ?? null,
             assignee_type: autopilot.assignee_type,
             assignee_id: autopilot.assignee_id,
             execution_mode: autopilot.execution_mode as AutopilotExecutionMode,

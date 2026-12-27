@@ -24,6 +24,12 @@ vi.mock("@multica/core/paths", () => ({
 vi.mock("@multica/core/workspace/hooks", () => ({
   useActorName: () => ({ getActorName: () => "Lambda" }),
 }));
+vi.mock("@multica/core/projects/queries", () => ({
+  projectListOptions: () => ({ queryKey: ["projects"], queryFn: async () => [] }),
+}));
+vi.mock("@multica/core/issue-views/queries", () => ({
+  issueViewEverywhereOptions: () => ({ queryKey: ["issue-views"], queryFn: async () => [] }),
+}));
 vi.mock("../../common/actor-avatar", () => ({ ActorAvatar: () => null }));
 vi.mock("./autopilot-list-actions", () => ({
   AutopilotBatchToolbar: () => null,

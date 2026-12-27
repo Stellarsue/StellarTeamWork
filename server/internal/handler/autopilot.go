@@ -47,6 +47,7 @@ type AutopilotResponse struct {
 	Title       string  `json:"title"`
 	Description *string `json:"description"`
 	ProjectID   *string `json:"project_id"`
+	IssueViewID *string `json:"issue_view_id"`
 	// AssigneeType is "agent" or "squad". Path A from MUL-2429: when set
 	// to "squad", AssigneeID points at squad(id) rather than agent(id) and
 	// dispatch resolves to squad.leader_id at run time.
@@ -213,6 +214,7 @@ func autopilotToResponse(a db.Autopilot, subscribers []db.AutopilotSubscriber) A
 		Title:              a.Title,
 		Description:        textToPtr(a.Description),
 		ProjectID:          uuidToPtr(a.ProjectID),
+		IssueViewID:        uuidToPtr(a.IssueViewID),
 		AssigneeType:       assigneeType,
 		AssigneeID:         uuidToString(a.AssigneeID),
 		Status:             a.Status,
@@ -369,6 +371,7 @@ type CreateAutopilotRequest struct {
 	Title       string  `json:"title"`
 	Description *string `json:"description"`
 	ProjectID   *string `json:"project_id"`
+	IssueViewID  *string `json:"issue_view_id"`
 	// AssigneeType is optional and defaults to "agent" — preserves backward
 	// compatibility with desktop clients shipped before MUL-2429.
 	AssigneeType       *string           `json:"assignee_type"`
@@ -382,6 +385,7 @@ type UpdateAutopilotRequest struct {
 	Title              *string `json:"title"`
 	Description        *string `json:"description"`
 	ProjectID          *string `json:"project_id"`
+	IssueViewID         *string `json:"issue_view_id"`
 	AssigneeType       *string `json:"assignee_type"`
 	AssigneeID         *string `json:"assignee_id"`
 	Status             *string `json:"status"`
@@ -901,6 +905,14 @@ func (h *Handler) CreateAutopilot(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	issueViewID, ok := parseOptionalAutopilotUUID(w, req.IssueViewID, "issue_view_id")
+	if !ok {
+		return
+	}
+	if req.ExecutionMode == "run_only" && issueViewID.Valid {
+		writeError(w, http.StatusBadRequest, "issue_view_id is only supported for create_issue autopilots")
+		return
+	}
 
 	// Parse before insert so a malformed payload doesn't open a transaction.
 	subscribers, ok := parseAutopilotSubscribers(w, req.Subscribers)
@@ -922,6 +934,10 @@ func (h *Handler) CreateAutopilot(w http.ResponseWriter, r *http.Request) {
 	// either this save commits first and revocation prunes it, or revocation
 	// commits first and this save rejects the departed subscriber.
 	if !h.lockAndValidateAutopilotSubscribers(w, r, qtx, subscribers, wsUUID) {
+		return
+	}
+
+	if !h.lockAndValidateAutopilotIssueView(w, r, qtx, issueViewID, wsUUID, actor.UserID, &projectID) {
 		return
 	}
 
@@ -948,6 +964,7 @@ func (h *Handler) CreateAutopilot(w http.ResponseWriter, r *http.Request) {
 		Description:        ptrToText(req.Description),
 		IssueTitleTemplate: ptrToText(req.IssueTitleTemplate),
 		ProjectID:          projectID,
+		IssueViewID:        issueViewID,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create autopilot")
@@ -1108,6 +1125,7 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 		AssigneeID:         prev.AssigneeID,
 		IssueTitleTemplate: prev.IssueTitleTemplate,
 		ProjectID:          prev.ProjectID,
+		IssueViewID:        prev.IssueViewID,
 	}
 	if req.Title != nil {
 		if strings.TrimSpace(*req.Title) == "" {
@@ -1151,6 +1169,28 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		params.ProjectID = projectID
+	}
+	if _, ok := rawFields["issue_view_id"]; ok {
+		issueViewID, ok := parseOptionalAutopilotUUID(w, req.IssueViewID, "issue_view_id")
+		if !ok {
+			return
+		}
+		params.IssueViewID = issueViewID
+	}
+	// A saved view is an explicit membership destination for created issues.
+	// Clear stale associations when switching to run_only, and reject a new
+	// association in that mode instead of retaining an option that has no
+	// effect.
+	nextExecutionMode := prev.ExecutionMode
+	if req.ExecutionMode != nil {
+		nextExecutionMode = *req.ExecutionMode
+	}
+	if nextExecutionMode == "run_only" {
+		if _, sent := rawFields["issue_view_id"]; sent && params.IssueViewID.Valid {
+			writeError(w, http.StatusBadRequest, "issue_view_id is only supported for create_issue autopilots")
+			return
+		}
+		params.IssueViewID = pgtype.UUID{}
 	}
 	// assignee_type and assignee_id are validated as a pair: switching
 	// between agent and squad without supplying a new id would leave the
@@ -1223,6 +1263,9 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 	if !h.lockAndValidateAutopilotSubscribers(w, r, qtx, subscribers, prev.WorkspaceID) {
 		return
 	}
+	if !h.lockAndValidateAutopilotIssueView(w, r, qtx, params.IssueViewID, prev.WorkspaceID, actor.UserID, &params.ProjectID) {
+		return
+	}
 
 	// Retargeting must validate the polymorphic reference; resuming must also
 	// validate Runtime readiness. Keep both in this transaction so Runtime
@@ -1267,7 +1310,8 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 	// the autopilot at a project that no longer exists (MUL-11572).
 	if lockedPrev.UpdatedAt.Valid != prev.UpdatedAt.Valid ||
 		(lockedPrev.UpdatedAt.Valid && !lockedPrev.UpdatedAt.Time.Equal(prev.UpdatedAt.Time)) ||
-		lockedPrev.ProjectID != prev.ProjectID {
+		lockedPrev.ProjectID != prev.ProjectID ||
+		lockedPrev.IssueViewID != prev.IssueViewID {
 		writeJSON(w, http.StatusConflict, map[string]any{
 			"error": "the autopilot changed while it was being edited; reload and try again.",
 			"code":  "autopilot_update_conflict",
@@ -1403,6 +1447,77 @@ func (h *Handler) parseAutopilotProjectID(
 		return pgtype.UUID{}, false
 	}
 	return projectID, true
+}
+
+func parseOptionalAutopilotUUID(w http.ResponseWriter, raw *string, field string) (pgtype.UUID, bool) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return pgtype.UUID{}, true
+	}
+	return parseUUIDOrBadRequest(w, *raw, field)
+}
+
+// lockAndValidateAutopilotIssueView keeps the view reference valid across the
+// save. Manual views are the only views that accept explicit issue membership,
+// and a project-scoped view must point at the same project as the autopilot.
+// When a project-scoped view is selected first, its project becomes the
+// autopilot's project so the created issue and view stay consistent.
+func (h *Handler) lockAndValidateAutopilotIssueView(
+	w http.ResponseWriter,
+	r *http.Request,
+	qtx *db.Queries,
+	issueViewID pgtype.UUID,
+	workspaceID pgtype.UUID,
+	actorID pgtype.UUID,
+	projectID *pgtype.UUID,
+) bool {
+	if !issueViewID.Valid {
+		return true
+	}
+	view, err := qtx.LockIssueViewForUpdate(r.Context(), db.GetIssueViewParams{
+		ID:          issueViewID,
+		WorkspaceID: workspaceID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusBadRequest, "issue_view_id must reference a view in this workspace")
+		return false
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to validate issue view")
+		return false
+	}
+	if view.AssignmentMode != "manual" {
+		writeError(w, http.StatusBadRequest, "issue_view_id must reference a manual issue view")
+		return false
+	}
+	if !h.canManageIssueView(r, view, uuidToString(actorID)) {
+		writeError(w, http.StatusBadRequest, "issue_view_id must reference a view you can manage")
+		return false
+	}
+	if view.ScopeType != "project" {
+		return true
+	}
+	if !view.ScopeID.Valid {
+		writeError(w, http.StatusBadRequest, "issue_view_id references an invalid project view")
+		return false
+	}
+	if !h.requireProjectVisible(
+		w,
+		r,
+		uuidToString(workspaceID),
+		view.ScopeID,
+		http.StatusBadRequest,
+		"issue_view_id references a project you cannot access",
+	) {
+		return false
+	}
+	if projectID.Valid && *projectID != view.ScopeID {
+		writeError(w, http.StatusBadRequest, "project_id must match the project-scoped issue view")
+		return false
+	}
+	if !projectID.Valid {
+		*projectID = view.ScopeID
+	}
+	return true
 }
 
 func (h *Handler) DeleteAutopilot(w http.ResponseWriter, r *http.Request) {

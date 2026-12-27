@@ -144,6 +144,7 @@ func init() {
 	autopilotCreateCmd.Flags().String("squad-id", "", "Assignee squad ID (canonical UUID)")
 	autopilotCreateCmd.Flags().String("mode", "", "Execution mode: create_issue or run_only (required)")
 	autopilotCreateCmd.Flags().String("project", "", "Project ID (optional)")
+	autopilotCreateCmd.Flags().String("view", "", "Manual issue view ID or name (optional)")
 	autopilotCreateCmd.Flags().String("issue-title-template", "", "Template for issue titles (create_issue mode). Only {{date}} (UTC, YYYY-MM-DD) is interpolated; any other {{...}} token is rejected at create-time.")
 	autopilotCreateCmd.Flags().StringArray("subscriber", nil, "Member subscriber to notify for issues this autopilot creates (name or user ID; repeatable)")
 	autopilotCreateCmd.Flags().String("output", "json", "Output format: table or json")
@@ -155,6 +156,7 @@ func init() {
 	autopilotUpdateCmd.Flags().String("squad", "", "New assignee squad (name or ID)")
 	autopilotUpdateCmd.Flags().String("squad-id", "", "New assignee squad ID (canonical UUID)")
 	autopilotUpdateCmd.Flags().String("project", "", "New project ID (use empty string to clear)")
+	autopilotUpdateCmd.Flags().String("view", "", "Manual issue view ID or name (use empty string to clear)")
 	autopilotUpdateCmd.Flags().String("status", "", "New status (active, paused)")
 	autopilotUpdateCmd.Flags().String("mode", "", "New execution mode (create_issue or run_only)")
 	autopilotUpdateCmd.Flags().String("issue-title-template", "", "New issue title template. Only {{date}} (UTC, YYYY-MM-DD) is interpolated; any other {{...}} token is rejected.")
@@ -453,6 +455,16 @@ func runAutopilotCreate(cmd *cobra.Command, _ []string) error {
 		}
 		body["project_id"] = projectRef.ID
 	}
+	if v, _ := cmd.Flags().GetString("view"); v != "" {
+		view, err := resolveIssueView(ctx, client, v)
+		if err != nil {
+			return fmt.Errorf("resolve view: %w", err)
+		}
+		if strVal(view, "assignment_mode") != "manual" {
+			return fmt.Errorf("view %q is not a manual issue view", v)
+		}
+		body["issue_view_id"] = strVal(view, "id")
+	}
 	if v, _ := cmd.Flags().GetString("issue-title-template"); v != "" {
 		body["issue_title_template"] = v
 	}
@@ -522,6 +534,21 @@ func runAutopilotUpdate(cmd *cobra.Command, args []string) error {
 			body["project_id"] = projectRef.ID
 		}
 	}
+	if cmd.Flags().Changed("view") {
+		v, _ := cmd.Flags().GetString("view")
+		if v == "" {
+			body["issue_view_id"] = nil
+		} else {
+			view, err := resolveIssueView(ctx, client, v)
+			if err != nil {
+				return fmt.Errorf("resolve view: %w", err)
+			}
+			if strVal(view, "assignment_mode") != "manual" {
+				return fmt.Errorf("view %q is not a manual issue view", v)
+			}
+			body["issue_view_id"] = strVal(view, "id")
+		}
+	}
 	if cmd.Flags().Changed("status") {
 		v, _ := cmd.Flags().GetString("status")
 		body["status"] = v
@@ -553,7 +580,7 @@ func runAutopilotUpdate(cmd *cobra.Command, args []string) error {
 	}
 
 	if len(body) == 0 {
-		return fmt.Errorf("no fields to update; use flags like --title, --description, --agent, --status, --mode, etc.")
+		return fmt.Errorf("no fields to update; use flags like --title, --description, --agent, --project, --view, --status, --mode, etc.")
 	}
 
 	var result map[string]any

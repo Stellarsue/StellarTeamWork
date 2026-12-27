@@ -185,8 +185,16 @@ swept_pins AS (
 swept_summaries AS (
     DELETE FROM issue_view_summary
     WHERE issue_view_summary.view_id IN (SELECT deleted.id FROM deleted)
+),
+cleared_autopilots AS (
+    UPDATE autopilot
+    SET issue_view_id = NULL, updated_at = now()
+    WHERE issue_view_id IN (SELECT deleted.id FROM deleted)
+    RETURNING id
 )
-SELECT deleted.id FROM deleted
+SELECT deleted.id
+FROM deleted
+CROSS JOIN (SELECT count(*) FROM cleared_autopilots) AS cleared
 `
 
 type DeleteIssueViewParams struct {
@@ -228,6 +236,12 @@ WITH deleted AS (
 swept_issue_memberships AS (
     DELETE FROM issue_view_issue
     WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
+),
+cleared_autopilots AS (
+    UPDATE autopilot
+    SET issue_view_id = NULL, updated_at = now()
+    WHERE issue_view_id IN (SELECT deleted.id FROM deleted)
+    RETURNING id
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'
@@ -257,6 +271,12 @@ WITH deleted AS (
 swept_issue_memberships AS (
     DELETE FROM issue_view_issue
     WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
+),
+cleared_autopilots AS (
+    UPDATE autopilot
+    SET issue_view_id = NULL, updated_at = now()
+    WHERE issue_view_id IN (SELECT deleted.id FROM deleted)
+    RETURNING id
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'
@@ -307,6 +327,37 @@ func (q *Queries) GetIssueView(ctx context.Context, arg GetIssueViewParams) (Iss
 		&i.Display,
 		&i.AssignmentMode,
 			&i.Revision,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const lockIssueViewForUpdate = `-- name: LockIssueViewForUpdate :one
+SELECT id, workspace_id, owner_id, name, scope_type, scope_id, scope_variant, visibility, definition_version, query, display, assignment_mode, revision, created_at, updated_at FROM issue_view
+WHERE id = $1 AND workspace_id = $2
+FOR UPDATE
+`
+
+// Autopilot saves and dispatches lock the view while validating it and adding
+// an issue membership. This serializes those writes with view deletion.
+func (q *Queries) LockIssueViewForUpdate(ctx context.Context, arg GetIssueViewParams) (IssueView, error) {
+	row := q.db.QueryRow(ctx, lockIssueViewForUpdate, arg.ID, arg.WorkspaceID)
+	var i IssueView
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.OwnerID,
+		&i.Name,
+		&i.ScopeType,
+		&i.ScopeID,
+		&i.ScopeVariant,
+		&i.Visibility,
+		&i.DefinitionVersion,
+		&i.Query,
+		&i.Display,
+		&i.AssignmentMode,
+		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

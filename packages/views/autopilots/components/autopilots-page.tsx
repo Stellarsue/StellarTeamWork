@@ -11,6 +11,8 @@ import {
 } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
 import { autopilotListOptions } from "@multica/core/autopilots/queries";
+import { issueViewEverywhereOptions } from "@multica/core/issue-views/queries";
+import { projectListOptions } from "@multica/core/projects/queries";
 import {
   useAutopilotsViewStore,
   AUTOPILOT_SCOPES,
@@ -48,6 +50,7 @@ import {
   AutopilotFilterMenu,
   actorFilterValue,
   countActiveFilterDimensions,
+  normalizeAutopilotListFilters,
 } from "./autopilot-list-toolbar";
 import {
   AutopilotBatchToolbar,
@@ -231,6 +234,8 @@ function AutopilotList() {
     ...autopilotListOptions(wsId),
     enabled: !!wsId,
   });
+  const { data: projects = [] } = useQuery(projectListOptions(wsId));
+  const { data: issueViews = [] } = useQuery(issueViewEverywhereOptions(wsId));
 
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] =
@@ -248,6 +253,10 @@ function AutopilotList() {
   const sortDirection = useAutopilotsViewStore((s) => s.sortDirection);
   const hiddenColumns = useAutopilotsViewStore((s) => s.hiddenColumns);
   const filters = useAutopilotsViewStore((s) => s.filters);
+  const normalizedFilters = useMemo(
+    () => normalizeAutopilotListFilters(filters),
+    [filters],
+  );
   const handleSort = useAutopilotsViewStore((s) => s.toggleSort);
   const handleSortFieldSelect = useAutopilotsViewStore((s) => s.setSortField);
   const setSortDirection = useAutopilotsViewStore((s) => s.setSortDirection);
@@ -284,36 +293,48 @@ function AutopilotList() {
     return autopilots.filter((a) => a.status === scope);
   }, [autopilots, scope]);
 
-  const narrowed = countActiveFilterDimensions(filters) > 0;
+  const narrowed = countActiveFilterDimensions(normalizedFilters) > 0;
 
   // Visible rows: filters, then sort.
   const rows = useMemo<Autopilot[]>(() => {
     const filtered = scopeRows.filter((a) => {
       if (
-        filters.assignees.length > 0 &&
-        !filters.assignees.includes(
+        normalizedFilters.assignees.length > 0 &&
+        !normalizedFilters.assignees.includes(
           actorFilterValue(a.assignee_type, a.assignee_id),
         )
       ) {
         return false;
       }
       if (
-        filters.modes.length > 0 &&
-        !filters.modes.includes(a.execution_mode)
+        normalizedFilters.modes.length > 0 &&
+        !normalizedFilters.modes.includes(a.execution_mode)
       ) {
         return false;
       }
       if (
-        filters.triggerKinds.length > 0 &&
-        !(a.trigger_kinds ?? []).some((k) => filters.triggerKinds.includes(k))
+        normalizedFilters.triggerKinds.length > 0 &&
+        !(a.trigger_kinds ?? []).some((k) => normalizedFilters.triggerKinds.includes(k))
       ) {
         return false;
       }
       if (
-        filters.creators.length > 0 &&
-        !filters.creators.includes(
+        normalizedFilters.creators.length > 0 &&
+        !normalizedFilters.creators.includes(
           actorFilterValue(a.created_by_type, a.created_by_id),
         )
+      ) {
+        return false;
+      }
+      if (
+        normalizedFilters.projects.length > 0 &&
+        !normalizedFilters.projects.includes(a.project_id ?? "__no_project__")
+      ) {
+        return false;
+      }
+      if (
+        normalizedFilters.views.length > 0 &&
+        !normalizedFilters.views.includes(a.issue_view_id ?? "__no_view__")
       ) {
         return false;
       }
@@ -343,7 +364,7 @@ function AutopilotList() {
       return (av - bv) * dir || a.title.localeCompare(b.title);
     });
     return filtered;
-  }, [scopeRows, filters, sortField, sortDirection]);
+  }, [scopeRows, normalizedFilters, sortField, sortDirection]);
 
   const columns = useMemo<CollectionColumn<Autopilot>[]>(
     () => [
@@ -473,9 +494,11 @@ function AutopilotList() {
         tools={
           <>
             <AutopilotFilterMenu
-              filters={filters}
+              filters={normalizedFilters}
               onToggleFilter={toggleFilter}
               allRows={scopeRows}
+              projects={projects}
+              views={issueViews}
             />
             {narrowed && <CollectionResetButton onClick={clearFilters} />}
           </>

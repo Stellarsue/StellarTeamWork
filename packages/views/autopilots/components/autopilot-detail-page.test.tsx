@@ -49,6 +49,10 @@ vi.mock("@multica/core/projects/queries", () => ({
   projectDetailOptions: () => ({ queryKey: ["project"], queryFn: async () => null }),
   projectListOptions: () => ({ queryKey: ["projects"], queryFn: async () => [] }),
 }));
+vi.mock("@multica/core/issue-views/queries", () => ({
+  issueViewDetailOptions: () => ({ queryKey: ["issue-view"], queryFn: async () => null }),
+  issueViewEverywhereOptions: () => ({ queryKey: ["issue-views"], queryFn: async () => [] }),
+}));
 vi.mock("@multica/core/workspace/queries", () => ({
   memberListOptions: () => ({ queryKey: ["members"], queryFn: async () => [] }),
   agentListOptions: () => ({ queryKey: ["agents"], queryFn: async () => [] }),
