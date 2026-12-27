@@ -105,6 +105,13 @@ type LocalCodexBridgeResponse = {
 let localCodexBridgeWindow: Window | null = null;
 let localCodexBridgeReady: Promise<void> | null = null;
 
+function resetLocalCodexBridge(): void {
+  const bridgeWindow = localCodexBridgeWindow;
+  localCodexBridgeWindow = null;
+  localCodexBridgeReady = null;
+  if (bridgeWindow && !bridgeWindow.closed) bridgeWindow.close();
+}
+
 /**
  * Open the loopback bridge during the user's click gesture. A top-level
  * loopback window is allowed by Chromium even when the Multica page itself is
@@ -148,6 +155,7 @@ export function primeLocalCodexBridge(): void {
     window.addEventListener("message", onMessage);
     timeout = window.setTimeout(() => {
       window.removeEventListener("message", onMessage);
+      resetLocalCodexBridge();
       reject(new Error("本地 Codex Gateway 桥接窗口加载超时"));
     }, 10_000);
   });
@@ -168,7 +176,12 @@ async function requestViaLoopbackBridge(
   const bridgeWindow = localCodexBridgeWindow;
   const bridgeReady = localCodexBridgeReady;
   if (!bridgeWindow || !bridgeReady) throw new Error("本地 Codex 桥接窗口不可用");
-  await bridgeReady;
+  try {
+    await bridgeReady;
+  } catch (error) {
+    resetLocalCodexBridge();
+    throw error;
+  }
   const requestId =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
