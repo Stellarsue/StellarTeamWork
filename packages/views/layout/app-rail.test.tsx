@@ -111,7 +111,7 @@ function CollapseButton() {
   );
 }
 
-function renderRail(children?: ReactNode, rail: ReactNode = <AppRail />) {
+function renderRail(children?: ReactNode, rail: ReactNode = <AppRail />, localCodexHref?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -120,7 +120,7 @@ function renderRail(children?: ReactNode, rail: ReactNode = <AppRail />) {
   const tree = () => (
     <QueryClientProvider client={client}>
       <SidebarProvider>
-        <AppShellProvider>
+        <AppShellProvider localCodexHref={localCodexHref}>
           {rail}
           <CollapseButton />
           {children}
@@ -228,6 +228,11 @@ describe("AppRail spaces", () => {
     state.pathname = "/acme/runtimes";
     renderRail();
     expect(link("/acme/agents")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("does not render the local Codex entry in the rail", () => {
+    renderRail(undefined, <AppRail />, "/auth/local-codex/");
+    expect(document.querySelector('a[data-local-codex="true"]')).toBeNull();
   });
 });
 
