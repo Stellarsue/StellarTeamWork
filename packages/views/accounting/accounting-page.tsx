@@ -7,6 +7,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Input } from "@multica/ui/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { accountingEntriesOptions, accountingSummaryOptions, sortAccountingEntries } from "@multica/core/accounting/queries";
@@ -77,6 +78,7 @@ export function AccountingPage() {
   const [month, setMonth] = useState(currentMonth);
   const [draft, setDraft] = useState("");
   const [categoryOverride, setCategoryOverride] = useState("");
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const bounds = useMemo(() => monthBounds(month), [month]);
   const entriesQuery = useQuery(accountingEntriesOptions(workspaceId, bounds));
   const summaryQuery = useQuery(accountingSummaryOptions(workspaceId, month));
@@ -154,32 +156,6 @@ export function AccountingPage() {
               让智能体分析本月
             </Button>
           </div>
-          <div className="rounded-xl border bg-surface-raised p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-medium text-foreground">消费类别</p>
-              <span className="text-xs text-muted-foreground">{categorySummary.length} 类</span>
-            </div>
-            {categorySummary.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">记下一笔后显示分类统计。</p>
-            ) : (
-              <div className="mt-3 space-y-3">
-                {categorySummary.map(([category, amount]) => {
-                  const percentage = Number(summary?.total) > 0 ? (Number(amount) / Number(summary?.total)) * 100 : 0;
-                  return (
-                    <div key={category} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-3 text-xs">
-                        <span className="truncate">{category || "其他"}</span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">{formatMoney(amount)}</span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${category || "其他"}占比 ${percentage.toFixed(0)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
-                        <div className="h-full rounded-full bg-brand" style={{ width: `${percentage}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
           <div className="rounded-xl border bg-surface-raised p-4 text-sm text-muted-foreground">
             <p className="font-medium text-foreground">怎么记</p>
             <p className="mt-1">直接发送“午饭 35”或“打车 18.5”，金额会自动识别，发送时间会作为消费时间保存。</p>
@@ -188,7 +164,13 @@ export function AccountingPage() {
       </ListColumn>
 
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <PageHeader><h1 className="text-title-sm font-semibold">记账对话</h1></PageHeader>
+        <PageHeader>
+          <h1 className="min-w-0 flex-1 truncate text-title-sm font-semibold">记账对话</h1>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setSummaryOpen(true)} aria-label="查看消费类别统计">
+            <BarChart3 className="size-4" />
+            消费统计
+          </Button>
+        </PageHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
             <div className="rounded-2xl border bg-surface-raised p-5 shadow-sm">
@@ -228,7 +210,6 @@ export function AccountingPage() {
             <div className="rounded-2xl border bg-surface-raised">
               <div className="flex items-center justify-between border-b px-5 py-4">
                 <div><h2 className="font-semibold">{month} 消费记录</h2><p className="mt-0.5 text-xs text-muted-foreground">按消费时间倒序</p></div>
-                <BarChart3 className="size-5 text-muted-foreground" />
               </div>
               {entries.length === 0 ? (
                 <div className="px-5 py-12 text-center text-sm text-muted-foreground">还没有记录，先发送一笔消费吧。</div>
@@ -248,6 +229,43 @@ export function AccountingPage() {
           </div>
         </div>
       </section>
+      <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{month} 消费类别统计</DialogTitle>
+            <DialogDescription>按消费类别查看本月支出金额和占比。</DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border bg-muted/30 p-4">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="text-xs text-muted-foreground">本月总支出</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(summary?.total ?? "0")}</p>
+              </div>
+              <span className="text-sm text-muted-foreground">共 {summary?.count ?? 0} 笔</span>
+            </div>
+          </div>
+          {categorySummary.length === 0 ? (
+            <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">记下一笔消费后，这里会显示类别统计。</div>
+          ) : (
+            <div className="space-y-4">
+              {categorySummary.map(([category, amount]) => {
+                const percentage = Number(summary?.total) > 0 ? (Number(amount) / Number(summary?.total)) * 100 : 0;
+                return (
+                  <div key={category} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="truncate">{category || "其他"}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">{formatMoney(amount)} · {percentage.toFixed(0)}%</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${category || "其他"}占比 ${percentage.toFixed(0)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
+                      <div className="h-full rounded-full bg-brand" style={{ width: `${percentage}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
