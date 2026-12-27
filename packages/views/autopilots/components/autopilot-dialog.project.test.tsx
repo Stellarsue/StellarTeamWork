@@ -47,6 +47,13 @@ vi.mock("@multica/core/projects/queries", () => ({
   }),
 }));
 
+vi.mock("@multica/core/issue-views/queries", () => ({
+  issueViewEverywhereOptions: (wsId: string) => ({
+    queryKey: ["issue-views", wsId],
+    queryFn: async () => [],
+  }),
+}));
+
 vi.mock("@multica/core/autopilots/queries", () => ({
   cronPreviewOptions: (wsId: string, expr: string, tz: string) => ({
     queryKey: ["cron-preview", wsId, expr, tz],
@@ -131,6 +138,12 @@ vi.mock("../../projects/components/project-picker", () => ({
         pick Fleet
       </button>
     </div>
+  ),
+}));
+
+vi.mock("./pickers/issue-view-picker", () => ({
+  IssueViewPicker: ({ triggerRender }: { triggerRender: React.ReactElement }) => (
+    <div>{triggerRender}</div>
   ),
 }));
 

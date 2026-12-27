@@ -41,6 +41,7 @@ import { useCurrentWorkspace } from "@multica/core/paths";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import { projectListOptions } from "@multica/core/projects/queries";
+import { issueViewEverywhereOptions } from "@multica/core/issue-views/queries";
 import {
   useCreateAutopilot,
   useCreateAutopilotTrigger,
@@ -62,6 +63,7 @@ import { SegmentedToggle } from "../../common/segmented-toggle";
 import { ProjectPicker } from "../../projects/components/project-picker";
 import { ProjectIcon } from "../../projects/components/project-icon";
 import { AgentPicker, type AssigneeSelection } from "./pickers/agent-picker";
+import { IssueViewPicker } from "./pickers/issue-view-picker";
 import { SubscriberMultiSelect } from "./subscriber-multi-select";
 import { AutopilotAccessManager } from "./autopilot-access-manager";
 import { ScheduleEditor } from "./schedule-editor/schedule-editor";
@@ -81,6 +83,7 @@ export interface AutopilotInitial {
   title: string;
   description: string;
   project_id: string | null;
+  issue_view_id?: string | null;
   assignee_type: AutopilotAssigneeType;
   assignee_id: string;
   execution_mode: AutopilotExecutionMode;
@@ -127,6 +130,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
   const { data: agents = [] } = useQuery(agentListOptions(wsId));
   const { data: squads = [] } = useQuery(squadListOptions(wsId));
   const { data: projects = [] } = useQuery(projectListOptions(wsId));
+  const { data: issueViews = [] } = useQuery(issueViewEverywhereOptions(wsId));
   const [isExpanded, setIsExpanded] = useState(false);
 
   const isCreate = props.mode === "create";
@@ -142,6 +146,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
   const runbookRef = useRef<ContentEditorRef>(null);
   const [description, setDescription] = useState(initial.description ?? "");
   const [projectId, setProjectId] = useState<string | null>(initial.project_id ?? null);
+  const [issueViewId, setIssueViewId] = useState<string | null>(initial.issue_view_id ?? null);
   const [assigneeType, setAssigneeType] = useState<AutopilotAssigneeType>(
     initial.assignee_type ?? "agent",
   );
@@ -248,6 +253,21 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
     [projects, projectId],
   );
 
+  const handleExecutionModeChange = (next: AutopilotExecutionMode) => {
+    setExecutionMode(next);
+    if (next === "run_only") setIssueViewId(null);
+  };
+
+  const handleProjectChange = (nextProjectId: string | null) => {
+    if (nextProjectId !== projectId && issueViewId) {
+      const selectedView = issueViews.find((view) => view.id === issueViewId);
+      if (selectedView?.scope_type === "project" && selectedView.scope_id !== nextProjectId) {
+        setIssueViewId(null);
+      }
+    }
+    setProjectId(nextProjectId);
+  };
+
   const handleAssigneeChange = (next: AssigneeSelection) => {
     setAssigneeType(next.type);
     setAssigneeId(next.id);
@@ -322,6 +342,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
           assignee_type: assigneeType,
           assignee_id: assigneeId,
           execution_mode: executionMode,
+          issue_view_id: executionMode === "create_issue" ? issueViewId : null,
           subscribers: subscriberUserIds.map((user_id) => ({
             user_type: "member" as const,
             user_id,
@@ -371,6 +392,9 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
         if (title !== opened.title) changes.title = title.trim();
         if (runbook !== opened.description) changes.description = runbook.trim() || null;
         if (projectId !== opened.project_id) changes.project_id = projectId;
+        if (issueViewId !== (opened.issue_view_id ?? null)) {
+          changes.issue_view_id = executionMode === "create_issue" ? issueViewId : null;
+        }
         if (assigneeType !== opened.assignee_type || assigneeId !== opened.assignee_id) {
           changes.assignee_type = assigneeType;
           changes.assignee_id = assigneeId;
@@ -610,7 +634,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
               errorId={assigneeErrorId}
             />
 
-            <OutputModeSection mode={executionMode} onChange={setExecutionMode} />
+            <OutputModeSection mode={executionMode} onChange={handleExecutionModeChange} />
 
             {/* Shown for BOTH output modes (MUL-6681). The project is not only
                 issue routing: for a run_only autopilot it is the ONLY source of
@@ -623,8 +647,21 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
             <ProjectSection
               projectId={projectId}
               selectedProject={selectedProject}
-              onChange={setProjectId}
+              onChange={handleProjectChange}
             />
+
+            {executionMode === "create_issue" && (
+              <IssueViewSection
+                issueViewId={issueViewId}
+                projectId={projectId}
+                onChange={setIssueViewId}
+                onSelect={(view) => {
+                  if (view.scope_type === "project" && view.scope_id) {
+                    setProjectId(view.scope_id);
+                  }
+                }}
+              />
+            )}
 
             {executionMode === "create_issue" && (
               <SubscribersSection
@@ -921,6 +958,44 @@ function ProjectSection({
             </span>
             <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
           </button>
+        }
+      />
+    </div>
+  );
+}
+
+function IssueViewSection({
+  issueViewId,
+  projectId,
+  onChange,
+  onSelect,
+}: {
+  issueViewId: string | null;
+  projectId: string | null;
+  onChange: (issueViewId: string | null) => void;
+  onSelect: (view: import("@multica/core/api/schemas").IssueView) => void;
+}) {
+  const { t } = useT("autopilots");
+  return (
+    <div>
+      <SectionLabel>{t(($) => $.dialog.section_view)}</SectionLabel>
+      <p className="mb-2 text-micro text-muted-foreground">
+        {t(($) => $.dialog.view_hint)}
+      </p>
+      <IssueViewPicker
+        issueViewId={issueViewId}
+        projectId={projectId}
+        onUpdate={onChange}
+        onSelect={onSelect}
+        align="start"
+        triggerRender={
+          <button
+            type="button"
+            className={cn(
+              "w-full flex items-center gap-2.5 rounded-md border bg-background px-3 py-2 text-left",
+              "hover:bg-accent/40 transition-colors cursor-pointer",
+            )}
+          />
         }
       />
     </div>

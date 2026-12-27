@@ -47,6 +47,13 @@ vi.mock("@multica/core/projects/queries", () => ({
   }),
 }));
 
+vi.mock("@multica/core/issue-views/queries", () => ({
+  issueViewEverywhereOptions: (wsId: string) => ({
+    queryKey: ["issue-views", wsId],
+    queryFn: async () => [],
+  }),
+}));
+
 vi.mock("@multica/core/autopilots/queries", () => ({
   cronPreviewOptions: (wsId: string, expr: string, tz: string) => ({
     queryKey: ["cron-preview", wsId, expr, tz],

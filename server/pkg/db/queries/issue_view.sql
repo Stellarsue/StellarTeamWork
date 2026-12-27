@@ -40,6 +40,13 @@ WHERE workspace_id = $1 AND owner_id = $2;
 SELECT * FROM issue_view
 WHERE id = $1 AND workspace_id = $2;
 
+-- Autopilot saves and dispatches lock the view while validating it and adding
+-- an issue membership. This serializes those writes with view deletion.
+-- name: LockIssueViewForUpdate :one
+SELECT * FROM issue_view
+WHERE id = $1 AND workspace_id = $2
+FOR UPDATE;
+
 -- name: UpdateIssueView :one
 -- Optimistic concurrency: the row only updates when the caller's revision
 -- matches; zero rows back means either a stale revision (409) or a vanished
@@ -77,8 +84,16 @@ swept_pins AS (
 swept_summaries AS (
     DELETE FROM issue_view_summary
     WHERE issue_view_summary.view_id IN (SELECT deleted.id FROM deleted)
+),
+cleared_autopilots AS (
+    UPDATE autopilot
+    SET issue_view_id = NULL, updated_at = now()
+    WHERE issue_view_id IN (SELECT deleted.id FROM deleted)
+    RETURNING id
 )
-SELECT deleted.id FROM deleted;
+SELECT deleted.id
+FROM deleted
+CROSS JOIN (SELECT count(*) FROM cleared_autopilots) AS cleared;
 
 -- name: ListIssueViewsForIssue :many
 SELECT v.*
@@ -111,6 +126,12 @@ WITH deleted AS (
 swept_issue_memberships AS (
     DELETE FROM issue_view_issue
     WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
+),
+cleared_autopilots AS (
+    UPDATE autopilot
+    SET issue_view_id = NULL, updated_at = now()
+    WHERE issue_view_id IN (SELECT deleted.id FROM deleted)
+    RETURNING id
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'
@@ -130,6 +151,12 @@ WITH deleted AS (
 swept_issue_memberships AS (
     DELETE FROM issue_view_issue
     WHERE issue_view_issue.view_id IN (SELECT deleted.id FROM deleted)
+),
+cleared_autopilots AS (
+    UPDATE autopilot
+    SET issue_view_id = NULL, updated_at = now()
+    WHERE issue_view_id IN (SELECT deleted.id FROM deleted)
+    RETURNING id
 )
 DELETE FROM pinned_item
 WHERE pinned_item.item_type = 'view'

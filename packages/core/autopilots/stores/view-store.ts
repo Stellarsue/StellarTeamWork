@@ -43,6 +43,8 @@ export interface AutopilotListFilters {
   modes: string[];
   triggerKinds: string[];
   creators: string[];
+  projects: string[];
+  views: string[];
 }
 
 export const EMPTY_AUTOPILOT_FILTERS: AutopilotListFilters = {
@@ -50,6 +52,8 @@ export const EMPTY_AUTOPILOT_FILTERS: AutopilotListFilters = {
   modes: [],
   triggerKinds: [],
   creators: [],
+  projects: [],
+  views: [],
 };
 
 // User-hideable columns. Name and the structural columns (checkbox, kebab)

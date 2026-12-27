@@ -1,6 +1,7 @@
 "use client";
 
 import type { Autopilot } from "@multica/core/types";
+import type { IssueView } from "@multica/core/api/schemas";
 import type { AutopilotListFilters } from "@multica/core/autopilots/stores";
 import { useActorName } from "@multica/core/workspace/hooks";
 import {
@@ -16,6 +17,7 @@ import { ActorAvatar } from "../../common/actor-avatar";
 import { FILTER_ITEM_CLASS, HoverCheck } from "../../common/hover-check";
 import { useT } from "../../i18n";
 import { CollectionFilterButton } from "../../layout/collection-page";
+import { FolderKanban, ListTodo } from "@multica/ui/icons";
 
 // Composite "type:id" value for polymorphic actor filter dimensions, so the
 // string[] filter store can hold agent/squad/member references alike.
@@ -25,15 +27,33 @@ export function actorFilterValue(type: string, id: string): string {
 
 const MODES = ["create_issue", "run_only"] as const;
 const TRIGGER_KINDS = ["schedule", "webhook", "api"] as const;
+const NO_PROJECT_FILTER = "__no_project__";
+const NO_VIEW_FILTER = "__no_view__";
+
+export function normalizeAutopilotListFilters(
+  filters: Partial<AutopilotListFilters> | null | undefined,
+): AutopilotListFilters {
+  return {
+    assignees: filters?.assignees ?? [],
+    modes: filters?.modes ?? [],
+    triggerKinds: filters?.triggerKinds ?? [],
+    creators: filters?.creators ?? [],
+    projects: filters?.projects ?? [],
+    views: filters?.views ?? [],
+  };
+}
 
 export function countActiveFilterDimensions(
-  filters: AutopilotListFilters,
+  filters: Partial<AutopilotListFilters> | null | undefined,
 ): number {
+  const normalized = normalizeAutopilotListFilters(filters);
   let count = 0;
-  if (filters.assignees.length > 0) count++;
-  if (filters.modes.length > 0) count++;
-  if (filters.triggerKinds.length > 0) count++;
-  if (filters.creators.length > 0) count++;
+  if (normalized.assignees.length > 0) count++;
+  if (normalized.modes.length > 0) count++;
+  if (normalized.triggerKinds.length > 0) count++;
+  if (normalized.creators.length > 0) count++;
+  if (normalized.projects.length > 0) count++;
+  if (normalized.views.length > 0) count++;
   return count;
 }
 
@@ -42,18 +62,23 @@ export function countActiveFilterDimensions(
  * never appears here.
  */
 export function AutopilotFilterMenu({
-  filters,
+  filters: rawFilters,
   onToggleFilter,
   allRows,
+  projects,
+  views,
 }: {
   filters: AutopilotListFilters;
   onToggleFilter: (key: keyof AutopilotListFilters, value: string) => void;
   /** Rows within the current scope, unfiltered — option lists and counts
    *  derive from this set. */
   allRows: Autopilot[];
+  projects: Array<{ id: string; title: string }>;
+  views: IssueView[];
 }) {
   const { t } = useT("autopilots");
   const { getActorName } = useActorName();
+  const filters = normalizeAutopilotListFilters(rawFilters);
 
   // Option lists with counts, derived from the scope's unfiltered rows so
   // toggling one dimension doesn't make the others' options vanish.
@@ -67,6 +92,8 @@ export function AutopilotFilterMenu({
   >();
   const modeCounts = new Map<string, number>();
   const triggerKindCounts = new Map<string, number>();
+  const projectCounts = new Map<string, number>();
+  const viewCounts = new Map<string, number>();
   for (const row of allRows) {
     const aKey = actorFilterValue(row.assignee_type, row.assignee_id);
     const a = assigneeOptions.get(aKey);
@@ -93,7 +120,14 @@ export function AutopilotFilterMenu({
     for (const kind of row.trigger_kinds ?? []) {
       triggerKindCounts.set(kind, (triggerKindCounts.get(kind) ?? 0) + 1);
     }
+    const projectKey = row.project_id ?? NO_PROJECT_FILTER;
+    projectCounts.set(projectKey, (projectCounts.get(projectKey) ?? 0) + 1);
+    const viewKey = row.issue_view_id ?? NO_VIEW_FILTER;
+    viewCounts.set(viewKey, (viewCounts.get(viewKey) ?? 0) + 1);
   }
+
+  const projectNames = new Map(projects.map((project) => [project.id, project.title]));
+  const viewNames = new Map(views.map((view) => [view.id, view.name]));
 
   const countBadge = (n: number) => (
     <span className="ml-auto pl-3 text-caption text-muted-foreground">{n}</span>
@@ -137,6 +171,68 @@ export function AutopilotFilterMenu({
                 </DropdownMenuCheckboxItem>
               ),
             )}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+
+        {/* Project */}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <span className="flex-1">{t(($) => $.toolbar.section_project)}</span>
+            {filters.projects.length > 0 && (
+              <span className="text-caption font-medium text-primary">
+                {filters.projects.length}
+              </span>
+            )}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-72 w-auto min-w-48 overflow-y-auto">
+            {[...projectCounts.entries()].map(([value, count]) => (
+              <DropdownMenuCheckboxItem
+                key={value}
+                checked={filters.projects.includes(value)}
+                onCheckedChange={() => onToggleFilter("projects", value)}
+                className={FILTER_ITEM_CLASS}
+              >
+                <HoverCheck checked={filters.projects.includes(value)} />
+                <FolderKanban className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 truncate">
+                  {value === NO_PROJECT_FILTER
+                    ? t(($) => $.toolbar.no_project)
+                    : projectNames.get(value) ?? value}
+                </span>
+                {countBadge(count)}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+
+        {/* Saved issue view */}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <span className="flex-1">{t(($) => $.toolbar.section_view)}</span>
+            {filters.views.length > 0 && (
+              <span className="text-caption font-medium text-primary">
+                {filters.views.length}
+              </span>
+            )}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-72 w-auto min-w-48 overflow-y-auto">
+            {[...viewCounts.entries()].map(([value, count]) => (
+              <DropdownMenuCheckboxItem
+                key={value}
+                checked={filters.views.includes(value)}
+                onCheckedChange={() => onToggleFilter("views", value)}
+                className={FILTER_ITEM_CLASS}
+              >
+                <HoverCheck checked={filters.views.includes(value)} />
+                <ListTodo className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 truncate">
+                  {value === NO_VIEW_FILTER
+                    ? t(($) => $.toolbar.no_view)
+                    : viewNames.get(value) ?? value}
+                </span>
+                {countBadge(count)}
+              </DropdownMenuCheckboxItem>
+            ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 

@@ -887,6 +887,45 @@ func (s *AutopilotService) dispatchCreateIssue(ctx context.Context, ap db.Autopi
 		return classifyIssueNumberCollision(fmt.Errorf("create issue: %w", err), issueNumber)
 	}
 
+	// Manual saved views are explicit membership destinations. Keep the view
+	// locked through the issue insert so a concurrent view deletion cannot leave
+	// a newly created issue associated with a vanished destination.
+	if currentAutopilot.IssueViewID.Valid {
+		view, err := qtx.LockIssueViewForUpdate(ctx, db.GetIssueViewParams{
+			ID:          currentAutopilot.IssueViewID,
+			WorkspaceID: currentAutopilot.WorkspaceID,
+		})
+		if err != nil {
+			return fmt.Errorf("lock autopilot issue view: %w", err)
+		}
+		if view.AssignmentMode != "manual" {
+			return fmt.Errorf("autopilot issue view is not manual")
+		}
+		if view.ScopeType == "project" && (!projectID.Valid || view.ScopeID != projectID) {
+			return fmt.Errorf("autopilot issue view project does not match the autopilot project")
+		}
+		// The save path locks the view before the autopilot row. Recheck both
+		// fields under that same order so an edit that retargets the autopilot
+		// after the refresh cannot put this issue in the old view.
+		lockedAutopilot, err := qtx.LockAutopilotForUpdate(ctx, db.LockAutopilotForUpdateParams{
+			ID:          currentAutopilot.ID,
+			WorkspaceID: currentAutopilot.WorkspaceID,
+		})
+		if err != nil {
+			return fmt.Errorf("lock autopilot before adding issue to view: %w", err)
+		}
+		if lockedAutopilot.ProjectID != projectID || lockedAutopilot.IssueViewID != currentAutopilot.IssueViewID {
+			return fmt.Errorf("autopilot changed while adding issue to view")
+		}
+		if err := qtx.AddIssueViewIssue(ctx, db.AddIssueViewIssueParams{
+			WorkspaceID: currentAutopilot.WorkspaceID,
+			ViewID:      view.ID,
+			IssueID:     issue.ID,
+		}); err != nil {
+			return fmt.Errorf("add issue to autopilot view: %w", err)
+		}
+	}
+
 	// Fan out the default subscriber template inside the same tx as the
 	// issue insert, before EventIssueCreated fires — so notification
 	// listeners see the full subscriber set on the first event instead of
