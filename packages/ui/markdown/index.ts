@@ -8,6 +8,7 @@ export {
   ISSUE_IDENTIFIER_PATTERN,
 } from './issue-identifiers'
 export { preprocessMentionShortcodes } from './mentions'
+export { normalizeLatexDisplayMath, remarkLatexDelimiters } from './math'
 export { markdownSanitizeSchema, markdownUrlTransform } from './sanitize'
 export {
   preprocessFileCards,

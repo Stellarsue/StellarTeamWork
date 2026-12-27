@@ -4,15 +4,8 @@ import { findCodeRanges, preprocessLinks } from "@multica/ui/markdown/linkify";
 import { preprocessMentionShortcodes } from "@multica/ui/markdown/mentions";
 import { preprocessFileCards } from "@multica/ui/markdown/file-cards";
 import { preprocessIssueIdentifiers } from "@multica/ui/markdown/issue-identifiers";
+import { normalizeLatexDisplayMath } from "@multica/ui/markdown/math";
 import { stripChannelMediaMarkers } from "@multica/core/types/attachment-url";
-
-const LATEX_DISPLAY_DELIMITER_RE = /\\\[([\s\S]*?)\\\]/g;
-const LATEX_INLINE_DELIMITER_RE = /(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g;
-// Some pasted Markdown escapes the dollar signs used for display math, which
-// leaves `\\$$` as literal text and shifts every later `$$` delimiter. Only
-// normalize line-only fences so a prose string containing a dollar amount is
-// left untouched.
-const ESCAPED_DOLLAR_DISPLAY_FENCE_RE = /(^|\r?\n)([ \t]*)\\+\$\$([ \t]*)(?=\r?\n|$)/g;
 
 // A bare URL is promoted only when it identifies a known image format. This
 // keeps ordinary links and image-like endpoints that return HTML or JSON as
@@ -83,43 +76,6 @@ export function preprocessImageLinks(markdown: string): string {
     },
   );
   return changed ? result : markdown;
-}
-
-function looksLikeLatexExpression(value: string): boolean {
-  return /\\[a-zA-Z]+|[_^{}]|[=]/u.test(value);
-}
-
-/**
- * Markdown authors commonly paste LaTeX display delimiters as `\[` and `\]`.
- * remark-math intentionally follows dollar-delimited Markdown, so normalize
- * clear equation blocks before either the readonly renderer or Tiptap parses
- * the source. Escaped Markdown links such as `\[label\](url)` stay untouched.
- */
-function normalizeLatexDisplayMath(markdown: string): string {
-  const withDollarFences = markdown.replace(
-    ESCAPED_DOLLAR_DISPLAY_FENCE_RE,
-    (_match, prefix: string, indent: string, trailing: string) =>
-      `${prefix}${indent}$$${trailing}`,
-  );
-
-  const withDisplayMath = withDollarFences.replace(
-    LATEX_DISPLAY_DELIMITER_RE,
-    (match, expression: string, offset: number, source: string) => {
-      const after = source.slice(offset + match.length);
-      if (/^\s*\(/u.test(after) || !looksLikeLatexExpression(expression)) return match;
-      const body = expression.trim();
-      return `$$\n${body}\n$$`;
-    },
-  );
-
-  // CommonMark consumes a single backslash before `(` or `)` as an escape
-  // before remark plugins can see it. Double only the delimiters so the
-  // inline-delimiter plugin receives the original `\(...\)` pair while TeX
-  // commands inside the expression keep their original backslashes.
-  return withDisplayMath.replace(
-    LATEX_INLINE_DELIMITER_RE,
-    (_match, expression: string) => `\\\\(${expression}\\\\)`,
-  );
 }
 
 /**

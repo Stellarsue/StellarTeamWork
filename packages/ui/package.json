@@ -18,6 +18,7 @@
     "./markdown/mentions": "./markdown/mentions.ts",
     "./markdown/file-cards": "./markdown/file-cards.ts",
     "./markdown/issue-identifiers": "./markdown/issue-identifiers.ts",
+    "./markdown/math": "./markdown/math.ts",
     "./markdown/sanitize": "./markdown/sanitize.ts",
     "./hooks/*": "./hooks/*.ts",
     "./lib/utils": "./lib/utils.ts",

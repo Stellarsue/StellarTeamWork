@@ -16,6 +16,7 @@ import { isAllowedFileCardHref, preprocessFileCards } from './file-cards'
 import { preprocessLinks } from './linkify'
 import { preprocessIssueIdentifiers } from './issue-identifiers'
 import { preprocessMentionShortcodes } from './mentions'
+import { normalizeLatexDisplayMath, remarkLatexDelimiters } from './math'
 import { markdownSanitizeSchema, markdownUrlTransform } from './sanitize'
 import 'katex/dist/katex.min.css'
 import './markdown.css'
@@ -453,7 +454,8 @@ export function Markdown({
   // existing markdown links and skip them.
   const processedContent = React.useMemo(
     () => {
-      let result = preprocessMentionShortcodes(children)
+      let result = normalizeLatexDisplayMath(children)
+      result = preprocessMentionShortcodes(result)
       if (autolinkIssueIdentifiers) result = preprocessIssueIdentifiers(result)
       result = preprocessLinks(result)
       result = preprocessFileCards(result, cdnDomain ?? '')
@@ -467,6 +469,7 @@ export function Markdown({
       <ReactMarkdown
         remarkPlugins={[
           [remarkMath, { singleDollarTextMath: false }],
+          remarkLatexDelimiters,
           remarkBreaks,
           [remarkGfm, { singleTilde: false }],
         ]}

@@ -31,4 +31,22 @@ describe("dollar amounts in markdown", () => {
     const { container } = render(<Markdown>{"$$\nE = mc^2\n$$"}</Markdown>);
     expect(container.querySelector(".katex")).not.toBeNull();
   });
+
+  it("keeps a GFM table after escaped display math", () => {
+    const content = [
+      String.raw`\$$`,
+      String.raw`\mathbf{m} = \mathbf{M} V`,
+      String.raw`\$$`,
+      "",
+      "| quantity | value |",
+      "| --- | --- |",
+      "| moment | 1 |",
+    ].join("\n");
+
+    const { container } = render(<ReadonlyContent content={content} />);
+
+    expect(container.querySelector(".katex-display")).not.toBeNull();
+    expect(container.querySelector("table")).not.toBeNull();
+    expect(container.textContent).toContain("moment");
+  });
 });
