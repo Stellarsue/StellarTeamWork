@@ -47,7 +47,42 @@ import { paletteColor, useReducedMotion } from "@multica/core/appearance";
 // inaccurate indicator is worse than showing none.
 
 export const BOARD_COL_WIDTH = 280;
+export const BOARD_EMPTY_COL_MAX_WIDTH = 200;
 export const BOARD_CARD_WIDTH = BOARD_COL_WIDTH - 16 - 8; // col(280) - col p-2(16) - droppable p-1(8)
+
+const BOARD_COLUMN_GAP = 16;
+const BOARD_SCROLLER_HORIZONTAL_PADDING = 16;
+const BOARD_MIN_EMPTY_COL_WIDTH = 160;
+
+/**
+ * Fits empty columns into the board's visible width while keeping populated
+ * columns at their card-friendly width. The compact width is a ceiling, so a
+ * narrow window can give empty columns less room and keep more cards visible.
+ */
+export function getBoardEmptyColumnWidth({
+  availableWidth,
+  populatedColumnCount,
+  emptyColumnCount,
+}: {
+  availableWidth: number;
+  populatedColumnCount: number;
+  emptyColumnCount: number;
+}): number {
+  if (emptyColumnCount <= 0 || availableWidth <= 0) return BOARD_EMPTY_COL_MAX_WIDTH;
+
+  const columnCount = populatedColumnCount + emptyColumnCount;
+  const gaps = Math.max(0, columnCount - 1) * BOARD_COLUMN_GAP;
+  const availableForEmpty =
+    availableWidth -
+    BOARD_SCROLLER_HORIZONTAL_PADDING -
+    gaps -
+    populatedColumnCount * BOARD_COL_WIDTH;
+
+  return Math.min(
+    BOARD_EMPTY_COL_MAX_WIDTH,
+    Math.max(BOARD_MIN_EMPTY_COL_WIDTH, Math.floor(availableForEmpty / emptyColumnCount)),
+  );
+}
 
 // Board cards are ~90-140px tall, so ~10 fill a column viewport — unlike the
 // generic VIRTUOSO_SEED_COUNT (30, sized for 36px list rows). The seed mounts
@@ -125,6 +160,8 @@ export const BoardColumn = memo(function BoardColumn({
   projectId?: string;
   onCreateIssue?: (defaults: IssueCreateDefaults) => void;
   sortLabel?: string | null;
+  /** Width calculated from the board viewport for columns without cards. */
+  emptyColumnWidth?: number;
 }) {
   const status = group.status;
   const wsId = useWorkspaceId();
@@ -145,6 +182,8 @@ export const BoardColumn = memo(function BoardColumn({
   const { t } = useT("issues");
   const { t: tCommon } = useT("common");
   const reduceMotion = useReducedMotion();
+  const columnWidth =
+    issueIds.length > 0 ? BOARD_COL_WIDTH : emptyColumnWidth ?? BOARD_EMPTY_COL_MAX_WIDTH;
 
   // Resolve IDs to Issue objects, preserving parent-provided order
   const resolvedIssues = useMemo(
@@ -210,7 +249,7 @@ export const BoardColumn = memo(function BoardColumn({
   return (
     <div
       data-mc="board-column"
-      style={{ width: BOARD_COL_WIDTH }}
+      style={{ width: columnWidth }}
       className={`group/column relative flex shrink-0 flex-col rounded-board-column bg-board-column p-2 transition-shadow duration-150 motion-reduce:transition-none ${
         hint ? "ring-2 ring-brand/30" : ""
       }`}

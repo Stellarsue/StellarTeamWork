@@ -207,6 +207,12 @@
       "view_duplicate": "복제",
       "view_delete": "뷰 삭제",
       "new_issue_here": "이 프로젝트에 새 태스크",
+      "chat_session_move_to_project": "프로젝트로 이동",
+      "chat_session_copy_to_project": "프로젝트로 복사",
+      "chat_session_no_projects": "사용 가능한 다른 프로젝트가 없습니다",
+      "chat_session_moved": "{{name}}(으)로 대화를 이동했습니다",
+      "chat_session_copied": "{{name}}(으)로 대화를 복사했습니다",
+      "chat_session_transfer_failed": "대화 프로젝트를 업데이트하지 못했습니다",
       "development_history": {
         "menu": "개발 기록 보기",
         "create_title": "개발 기록 만들기",

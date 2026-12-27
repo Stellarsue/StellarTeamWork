@@ -16,13 +16,17 @@ import {
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { BookOpenText, Folder, FolderKanban, FolderMinus, FolderOpen, History, MessageSquare, Plus } from "@multica/ui/icons";
+import { BookOpenText, Copy, Folder, FolderInput, FolderKanban, FolderMinus, FolderOpen, History, MessageSquare, Plus } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -44,6 +48,7 @@ import { openCreateIssueWithPreference } from "@multica/core/issues/stores/creat
 import { useSidebarKeptStore } from "@multica/core/issues/stores/sidebar-kept-store";
 import { useSidebarTreeStore, type SidebarIssueSettings } from "@multica/core/issues/stores/sidebar-tree-store";
 import { useModalStore } from "@multica/core/modals";
+import { useCopyChatSession, useSetChatSessionProject } from "@multica/core/chat/mutations";
 import { useWorkspacePaths } from "@multica/core/paths";
 import {
   projectFolderTreeKey,
@@ -78,6 +83,7 @@ import { localCodexThreadHref, primeLocalCodexBridge, type LocalCodexThread } fr
 import { useAppShell } from "../app-shell-context";
 import { ProjectDevelopmentHistoryDialog } from "../project-development-history-dialog";
 import { SessionKnowledgeDialog, type SessionKnowledgeSource } from "../session-knowledge-dialog";
+import { toast } from "sonner";
 
 const DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
 const EMPTY_CHAT_SESSIONS: ChatSession[] = [];
@@ -182,6 +188,8 @@ interface ProjectsSectionProps {
   pathname: string;
   /** Already filtered and ordered by the section's settings. */
   projects: readonly Project[];
+  /** All accessible projects, including projects hidden by sidebar settings. */
+  allProjects?: readonly Project[];
   totalProjects: number;
   plainRowsLit: boolean;
   activeIssueId: string | null;
@@ -210,6 +218,7 @@ export function ProjectsSection({
   litSource,
   locatedSource,
   sessions = EMPTY_CHAT_SESSIONS,
+  allProjects,
   activeChatSessionId = null,
   localCodexThreads = [],
   localCodexProjectLinks = {},
@@ -231,6 +240,7 @@ export function ProjectsSection({
     [projects, folders.folders, folders.folderOf, projectSettings, projectOrder],
   );
   const topIds = useMemo(() => rows.map((row) => row.id), [rows]);
+  const projectChoices = allProjects ?? projects;
   const placement = useMemo(() => projectRowPlacement(rows), [rows]);
   const collisionDetection = useMemo(
     () => projectCollisionDetection(placement, folders.canFile),
@@ -294,6 +304,7 @@ export function ProjectsSection({
       wsId={wsId}
       userId={userId}
       project={project}
+      projectChoices={projectChoices}
       active={activeProjectId === project.id}
       showCount={projectSettings.showCount}
       minimalIcon={projectSettings.minimalIcons}
@@ -846,10 +857,52 @@ function LocalCodexThreadList({
   );
 }
 
+function ChatSessionProjectSubmenu({
+  icon,
+  label,
+  projects,
+  currentProjectId,
+  emptyLabel,
+  onSelect,
+}: {
+  icon: ReactNode;
+  label: string;
+  projects: readonly Project[];
+  currentProjectId: string;
+  emptyLabel: string;
+  onSelect: (project: Project) => void;
+}) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        {icon}
+        <span className="flex-1">{label}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="max-h-80 min-w-52">
+        {projects.length === 0 ? (
+          <DropdownMenuItem disabled>{emptyLabel}</DropdownMenuItem>
+        ) : (
+          projects.map((target) => (
+            <DropdownMenuItem
+              key={target.id}
+              disabled={target.id === currentProjectId}
+              onClick={() => onSelect(target)}
+            >
+              <FolderKanban className="size-3.5" />
+              <span className="min-w-0 truncate">{target.title}</span>
+            </DropdownMenuItem>
+          ))
+        )}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
 function ProjectTreeItem({
   wsId,
   userId,
   project,
+  projectChoices,
   active,
   showCount,
   minimalIcon,
@@ -866,6 +919,7 @@ function ProjectTreeItem({
   wsId: string;
   userId: string | undefined;
   project: Project;
+  projectChoices: readonly Project[];
   active: boolean;
   showCount: boolean;
   minimalIcon: boolean;
@@ -903,6 +957,27 @@ function ProjectTreeItem({
   const sessionMenu = useRowMenu();
   const [sessionMenuId, setSessionMenuId] = useState<string | null>(null);
   const sessionMenuSource = sessionMenuId ? sessions.find((session) => session.id === sessionMenuId) : undefined;
+  const setSessionProject = useSetChatSessionProject();
+  const copyChatSession = useCopyChatSession();
+  const targetProjects = projectChoices.filter(
+    (candidate) => candidate.id !== project.id && !candidate.archived_at,
+  );
+  const moveSessionToProject = async (session: ChatSession, target: Project) => {
+    try {
+      await setSessionProject.mutateAsync({ sessionId: session.id, projectId: target.id });
+      toast.success(t(($) => $.panels.work.chat_session_moved, { name: target.title }));
+    } catch {
+      toast.error(t(($) => $.panels.work.chat_session_transfer_failed));
+    }
+  };
+  const copySessionToProject = async (session: ChatSession, target: Project) => {
+    try {
+      await copyChatSession.mutateAsync({ sessionId: session.id, projectId: target.id });
+      toast.success(t(($) => $.panels.work.chat_session_copied, { name: target.title }));
+    } catch {
+      toast.error(t(($) => $.panels.work.chat_session_transfer_failed));
+    }
+  };
   const sessionActions: RowActionItem[] = sessionMenuSource
     ? [{
         key: "generate-knowledge",
@@ -1052,6 +1127,29 @@ function ProjectTreeItem({
           }
         }}
         groups={[sessionActions]}
+        trailing={
+          sessionMenuSource ? (
+            <>
+              <DropdownMenuSeparator />
+              <ChatSessionProjectSubmenu
+                icon={<FolderInput className="size-3.5" />}
+                label={t(($) => $.panels.work.chat_session_move_to_project)}
+                projects={targetProjects}
+                currentProjectId={project.id}
+                emptyLabel={t(($) => $.panels.work.chat_session_no_projects)}
+                onSelect={(target) => void moveSessionToProject(sessionMenuSource, target)}
+              />
+              <ChatSessionProjectSubmenu
+                icon={<Copy className="size-3.5" />}
+                label={t(($) => $.panels.work.chat_session_copy_to_project)}
+                projects={targetProjects}
+                currentProjectId={project.id}
+                emptyLabel={t(($) => $.panels.work.chat_session_no_projects)}
+                onSelect={(target) => void copySessionToProject(sessionMenuSource, target)}
+              />
+            </>
+          ) : null
+        }
       />
     </li>
   );

@@ -207,6 +207,12 @@
       "view_duplicate": "複製",
       "view_delete": "ビューを削除",
       "new_issue_here": "このプロジェクトに新規タスク",
+      "chat_session_move_to_project": "プロジェクトに移動",
+      "chat_session_copy_to_project": "プロジェクトにコピー",
+      "chat_session_no_projects": "利用できる他のプロジェクトはありません",
+      "chat_session_moved": "{{name}} に会話を移動しました",
+      "chat_session_copied": "{{name}} に会話をコピーしました",
+      "chat_session_transfer_failed": "会話のプロジェクトを更新できませんでした",
       "development_history": {
         "menu": "開発履歴を表示",
         "create_title": "開発履歴を作成",

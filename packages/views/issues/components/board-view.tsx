@@ -3,7 +3,7 @@
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { cn } from "@multica/ui/lib/utils";
 
-import { useState, useCallback, useMemo, useEffect, useRef, memo } from "react";
+import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, memo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   DndContext,
@@ -29,7 +29,12 @@ import { propertyListOptions, useSetIssueProperty, useUnsetIssueProperty } from 
 import { useWorkspaceId } from "@multica/core/hooks";
 import type { IssueGrouping, StaticSortField } from "@multica/core/issues/stores/view-store";
 import { useActorName } from "@multica/core/workspace/hooks";
-import { BoardColumn, BOARD_CARD_WIDTH, type BoardColumnGroup } from "./board-column";
+import {
+  BoardColumn,
+  BOARD_CARD_WIDTH,
+  getBoardEmptyColumnWidth,
+  type BoardColumnGroup,
+} from "./board-column";
 import { BoardWorkflowContext, type BoardWorkflowContextValue } from "./board-workflow-context";
 import {
   issueStatusWorkflow,
@@ -595,13 +600,44 @@ function BoardViewImpl({
   // Tab-session scroll restoration (MUL-4741) for the horizontal column
   // strip; each column's own vertical offset is restored by BoardColumn.
   const restoreScrollRef = useRestoredScrollRef("board");
+  const [boardScrollerElement, setBoardScrollerElement] = useState<HTMLDivElement | null>(null);
+  const [boardScrollerWidth, setBoardScrollerWidth] = useState(0);
+  useLayoutEffect(() => {
+    if (!boardScrollerElement) {
+      setBoardScrollerWidth(0);
+      return;
+    }
+
+    const measure = () => setBoardScrollerWidth(boardScrollerElement.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(boardScrollerElement);
+    return () => observer.disconnect();
+  }, [boardScrollerElement]);
+
   const attachScroller = useCallback(
     (el: HTMLDivElement | null) => {
       pan.ref.current = el;
       restoreScrollRef(el);
+      setBoardScrollerElement(el);
     },
     [pan.ref, restoreScrollRef],
   );
+
+  const populatedColumnCount = useMemo(
+    () => groups.reduce(
+      (count, group) => count + ((columns[group.id] ?? EMPTY_IDS).length > 0 ? 1 : 0),
+      0,
+    ),
+    [columns, groups],
+  );
+  const emptyColumnWidth = getBoardEmptyColumnWidth({
+    availableWidth: boardScrollerWidth,
+    populatedColumnCount,
+    emptyColumnCount: Math.max(0, groups.length - populatedColumnCount),
+  });
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -893,6 +929,7 @@ function BoardViewImpl({
                 issueMap={issueMapRef.current}
                 childProgressMap={childProgressMap}
                 projectMap={projectMap}
+                emptyColumnWidth={emptyColumnWidth}
                 page={statusPagination?.[group.status]}
                 projectId={projectId}
                 onCreateIssue={onCreateIssue}
@@ -907,6 +944,7 @@ function BoardViewImpl({
                   issueMap={issueMapRef.current}
                   childProgressMap={childProgressMap}
                   projectMap={projectMap}
+                  emptyColumnWidth={emptyColumnWidth}
                   page={groupPagination[group.id]!}
                   projectId={projectId}
                   onCreateIssue={onCreateIssue}
@@ -920,6 +958,7 @@ function BoardViewImpl({
                   issueMap={issueMapRef.current}
                   childProgressMap={childProgressMap}
                   projectMap={projectMap}
+                  emptyColumnWidth={emptyColumnWidth}
                   projectId={projectId}
                   onCreateIssue={onCreateIssue}
                   totalCount={group.totalCount}
@@ -993,6 +1032,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
   projectId,
   onCreateIssue,
   sortLabel,
+  emptyColumnWidth,
 }: {
   group: BoardColumnGroup;
   issueIds: string[];
@@ -1003,6 +1043,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
   projectId?: string;
   onCreateIssue?: (defaults: IssueCreateDefaults) => void;
   sortLabel?: string | null;
+  emptyColumnWidth: number;
 }) {
   const footer = page ? (
     <ListLoadMoreFooter
@@ -1025,6 +1066,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
       projectId={projectId}
       onCreateIssue={onCreateIssue}
       sortLabel={sortLabel}
+      emptyColumnWidth={emptyColumnWidth}
       footer={footer}
     />
   );

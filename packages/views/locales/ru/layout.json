@@ -178,6 +178,12 @@
       "all_projects_many": "Всего {{count}} проектов",
       "project_issues_retry": "Повторить",
       "new_issue_here": "Новая задача в этом проекте",
+      "chat_session_move_to_project": "Переместить в проект",
+      "chat_session_copy_to_project": "Копировать в проект",
+      "chat_session_no_projects": "Нет других доступных проектов",
+      "chat_session_moved": "Беседа перемещена в {{name}}",
+      "chat_session_copied": "Беседа скопирована в {{name}}",
+      "chat_session_transfer_failed": "Не удалось обновить проект беседы",
       "development_history": {
         "menu": "Открыть историю разработки",
         "create_title": "Создать историю разработки",

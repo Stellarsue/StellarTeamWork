@@ -212,6 +212,12 @@
       "view_duplicate": "Duplicar",
       "view_delete": "Eliminar vista",
       "new_issue_here": "Nueva tarea en este proyecto",
+      "chat_session_move_to_project": "Mover al proyecto",
+      "chat_session_copy_to_project": "Copiar al proyecto",
+      "chat_session_no_projects": "No hay otros proyectos disponibles",
+      "chat_session_moved": "Conversación movida a {{name}}",
+      "chat_session_copied": "Conversación copiada a {{name}}",
+      "chat_session_transfer_failed": "No se pudo actualizar el proyecto de la conversación",
       "development_history": {
         "menu": "Ver historial de desarrollo",
         "create_title": "Crear historial de desarrollo",
