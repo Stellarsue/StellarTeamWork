@@ -124,6 +124,7 @@ function ViewSummaryCompletionBridge() {
 
 export function IssueViewSummaryHost() {
   const wsId = useWorkspaceId();
+  const queryClient = useQueryClient();
   const viewId = useIssueViewSummaryDialogStore((state) => state.viewId);
   const mode = useIssueViewSummaryDialogStore((state) => state.mode);
   const close = useIssueViewSummaryDialogStore((state) => state.close);
@@ -164,10 +165,10 @@ export function IssueViewSummaryHost() {
         completed_task_count: snapshot.completed_task_count,
       });
       if (!started) throw new Error("总结任务未创建");
+      queryClient.setQueryData(issueViewSummaryKeys.detail(wsId, view.id), started);
       await api.sendChatMessage(session.id, issueViewSummaryPrompt(snapshot), undefined, {
         workspace: { workspaceId: wsId },
       });
-      close();
       toast.success("已开始生成视图总结，完成后会在收件箱通知你");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "启动视图总结失败");
