@@ -207,6 +207,12 @@
       "view_duplicate": "创建副本",
       "view_delete": "删除视图",
       "new_issue_here": "在此项目中新建任务",
+      "chat_session_move_to_project": "移动到项目",
+      "chat_session_copy_to_project": "复制到项目",
+      "chat_session_no_projects": "没有其他可用项目",
+      "chat_session_moved": "会话已移动到 {{name}}",
+      "chat_session_copied": "会话已复制到 {{name}}",
+      "chat_session_transfer_failed": "会话项目更新失败",
       "development_history": {
         "menu": "查看历史开发",
         "create_title": "创建开发历史",

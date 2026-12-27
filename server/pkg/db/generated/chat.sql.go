@@ -813,10 +813,18 @@ func (q *Queries) DeleteChatSession(ctx context.Context, arg DeleteChatSessionPa
 }
 
 const deleteChatSessionAttachments = `-- name: DeleteChatSessionAttachments :many
-DELETE FROM attachment
-WHERE chat_session_id = $1
-   OR chat_message_id = ANY($2::uuid[])
-RETURNING url
+WITH deleted AS (
+    DELETE FROM attachment
+    WHERE chat_session_id = $1
+       OR chat_message_id = ANY($2::uuid[])
+    RETURNING url
+)
+SELECT DISTINCT deleted.url
+FROM deleted
+WHERE NOT EXISTS (
+    SELECT 1 FROM attachment
+    WHERE attachment.url = deleted.url
+)
 `
 
 type DeleteChatSessionAttachmentsParams struct {
@@ -4076,6 +4084,128 @@ func (q *Queries) UpdateChatSessionProject(ctx context.Context, arg UpdateChatSe
 		&i.ExplicitlyCreatedAt,
 	)
 	return i, err
+}
+
+const copyChatSession = `-- name: CopyChatSession :one
+WITH source AS (
+    SELECT workspace_id, agent_id, creator_id, title
+    FROM chat_session
+    WHERE id = $1
+      AND workspace_id = $2
+      AND creator_id = $3
+    FOR KEY SHARE
+)
+INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, project_id, explicitly_created_at)
+SELECT workspace_id, agent_id, creator_id, title, 'active', $4, now()
+FROM source
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+`
+
+type CopyChatSessionParams struct {
+	SourceID    pgtype.UUID `json:"source_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+	ProjectID   pgtype.UUID `json:"project_id"`
+}
+
+func (q *Queries) CopyChatSession(ctx context.Context, arg CopyChatSessionParams) (ChatSession, error) {
+	row := q.db.QueryRow(ctx, copyChatSession, arg.SourceID, arg.WorkspaceID, arg.CreatorID, arg.ProjectID)
+	var i ChatSession
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.AgentID,
+		&i.CreatorID,
+		&i.Title,
+		&i.SessionID,
+		&i.WorkDir,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UnreadSince,
+		&i.RuntimeID,
+		&i.LastReadAt,
+		&i.IsAgentIntro,
+		&i.PinnedAt,
+		&i.ProjectID,
+		&i.ExplicitlyCreatedAt,
+	)
+	return i, err
+}
+
+const copyChatMessage = `-- name: CopyChatMessage :one
+INSERT INTO chat_message (
+    chat_session_id, role, content, failure_reason, elapsed_ms,
+    message_kind, quick_actions, created_at
+)
+SELECT
+    $1, role, content, failure_reason, elapsed_ms,
+    message_kind, quick_actions, created_at
+FROM chat_message
+WHERE id = $2
+  AND chat_session_id = $3
+  AND message_kind != 'channel_command'
+RETURNING id, chat_session_id, role, content, task_id, created_at, failure_reason, elapsed_ms, message_kind, channel_media_pending_until, channel_ingested, quick_actions, channel_context_revision, channel_outbound_type, channel_outbound_installation_id, channel_outbound_chat_id, channel_outbound_message_ids, channel_typing_settled, wakeup_id
+`
+
+type CopyChatMessageParams struct {
+	TargetSessionID  pgtype.UUID `json:"target_session_id"`
+	SourceMessageID  pgtype.UUID `json:"source_message_id"`
+	SourceSessionID  pgtype.UUID `json:"source_session_id"`
+}
+
+func (q *Queries) CopyChatMessage(ctx context.Context, arg CopyChatMessageParams) (ChatMessage, error) {
+	row := q.db.QueryRow(ctx, copyChatMessage, arg.TargetSessionID, arg.SourceMessageID, arg.SourceSessionID)
+	var i ChatMessage
+	err := row.Scan(
+		&i.ID,
+		&i.ChatSessionID,
+		&i.Role,
+		&i.Content,
+		&i.TaskID,
+		&i.CreatedAt,
+		&i.FailureReason,
+		&i.ElapsedMs,
+		&i.MessageKind,
+		&i.ChannelMediaPendingUntil,
+		&i.ChannelIngested,
+		&i.QuickActions,
+		&i.ChannelContextRevision,
+		&i.ChannelOutboundType,
+		&i.ChannelOutboundInstallationID,
+		&i.ChannelOutboundChatID,
+		&i.ChannelOutboundMessageIds,
+		&i.ChannelTypingSettled,
+		&i.WakeupID,
+	)
+	return i, err
+}
+
+const copyChatMessageAttachments = `-- name: CopyChatMessageAttachments :exec
+INSERT INTO attachment (
+    id, workspace_id, chat_session_id, chat_message_id,
+    uploader_type, uploader_id, filename, url, content_type, size_bytes,
+    width, height
+)
+SELECT
+    gen_random_uuid(), workspace_id, $1, $2,
+    uploader_type, uploader_id, filename, url, content_type, size_bytes,
+    width, height
+FROM attachment
+WHERE workspace_id = $3
+  AND chat_message_id = $4
+`
+
+type CopyChatMessageAttachmentsParams struct {
+	TargetSessionID pgtype.UUID `json:"target_session_id"`
+	TargetMessageID pgtype.UUID `json:"target_message_id"`
+	WorkspaceID     pgtype.UUID `json:"workspace_id"`
+	SourceMessageID pgtype.UUID `json:"source_message_id"`
+}
+
+func (q *Queries) CopyChatMessageAttachments(ctx context.Context, arg CopyChatMessageAttachmentsParams) error {
+	_, err := q.db.Exec(ctx, copyChatMessageAttachments, arg.TargetSessionID, arg.TargetMessageID, arg.WorkspaceID, arg.SourceMessageID)
+	return err
 }
 
 const updateChatSessionSession = `-- name: UpdateChatSessionSession :exec

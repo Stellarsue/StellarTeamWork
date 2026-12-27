@@ -384,6 +384,20 @@ export function useSetChatSessionProject() {
   });
 }
 
+/** Copies a conversation transcript into another project as a new session. */
+export function useCopyChatSession() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+
+  return useMutation({
+    mutationFn: ({ sessionId, projectId }: { sessionId: string; projectId: string }) =>
+      api.copyChatSession(sessionId, projectId),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: chatKeys.sessions(wsId) });
+    },
+  });
+}
+
 /**
  * Pins or unpins a chat. Optimistically flips `pinned` and re-sorts the cached
  * list (pinned first, then by activity) so the row jumps to / from the top

@@ -529,6 +529,134 @@ func (h *Handler) UpdateChatSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, chatSessionToResponse(updated))
 }
 
+type CopyChatSessionRequest struct {
+	ProjectID string `json:"project_id"`
+}
+
+// CopyChatSession creates an active conversation in another project and
+// carries over its visible transcript. Runtime pointers, task ownership and
+// channel provenance are intentionally left behind on the source session.
+func (h *Handler) CopyChatSession(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
+	workspaceID := ctxWorkspaceID(r.Context())
+	sessionID := chi.URLParam(r, "sessionId")
+
+	var req CopyChatSessionRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	projectID, ok := parseUUIDOrBadRequest(w, strings.TrimSpace(req.ProjectID), "project_id")
+	if !ok {
+		return
+	}
+
+	source, ok := h.gatePublicChatSessionForUser(w, r, userID, workspaceID, sessionID)
+	if !ok {
+		return
+	}
+	if !h.requireChatProjectVisible(w, r, workspaceID, projectID, source.AgentID) {
+		return
+	}
+
+	workspaceUUID, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace id")
+	if !ok {
+		return
+	}
+	creatorUUID, ok := parseUUIDOrBadRequest(w, userID, "creator id")
+	if !ok {
+		return
+	}
+
+	tx, err := h.TxStarter.Begin(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to start transaction")
+		return
+	}
+	defer tx.Rollback(r.Context())
+	qtx := h.Queries.WithTx(tx)
+
+	if _, err := qtx.LockWorkspaceForChatSessionCreate(r.Context(), workspaceUUID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "workspace not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to lock workspace")
+		return
+	}
+	if _, err := qtx.LockProjectForChatSessionCreate(r.Context(), db.LockProjectForChatSessionCreateParams{
+		ID:          projectID,
+		WorkspaceID: workspaceUUID,
+	}); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "project not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to lock project")
+		return
+	}
+
+	copySession, err := qtx.CopyChatSession(r.Context(), db.CopyChatSessionParams{
+		SourceID:    source.ID,
+		WorkspaceID: workspaceUUID,
+		CreatorID:   creatorUUID,
+		ProjectID:   projectID,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "chat session not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to copy chat session")
+		return
+	}
+
+	messages, err := qtx.ListChatMessages(r.Context(), source.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load chat history")
+		return
+	}
+	for _, message := range visibleChatMessages(messages) {
+		copied, copyErr := qtx.CopyChatMessage(r.Context(), db.CopyChatMessageParams{
+			SourceSessionID: source.ID,
+			TargetSessionID: copySession.ID,
+			SourceMessageID: message.ID,
+		})
+		if copyErr != nil {
+			writeError(w, http.StatusInternalServerError, "failed to copy chat history")
+			return
+		}
+		if copyErr = qtx.CopyChatMessageAttachments(r.Context(), db.CopyChatMessageAttachmentsParams{
+			WorkspaceID:      workspaceUUID,
+			SourceMessageID:  message.ID,
+			TargetSessionID:  copySession.ID,
+			TargetMessageID:  copied.ID,
+		}); copyErr != nil {
+			writeError(w, http.StatusInternalServerError, "failed to copy chat attachments")
+			return
+		}
+	}
+
+	if err := tx.Commit(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to commit copied chat session")
+		return
+	}
+
+	resolvedSessionID := uuidToString(copySession.ID)
+	h.publishChat(protocol.EventChatSessionCreated, workspaceID, "member", userID, resolvedSessionID, protocol.ChatSessionCreatedPayload{
+		WorkspaceID:   workspaceID,
+		ChatSessionID: resolvedSessionID,
+		AgentID:       uuidToString(copySession.AgentID),
+		CreatorID:     uuidToString(copySession.CreatorID),
+		Title:         copySession.Title,
+	})
+
+	writeJSON(w, http.StatusCreated, chatSessionToResponse(copySession))
+}
+
 type SetChatSessionPinnedRequest struct {
 	Pinned bool `json:"pinned"`
 }

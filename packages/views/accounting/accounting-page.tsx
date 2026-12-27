@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, CalendarDays, Coins, Send, Sparkles, Tag } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Input } from "@multica/ui/components/ui/input";
 import { toast } from "sonner";
@@ -17,6 +18,17 @@ import { ListColumn } from "../layout/list-column";
 import { useListColumnCollapsed } from "../layout/app-shell-context";
 
 const CURRENCY = "CNY";
+const EXPENSE_CATEGORIES = ["餐饮", "交通", "购物", "居住", "娱乐", "医疗", "教育", "其他"] as const;
+const EXPENSE_CATEGORY_ITEMS = EXPENSE_CATEGORIES.map((category) => ({ value: category, label: category }));
+const CATEGORY_RULES = [
+  { label: "餐饮", pattern: /餐|饭|咖啡|奶茶|外卖|吃/ },
+  { label: "交通", pattern: /打车|地铁|公交|交通|油费|停车/ },
+  { label: "居住", pattern: /房租|水电|燃气|物业/ },
+  { label: "娱乐", pattern: /电影|游戏|娱乐|旅游/ },
+  { label: "医疗", pattern: /药|医院|看病|医疗|牙|痔疮/ },
+  { label: "购物", pattern: /买|购物|衣服|鞋|日用品|商场|淘宝|京东/ },
+  { label: "教育", pattern: /学费|课程|培训|教育|书籍/ },
+] as const;
 
 function monthBounds(month: string) {
   const [yearText, monthText] = month.split("-");
@@ -38,15 +50,7 @@ function parseExpenseMessage(value: string) {
     .replace(/[¥￥元块]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const category = /餐|饭|咖啡|奶茶|外卖|吃/.test(note)
-    ? "餐饮"
-    : /打车|地铁|公交|交通|油费|停车/.test(note)
-      ? "交通"
-      : /房租|水电|燃气|物业/.test(note)
-        ? "居住"
-        : /电影|游戏|娱乐|旅游/.test(note)
-          ? "娱乐"
-          : "其他";
+  const category = CATEGORY_RULES.find(({ pattern }) => pattern.test(note))?.label ?? "其他";
   const payment_method = /微信/.test(note)
     ? "微信"
     : /支付宝/.test(note)
@@ -72,6 +76,7 @@ export function AccountingPage() {
   const listCollapsed = useListColumnCollapsed();
   const [month, setMonth] = useState(currentMonth);
   const [draft, setDraft] = useState("");
+  const [categoryOverride, setCategoryOverride] = useState("");
   const bounds = useMemo(() => monthBounds(month), [month]);
   const entriesQuery = useQuery(accountingEntriesOptions(workspaceId, bounds));
   const summaryQuery = useQuery(accountingSummaryOptions(workspaceId, month));
@@ -80,6 +85,12 @@ export function AccountingPage() {
   const entries = useMemo(() => sortAccountingEntries(entriesQuery.data ?? []), [entriesQuery.data]);
   const parsed = useMemo(() => parseExpenseMessage(draft), [draft]);
   const summary = summaryQuery.data;
+  const selectedCategory = categoryOverride || parsed?.category || "其他";
+  const byCategory = summary?.by_category;
+  const categorySummary = useMemo(
+    () => Object.entries(byCategory ?? {}).sort(([, first], [, second]) => Number(second) - Number(first)),
+    [byCategory],
+  );
 
   const submit = async () => {
     if (!parsed) {
@@ -91,12 +102,13 @@ export function AccountingPage() {
         amount: parsed.amount,
         currency: CURRENCY,
         note: parsed.note,
-        category: parsed.category,
+        category: selectedCategory,
         payment_method: parsed.payment_method,
         source_text: draft.trim(),
         occurred_at: new Date().toISOString(),
       });
       setDraft("");
+      setCategoryOverride("");
       toast.success("已记账");
     } catch {
       toast.error("记账失败，请稍后重试");
@@ -142,6 +154,32 @@ export function AccountingPage() {
               让智能体分析本月
             </Button>
           </div>
+          <div className="rounded-xl border bg-surface-raised p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-medium text-foreground">消费类别</p>
+              <span className="text-xs text-muted-foreground">{categorySummary.length} 类</span>
+            </div>
+            {categorySummary.length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">记下一笔后显示分类统计。</p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {categorySummary.map(([category, amount]) => {
+                  const percentage = Number(summary?.total) > 0 ? (Number(amount) / Number(summary?.total)) * 100 : 0;
+                  return (
+                    <div key={category} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="truncate">{category || "其他"}</span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">{formatMoney(amount)}</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${category || "其他"}占比 ${percentage.toFixed(0)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
+                        <div className="h-full rounded-full bg-brand" style={{ width: `${percentage}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <div className="rounded-xl border bg-surface-raised p-4 text-sm text-muted-foreground">
             <p className="font-medium text-foreground">怎么记</p>
             <p className="mt-1">直接发送“午饭 35”或“打车 18.5”，金额会自动识别，发送时间会作为消费时间保存。</p>
@@ -161,17 +199,30 @@ export function AccountingPage() {
                   <p className="mt-1 text-sm text-muted-foreground">输入消费说明和金额，系统会保存原文、金额、分类和发送时间。</p>
                 </div>
               </div>
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="min-w-0 flex-1">
+              <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
+                <div className="min-w-0">
                   <label htmlFor="accounting-draft" className="mb-1.5 block text-sm font-medium">消费内容</label>
                   <Textarea id="accounting-draft" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submit(); } }} placeholder="例如：午饭 35" className="min-h-12 resize-none" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium" htmlFor="accounting-category">消费类别</label>
+                  <Select<string> items={EXPENSE_CATEGORY_ITEMS} value={selectedCategory} onValueChange={(value) => {
+                    if (typeof value === "string") setCategoryOverride(value);
+                  }}>
+                    <SelectTrigger id="accounting-category" className="h-12 w-full" aria-label="消费类别">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {EXPENSE_CATEGORIES.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <Button type="button" onClick={() => void submit()} disabled={createEntry.isPending || !draft.trim()} className="sm:h-12">
                   <Send className="size-4" />
                   记一笔
                 </Button>
               </div>
-              {parsed && <p className="mt-2 text-xs text-muted-foreground">识别为 {formatMoney(parsed.amount)} · {parsed.category} · {parsed.payment_method || "支付方式待补充"} · {parsed.note}</p>}
+              {parsed && <p className="mt-2 text-xs text-muted-foreground">识别为 {formatMoney(parsed.amount)} · {selectedCategory} · {parsed.payment_method || "支付方式待补充"} · {parsed.note}</p>}
             </div>
 
             <div className="rounded-2xl border bg-surface-raised">

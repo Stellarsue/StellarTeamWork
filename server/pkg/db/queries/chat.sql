@@ -261,6 +261,55 @@ SET project_id = sqlc.narg('project_id')
 WHERE id = sqlc.arg('id') AND workspace_id = sqlc.arg('workspace_id')
 RETURNING *;
 
+-- name: CopyChatSession :one
+-- Make a new, active session with the same agent, owner and title. The resume
+-- pointer and pin state deliberately stay empty so copying a transcript never
+-- resumes or reorders the source conversation.
+WITH source AS (
+    SELECT workspace_id, agent_id, creator_id, title
+    FROM chat_session
+    WHERE id = sqlc.arg('source_id')
+      AND workspace_id = sqlc.arg('workspace_id')
+      AND creator_id = sqlc.arg('creator_id')
+    FOR KEY SHARE
+)
+INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, project_id, explicitly_created_at)
+SELECT workspace_id, agent_id, creator_id, title, 'active', sqlc.arg('project_id'), now()
+FROM source
+RETURNING *;
+
+-- name: CopyChatMessage :one
+-- Copy one visible transcript row and discard task/channel provenance. A copied
+-- message is history only and must never be claimable as an in-flight task.
+INSERT INTO chat_message (
+    chat_session_id, role, content, failure_reason, elapsed_ms,
+    message_kind, quick_actions, created_at
+)
+SELECT
+    sqlc.arg('target_session_id'), role, content, failure_reason, elapsed_ms,
+    message_kind, quick_actions, created_at
+FROM chat_message
+WHERE id = sqlc.arg('source_message_id')
+  AND chat_session_id = sqlc.arg('source_session_id')
+  AND message_kind != 'channel_command'
+RETURNING *;
+
+-- name: CopyChatMessageAttachments :exec
+-- Attachment objects are immutable storage references, so copying their
+-- metadata keeps the transcript complete without duplicating stored bytes.
+INSERT INTO attachment (
+    id, workspace_id, chat_session_id, chat_message_id,
+    uploader_type, uploader_id, filename, url, content_type, size_bytes,
+    width, height
+)
+SELECT
+    gen_random_uuid(), workspace_id, sqlc.arg('target_session_id'), sqlc.arg('target_message_id'),
+    uploader_type, uploader_id, filename, url, content_type, size_bytes,
+    width, height
+FROM attachment
+WHERE workspace_id = sqlc.arg('workspace_id')
+  AND chat_message_id = sqlc.arg('source_message_id');
+
 -- name: UpdateChatSessionTitleIfCurrent :one
 -- Compare-and-swap the title: only overwrite it when it still equals the
 -- value the caller observed (@expected_title). This is the idempotency /
@@ -526,11 +575,20 @@ DELETE FROM chat_message WHERE chat_session_id = $1;
 -- session's messages, of attachment.chat_message_id. An agent's reply files
 -- are bound to their message without the session, hence both. Returns the
 -- storage URLs for cleanup after commit. Two equality lookups, each on its own
--- partial index.
-DELETE FROM attachment
-WHERE chat_session_id = sqlc.arg(chat_session_id)
-   OR chat_message_id = ANY(sqlc.arg(chat_message_ids)::uuid[])
-RETURNING url;
+-- partial index. A copied transcript may share an immutable object URL, so
+-- return it only when no attachment row still references that object.
+WITH deleted AS (
+    DELETE FROM attachment
+    WHERE chat_session_id = sqlc.arg(chat_session_id)
+       OR chat_message_id = ANY(sqlc.arg(chat_message_ids)::uuid[])
+    RETURNING url
+)
+SELECT DISTINCT deleted.url
+FROM deleted
+WHERE NOT EXISTS (
+    SELECT 1 FROM attachment
+    WHERE attachment.url = deleted.url
+);
 
 -- name: DetachTasksFromChatSession :exec
 -- Replaces the ON DELETE SET NULL of agent_task_queue.chat_session_id: the

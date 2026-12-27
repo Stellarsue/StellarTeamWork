@@ -321,6 +321,7 @@ export function WorkPanel() {
               userId={userId}
               pathname={pathname}
               projects={shownProjects}
+              allProjects={projects}
               sessions={chatSessions}
               activeChatSessionId={activeChatSessionId}
               localCodexThreads={mergedLocalCodexThreads}

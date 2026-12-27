@@ -5133,6 +5133,13 @@ export class ApiClient {
     });
   }
 
+  async copyChatSession(id: string, projectId: string): Promise<ChatSession> {
+    return this.fetch(`/api/chat/sessions/${id}/copy`, {
+      method: "POST",
+      body: JSON.stringify({ project_id: projectId }),
+    });
+  }
+
   async setChatSessionPinned(id: string, pinned: boolean): Promise<ChatSession> {
     return this.fetch(`/api/chat/sessions/${id}/pin`, {
       method: "PATCH",
