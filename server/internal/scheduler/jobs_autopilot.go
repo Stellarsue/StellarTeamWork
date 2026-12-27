@@ -131,8 +131,10 @@ func AutopilotScheduleDispatchJob(
 // planner hook needs (cron + timezone + bootstrap floor).
 type autopilotTriggerConfig struct {
 	TriggerID         string
+	ScheduleType      string
 	CronExpression    string
 	Timezone          string
+	NextRunAt         time.Time
 	CreatedAt         time.Time
 	ScheduleChangedAt time.Time
 	// LastFiredAt is autopilot_trigger.last_fired_at; zero if the
@@ -200,7 +202,14 @@ func autopilotScopes(
 			if r.CronExpression.Valid {
 				cron = r.CronExpression.String
 			}
-			if cron == "" {
+			scheduleType := r.ScheduleType
+			if scheduleType == "" {
+				scheduleType = "recurring"
+			}
+			if scheduleType == "recurring" && cron == "" {
+				continue
+			}
+			if scheduleType == "once" && !r.NextRunAt.Valid {
 				continue
 			}
 			createdAt := time.Time{}
@@ -215,11 +224,17 @@ func autopilotScopes(
 			if r.ScheduleChangedAt.Valid {
 				changedAt = r.ScheduleChangedAt.Time.UTC()
 			}
+			nextRunAt := time.Time{}
+			if r.NextRunAt.Valid {
+				nextRunAt = r.NextRunAt.Time.UTC()
+			}
 			next[id] = autopilotTriggerConfig{
 				ScheduleChangedAt: changedAt,
 				TriggerID:         id,
+				ScheduleType:      scheduleType,
 				CronExpression:    cron,
 				Timezone:          tz,
+				NextRunAt:         nextRunAt,
 				CreatedAt:         createdAt,
 				LastFiredAt:       lastFiredAt,
 			}
@@ -314,6 +329,16 @@ func autopilotPlansForScope(cache *autopilotScheduleCache, jitter time.Duration)
 			after = cfg.ScheduleChangedAt
 		}
 		dueBy := now.Add(-autopilotScheduleOffset(cfg.TriggerID, cfg.CronExpression, jitter))
+		if cfg.ScheduleType == "once" {
+			if cfg.NextRunAt.IsZero() || cfg.NextRunAt.After(dueBy) || !cfg.NextRunAt.After(after) {
+				return nil, nil
+			}
+			// A one-time schedule has no later occurrence to recover from. Once
+			// its requested instant has passed, dispatch it on the next healthy
+			// tick instead of leaving the trigger permanently stuck behind the
+			// recurring schedule lateness window.
+			return []time.Time{cfg.NextRunAt}, nil
+		}
 		// Enumerate only dispatchable history so the 1024-entry cap cannot
 		// hide recent occurrences after a long pause. Subtract 1ns because
 		// enumeration excludes `after`, but the lateness bound is inclusive.
@@ -415,30 +440,36 @@ func autopilotHandler(
 			return HandlerResult{}, fmt.Errorf("dispatch for plan: %w", err)
 		}
 
-		// Advance the display-only next_run_at to the upcoming slot and
-		// bump last_fired_at in the same write, so the trigger UI stops
-		// showing a "next run" that has already fired (MUL-3749). The
-		// value stays on the app local clock — consistent with the trigger
-		// create/update display path — but is floored at the plan_time
-		// that just fired (see advancedNextRun), so a lagging app clock can
-		// never recompute the slot we just dispatched. Errors are not
-		// fatal: the canonical record is autopilot_run.created_at and the
-		// next dispatch refreshes the value regardless; on a cron/timezone
-		// parse failure we fall back to the last_fired_at-only bump so the
-		// fire is still recorded.
-		tz := DefaultAutopilotScheduleTimezone
-		if trigger.Timezone.Valid && trigger.Timezone.String != "" {
-			tz = trigger.Timezone.String
-		}
-		if next, ok := advancedNextRun(trigger.CronExpression.String, tz, in.PlanTime, time.Now()); ok {
-			// The zero time means the cron has no further occurrence the
-			// library can find; store NULL rather than year 0001.
-			_ = queries.AdvanceTriggerNextRun(ctx, db.AdvanceTriggerNextRunParams{
-				ID:        trigger.ID,
-				NextRunAt: pgtype.Timestamptz{Time: next, Valid: !next.IsZero()},
-			})
+		if trigger.ScheduleType == "once" {
+			if err := queries.DisableAutopilotTriggerAfterRun(ctx, trigger.ID); err != nil {
+				return HandlerResult{}, fmt.Errorf("disable one-time trigger: %w", err)
+			}
 		} else {
-			_ = queries.TouchAutopilotTriggerFiredAt(ctx, trigger.ID)
+			// Advance the display-only next_run_at to the upcoming slot and
+			// bump last_fired_at in the same write, so the trigger UI stops
+			// showing a "next run" that has already fired (MUL-3749). The
+			// value stays on the app local clock — consistent with the trigger
+			// create/update display path — but is floored at the plan_time
+			// that just fired (see advancedNextRun), so a lagging app clock can
+			// never recompute the slot we just dispatched. Errors are not
+			// fatal: the canonical record is autopilot_run.created_at and the
+			// next dispatch refreshes the value regardless; on a cron/timezone
+			// parse failure we fall back to the last_fired_at-only bump so the
+			// fire is still recorded.
+			tz := DefaultAutopilotScheduleTimezone
+			if trigger.Timezone.Valid && trigger.Timezone.String != "" {
+				tz = trigger.Timezone.String
+			}
+			if next, ok := advancedNextRun(trigger.CronExpression.String, tz, in.PlanTime, time.Now()); ok {
+				// The zero time means the cron has no further occurrence the
+				// library can find; store NULL rather than year 0001.
+				_ = queries.AdvanceTriggerNextRun(ctx, db.AdvanceTriggerNextRunParams{
+					ID:        trigger.ID,
+					NextRunAt: pgtype.Timestamptz{Time: next, Valid: !next.IsZero()},
+				})
+			} else {
+				_ = queries.TouchAutopilotTriggerFiredAt(ctx, trigger.ID)
+			}
 		}
 
 		return HandlerResult{

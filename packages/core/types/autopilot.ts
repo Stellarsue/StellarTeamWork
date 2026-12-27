@@ -9,6 +9,7 @@ export type AutopilotExecutionMode = "create_issue" | "run_only";
 export type AutopilotAssigneeType = "agent" | "squad";
 
 export type AutopilotTriggerKind = "schedule" | "webhook" | "api";
+export type AutopilotScheduleType = "recurring" | "once";
 
 // `skipped` is emitted by the backend pre-flight admission check
 // (assignee runtime offline at dispatch time, MUL-1899). The frontend MUST
@@ -109,6 +110,7 @@ export interface AutopilotTrigger {
   autopilot_id: string;
   kind: AutopilotTriggerKind;
   enabled: boolean;
+  schedule_type?: AutopilotScheduleType;
   cron_expression: string | null;
   timezone: string | null;
   next_run_at: string | null;
@@ -202,7 +204,9 @@ export interface UpdateAutopilotRequest {
 
 export interface CreateAutopilotTriggerRequest {
   kind: AutopilotTriggerKind;
+  schedule_type?: AutopilotScheduleType;
   cron_expression?: string;
+  run_at?: string;
   timezone?: string;
   label?: string;
   // event_filters is only meaningful for webhook triggers.
@@ -211,7 +215,9 @@ export interface CreateAutopilotTriggerRequest {
 
 export interface UpdateAutopilotTriggerRequest {
   enabled?: boolean;
+  schedule_type?: AutopilotScheduleType;
   cron_expression?: string;
+  run_at?: string;
   timezone?: string;
   label?: string;
   // event_filters is only meaningful for webhook triggers.

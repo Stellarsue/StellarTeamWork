@@ -416,6 +416,7 @@
     "days_every": "Каждый день",
     "days_weekly": "Дни недели",
     "days_monthly": "День месяца",
+    "days_once": "Не повторять",
     "monthly_short_month_hint": "Месяцы без {{day}} числа пропускаются.",
     "days_short": {
       "sun": "Вс",
@@ -442,6 +443,7 @@
     "describe": {
       "days_every": "Каждый день",
       "days_monthly": "{{day}}-е число месяца",
+      "days_once": "{{date}}",
       "days_long": {
         "sun": "Вс",
         "mon": "Пн",
@@ -479,6 +481,7 @@
       "window_end_minute": "Минута окончания окна",
       "day_pattern": "Шаблон дней",
       "day_of_month": "День месяца",
+      "date_once": "Дата",
       "timezone": "Часовой пояс",
       "days_full": {
         "sun": "Воскресенье",

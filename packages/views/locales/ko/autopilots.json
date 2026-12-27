@@ -413,6 +413,7 @@
     "days_every": "매일",
     "days_weekly": "요일 지정",
     "days_monthly": "날짜 지정",
+    "days_once": "반복 안 함",
     "monthly_short_month_hint": "{{day}}일이 없는 달은 건너뜁니다.",
     "days_short": {
       "sun": "일",
@@ -439,6 +440,7 @@
     "describe": {
       "days_every": "매일",
       "days_monthly": "매월 {{day}}일",
+      "days_once": "{{date}}",
       "days_long": {
         "sun": "일요일",
         "mon": "월요일",
@@ -476,6 +478,7 @@
       "window_end_minute": "시간대 종료 분",
       "day_pattern": "날짜 방식",
       "day_of_month": "매월 며칠",
+      "date_once": "날짜",
       "timezone": "시간대",
       "days_full": {
         "sun": "일요일",

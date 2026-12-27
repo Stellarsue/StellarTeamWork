@@ -223,13 +223,14 @@ WHERE t.id = $1 AND t.autopilot_id = $2 AND a.workspace_id = $3;
 -- gone (see LockWorkspaceAutopilotsForDelete). An autopilot deleted meanwhile
 -- writes no row (pgx.ErrNoRows).
 INSERT INTO autopilot_trigger (
-    autopilot_id, kind, enabled, cron_expression, timezone,
+    autopilot_id, kind, enabled, schedule_type, cron_expression, timezone,
     next_run_at, webhook_token, label, provider, event_filters,
     published_by_type, published_by_id,
     created_by_type, created_by_id
 )
 SELECT
-    $1, $2, $3, sqlc.narg('cron_expression'), sqlc.narg('timezone'),
+    $1, $2, $3, COALESCE(sqlc.narg('schedule_type')::text, 'recurring'),
+    sqlc.narg('cron_expression'), sqlc.narg('timezone'),
     sqlc.narg('next_run_at'), sqlc.narg('webhook_token'), sqlc.narg('label'),
     COALESCE(sqlc.narg('provider')::text, 'generic'),
     sqlc.narg('event_filters'),
@@ -270,7 +271,11 @@ FOR NO KEY UPDATE;
 -- name: UpdateAutopilotTrigger :one
 UPDATE autopilot_trigger SET
     enabled = COALESCE(sqlc.narg('enabled')::boolean, enabled),
-    cron_expression = COALESCE(sqlc.narg('cron_expression'), cron_expression),
+    schedule_type = COALESCE(sqlc.narg('schedule_type')::text, schedule_type),
+    cron_expression = CASE
+      WHEN COALESCE(sqlc.narg('schedule_type')::text, schedule_type) = 'once' THEN NULL
+      ELSE COALESCE(sqlc.narg('cron_expression'), cron_expression)
+    END,
     timezone = COALESCE(sqlc.narg('timezone'), timezone),
     -- Only schedule edits invalidate history. Renames, publisher changes
     -- and the scheduler's own next_run_at writes must allow normal catch-up.
@@ -282,6 +287,11 @@ UPDATE autopilot_trigger SET
     schedule_changed_at = CASE
       WHEN kind = 'schedule' AND (
         cron_expression IS DISTINCT FROM COALESCE(sqlc.narg('cron_expression'), cron_expression)
+        OR schedule_type IS DISTINCT FROM COALESCE(sqlc.narg('schedule_type')::text, schedule_type)
+        OR (
+          COALESCE(sqlc.narg('schedule_type')::text, schedule_type) = 'once'
+          AND next_run_at IS DISTINCT FROM sqlc.narg('next_run_at')
+        )
         OR (
           (COALESCE(cron_expression, '') !~ '^(CRON_)?TZ='
             OR COALESCE(cron_expression, '') ~ '^(CRON_)?TZ=Local ')
@@ -321,6 +331,15 @@ SET next_run_at = sqlc.narg('next_run_at'),
     last_fired_at = now(),
     updated_at = now()
 WHERE id = $1;
+
+-- name: DisableAutopilotTriggerAfterRun :exec
+UPDATE autopilot_trigger
+SET enabled = FALSE,
+    next_run_at = NULL,
+    last_fired_at = now(),
+    updated_at = now()
+WHERE id = $1
+  AND schedule_type = 'once';
 
 -- name: GetWebhookTriggerByToken :one
 -- Look up a webhook trigger by its public bearer token. Joined to autopilot
@@ -693,14 +712,17 @@ SELECT * FROM updated_run;
 -- Filters out webhook / api triggers, disabled triggers, paused/archived
 -- autopilots, and any trigger missing its cron expression. ORDER BY id
 -- keeps the per-tick scope list stable across replicas.
-SELECT t.id, t.autopilot_id, t.cron_expression, t.timezone, t.created_at, t.last_fired_at, t.schedule_changed_at
+SELECT t.id, t.autopilot_id, t.schedule_type, t.cron_expression, t.timezone, t.next_run_at,
+       t.created_at, t.last_fired_at, t.schedule_changed_at
 FROM autopilot_trigger t
 JOIN autopilot a ON a.id = t.autopilot_id
 WHERE t.kind = 'schedule'
   AND t.enabled = TRUE
   AND a.status = 'active'
-  AND t.cron_expression IS NOT NULL
-  AND t.cron_expression <> ''
+  AND (
+    (t.schedule_type = 'recurring' AND t.cron_expression IS NOT NULL AND t.cron_expression <> '')
+    OR (t.schedule_type = 'once' AND t.next_run_at IS NOT NULL)
+  )
 ORDER BY t.id;
 
 -- =====================

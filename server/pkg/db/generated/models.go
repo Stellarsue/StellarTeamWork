@@ -431,6 +431,7 @@ type AutopilotTrigger struct {
 	AutopilotID    pgtype.UUID        `json:"autopilot_id"`
 	Kind           string             `json:"kind"`
 	Enabled        bool               `json:"enabled"`
+	ScheduleType   string             `json:"schedule_type"`
 	CronExpression pgtype.Text        `json:"cron_expression"`
 	Timezone       pgtype.Text        `json:"timezone"`
 	NextRunAt      pgtype.Timestamptz `json:"next_run_at"`
@@ -1526,22 +1527,22 @@ type IssueView struct {
 }
 
 type IssueViewSummary struct {
-	ID                   pgtype.UUID        `json:"id"`
-	WorkspaceID          pgtype.UUID        `json:"workspace_id"`
-	ViewID               pgtype.UUID        `json:"view_id"`
-	CreatorID            pgtype.UUID        `json:"creator_id"`
-	AgentID              pgtype.UUID        `json:"agent_id"`
-	ChatSessionID        pgtype.UUID        `json:"chat_session_id"`
-	Generation           int32             `json:"generation"`
-	Status               string             `json:"status"`
-	Snapshot             []byte             `json:"snapshot"`
-	Content              pgtype.Text        `json:"content"`
-	TaskCount            int32             `json:"task_count"`
-	CompletedTaskCount   int32             `json:"completed_task_count"`
-	StartedAt            pgtype.Timestamptz `json:"started_at"`
-	CompletedAt          pgtype.Timestamptz `json:"completed_at"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	ID                 pgtype.UUID        `json:"id"`
+	WorkspaceID        pgtype.UUID        `json:"workspace_id"`
+	ViewID             pgtype.UUID        `json:"view_id"`
+	CreatorID          pgtype.UUID        `json:"creator_id"`
+	AgentID            pgtype.UUID        `json:"agent_id"`
+	ChatSessionID      pgtype.UUID        `json:"chat_session_id"`
+	Generation         int32              `json:"generation"`
+	Status             string             `json:"status"`
+	Snapshot           []byte             `json:"snapshot"`
+	Content            pgtype.Text        `json:"content"`
+	TaskCount          int32              `json:"task_count"`
+	CompletedTaskCount int32              `json:"completed_task_count"`
+	StartedAt          pgtype.Timestamptz `json:"started_at"`
+	CompletedAt        pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 }
 
 type IssueViewPreference struct {

@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { cronFields, parseCron, toCron } from "./cron-mapping";
+import {
+  cronFields,
+  parseCron,
+  parseOneTimeRunAt,
+  scheduleKey,
+  scheduleRequest,
+  toCron,
+  toRunAt,
+} from "./cron-mapping";
 import type { ScheduleConfig } from "./model";
 import { getDefaultScheduleConfig } from "./model";
 
@@ -388,6 +396,35 @@ describe("parseCron — structurable expressions", () => {
     ["0 9 * * ,1,5", [1, 5]],
   ])("expands dow %s to chips %j", (expr, days) => {
     expect(structured(expr).days).toEqual({ kind: "weekly", daysOfWeek: days });
+  });
+});
+
+describe("one-time schedules", () => {
+  it("serializes a local wall-clock time without a cron expression", () => {
+    const config: ScheduleConfig = {
+      time: { kind: "at", time: "14:30" },
+      days: { kind: "once", date: "2027-01-03" },
+      timezone: "Asia/Shanghai",
+      raw: null,
+    };
+
+    expect(toRunAt(config)).toBe("2027-01-03T14:30");
+    expect(scheduleRequest(config)).toEqual({
+      schedule_type: "once",
+      run_at: "2027-01-03T14:30",
+      timezone: "Asia/Shanghai",
+    });
+    expect(toCron(config)).toBe("");
+    expect(scheduleKey(config)).toContain('"schedule_type":"once"');
+  });
+
+  it("hydrates the server timestamp in the trigger timezone", () => {
+    expect(parseOneTimeRunAt("2027-01-03T06:30:00Z", "Asia/Shanghai")).toMatchObject({
+      time: { kind: "at", time: "14:30" },
+      days: { kind: "once", date: "2027-01-03" },
+      timezone: "Asia/Shanghai",
+      raw: null,
+    });
   });
 });
 

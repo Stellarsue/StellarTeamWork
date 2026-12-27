@@ -31,6 +31,32 @@ func computeNextRun(cronExpr, timezone string) (time.Time, error) {
 	return service.ComputeNextRun(cronExpr, timezone)
 }
 
+func normalizeScheduleType(value *string) (string, error) {
+	if value == nil || strings.TrimSpace(*value) == "" {
+		return "recurring", nil
+	}
+	scheduleType := strings.TrimSpace(*value)
+	if scheduleType != "recurring" && scheduleType != "once" {
+		return "", errors.New("schedule_type must be recurring or once")
+	}
+	return scheduleType, nil
+}
+
+func parseOneTimeRunAt(runAt, timezone string) (time.Time, error) {
+	location, err := time.LoadLocation(timezone)
+	if err != nil {
+		return time.Time{}, err
+	}
+	parsed, err := time.ParseInLocation("2006-01-02T15:04", strings.TrimSpace(runAt), location)
+	if err != nil {
+		return time.Time{}, errors.New("run_at must use YYYY-MM-DDTHH:MM")
+	}
+	if !parsed.After(time.Now()) {
+		return time.Time{}, errors.New("run_at must be in the future")
+	}
+	return parsed.UTC(), nil
+}
+
 // nextRunTimestamp maps a computed next run onto the nullable next_run_at
 // column. A cron that parses but never fires ("0 0 30 2 *") is saveable, and
 // the cron library reports "no next occurrence" as the zero time: that is
@@ -133,6 +159,7 @@ type AutopilotTriggerResponse struct {
 	AutopilotID    string  `json:"autopilot_id"`
 	Kind           string  `json:"kind"`
 	Enabled        bool    `json:"enabled"`
+	ScheduleType   string  `json:"schedule_type"`
 	CronExpression *string `json:"cron_expression"`
 	Timezone       *string `json:"timezone"`
 	NextRunAt      *string `json:"next_run_at"`
@@ -236,6 +263,7 @@ func (h *Handler) triggerToResponse(t db.AutopilotTrigger) AutopilotTriggerRespo
 		AutopilotID:    uuidToString(t.AutopilotID),
 		Kind:           t.Kind,
 		Enabled:        t.Enabled,
+		ScheduleType:   t.ScheduleType,
 		CronExpression: textToPtr(t.CronExpression),
 		Timezone:       textToPtr(t.Timezone),
 		NextRunAt:      timestampToPtr(t.NextRunAt),
@@ -244,6 +272,9 @@ func (h *Handler) triggerToResponse(t db.AutopilotTrigger) AutopilotTriggerRespo
 		LastFiredAt:    timestampToPtr(t.LastFiredAt),
 		CreatedAt:      timestampToString(t.CreatedAt),
 		UpdatedAt:      timestampToString(t.UpdatedAt),
+	}
+	if resp.ScheduleType == "" {
+		resp.ScheduleType = "recurring"
 	}
 	if t.Kind == "webhook" && t.WebhookToken.Valid && t.WebhookToken.String != "" {
 		path := webhookPathForToken(t.WebhookToken.String)
@@ -402,7 +433,9 @@ type SubscriberInput struct {
 
 type CreateAutopilotTriggerRequest struct {
 	Kind           string  `json:"kind"`
+	ScheduleType   *string `json:"schedule_type"`
 	CronExpression *string `json:"cron_expression"`
+	RunAt          *string `json:"run_at"`
 	Timezone       *string `json:"timezone"`
 	Label          *string `json:"label"`
 	// Provider is currently only meaningful for kind=webhook. Allowed
@@ -428,7 +461,9 @@ type SetSigningSecretRequest struct {
 
 type UpdateAutopilotTriggerRequest struct {
 	Enabled        *bool   `json:"enabled"`
+	ScheduleType   *string `json:"schedule_type"`
 	CronExpression *string `json:"cron_expression"`
+	RunAt          *string `json:"run_at"`
 	Timezone       *string `json:"timezone"`
 	Label          *string `json:"label"`
 	// EventFilters is the desired event-filter set with tri-state PATCH
@@ -1770,9 +1805,28 @@ func (h *Handler) CreateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "kind must be schedule or webhook")
 		return
 	}
-	if req.Kind == "schedule" && (req.CronExpression == nil || *req.CronExpression == "") {
-		writeError(w, http.StatusBadRequest, "cron_expression is required for schedule triggers")
+	scheduleType, err := normalizeScheduleType(req.ScheduleType)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if req.Kind != "schedule" && (req.ScheduleType != nil || req.RunAt != nil) {
+		writeError(w, http.StatusBadRequest, "schedule_type and run_at are only valid for schedule triggers")
+		return
+	}
+	if req.Kind == "schedule" {
+		if scheduleType == "recurring" && (req.CronExpression == nil || strings.TrimSpace(*req.CronExpression) == "") {
+			writeError(w, http.StatusBadRequest, "cron_expression is required for recurring schedule triggers")
+			return
+		}
+		if scheduleType == "once" && (req.RunAt == nil || strings.TrimSpace(*req.RunAt) == "") {
+			writeError(w, http.StatusBadRequest, "run_at is required for one-time schedule triggers")
+			return
+		}
+		if scheduleType == "once" && req.CronExpression != nil && strings.TrimSpace(*req.CronExpression) != "" {
+			writeError(w, http.StatusBadRequest, "cron_expression is not valid for one-time schedule triggers")
+			return
+		}
 	}
 	if req.Kind == "webhook" && req.Timezone != nil && *req.Timezone != "" {
 		// Webhook triggers fire on demand from external POSTs — they have no
@@ -1820,23 +1874,34 @@ func (h *Handler) CreateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 	var (
 		nextRunAt    pgtype.Timestamptz
 		cronText     pgtype.Text
+		scheduleText pgtype.Text
 		tzText       pgtype.Text
 		webhookToken pgtype.Text
 	)
 	switch req.Kind {
 	case "schedule":
-		cronText = ptrToText(req.CronExpression)
+		scheduleText = pgtype.Text{String: scheduleType, Valid: true}
 		tzText = ptrToText(req.Timezone)
 		tz := "UTC"
 		if req.Timezone != nil && *req.Timezone != "" {
 			tz = *req.Timezone
 		}
-		t, err := computeNextRun(*req.CronExpression, tz)
-		if err != nil {
-			writeError(w, http.StatusBadRequest, err.Error())
-			return
+		if scheduleType == "once" {
+			t, parseErr := parseOneTimeRunAt(*req.RunAt, tz)
+			if parseErr != nil {
+				writeError(w, http.StatusBadRequest, parseErr.Error())
+				return
+			}
+			nextRunAt = nextRunTimestamp(t)
+		} else {
+			cronText = ptrToText(req.CronExpression)
+			t, cronErr := computeNextRun(*req.CronExpression, tz)
+			if cronErr != nil {
+				writeError(w, http.StatusBadRequest, cronErr.Error())
+				return
+			}
+			nextRunAt = nextRunTimestamp(t)
 		}
-		nextRunAt = nextRunTimestamp(t)
 	case "webhook":
 		// Mint the token BEFORE the INSERT so the row never exists in a
 		// half-written kind=webhook + webhook_token=NULL state. If the
@@ -1876,6 +1941,7 @@ func (h *Handler) CreateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		AutopilotID:    ap.ID,
 		Kind:           req.Kind,
 		Enabled:        true,
+		ScheduleType:   scheduleText,
 		CronExpression: cronText,
 		Timezone:       tzText,
 		NextRunAt:      nextRunAt,
@@ -2139,6 +2205,10 @@ func (h *Handler) UpdateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 	// rather than persisting fields that no code path reads. enabled and
 	// label remain valid on every kind.
 	if prev.Kind != "schedule" {
+		if req.ScheduleType != nil || req.RunAt != nil {
+			writeError(w, http.StatusBadRequest, "schedule_type and run_at are only valid for schedule triggers")
+			return
+		}
 		if req.CronExpression != nil {
 			writeError(w, http.StatusBadRequest, "cron_expression is only valid for schedule triggers")
 			return
@@ -2148,9 +2218,26 @@ func (h *Handler) UpdateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 			return
 		}
 	}
+	scheduleType := prev.ScheduleType
+	if scheduleType == "" {
+		scheduleType = "recurring"
+	}
+	if req.ScheduleType != nil {
+		var err error
+		scheduleType, err = normalizeScheduleType(req.ScheduleType)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	if req.RunAt != nil && scheduleType != "once" {
+		writeError(w, http.StatusBadRequest, "run_at is only valid for one-time schedule triggers")
+		return
+	}
 
 	params := db.UpdateAutopilotTriggerParams{
 		ID:             prev.ID,
+		ScheduleType:   pgtype.Text{String: scheduleType, Valid: true},
 		CronExpression: prev.CronExpression,
 		Timezone:       prev.Timezone,
 		NextRunAt:      prev.NextRunAt,
@@ -2160,8 +2247,12 @@ func (h *Handler) UpdateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		params.Enabled = pgtype.Bool{Bool: *req.Enabled, Valid: true}
 	}
 	if req.CronExpression != nil {
-		if prev.Kind == "schedule" && *req.CronExpression == "" {
-			writeError(w, http.StatusBadRequest, "cron_expression is required for schedule triggers")
+		if prev.Kind == "schedule" && scheduleType == "recurring" && strings.TrimSpace(*req.CronExpression) == "" {
+			writeError(w, http.StatusBadRequest, "cron_expression is required for recurring schedule triggers")
+			return
+		}
+		if prev.Kind == "schedule" && scheduleType == "once" && strings.TrimSpace(*req.CronExpression) != "" {
+			writeError(w, http.StatusBadRequest, "cron_expression is not valid for one-time schedule triggers")
 			return
 		}
 		params.CronExpression = pgtype.Text{String: *req.CronExpression, Valid: true}
@@ -2201,7 +2292,7 @@ func (h *Handler) UpdateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		params.EventFilters = encoded
 	}
 
-	// Recompute next_run_at if cron or timezone changed.
+	// Recompute next_run_at from the selected schedule representation.
 	cronExpr := prev.CronExpression.String
 	if req.CronExpression != nil {
 		cronExpr = *req.CronExpression
@@ -2211,15 +2302,35 @@ func (h *Handler) UpdateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		tz = prev.Timezone.String
 	}
 	if req.Timezone != nil {
-		tz = *req.Timezone
-	}
-	if prev.Kind == "schedule" && cronExpr != "" {
-		t, err := computeNextRun(cronExpr, tz)
-		if err != nil {
-			writeError(w, http.StatusBadRequest, err.Error())
-			return
+		if *req.Timezone != "" {
+			tz = *req.Timezone
 		}
-		params.NextRunAt = nextRunTimestamp(t)
+	}
+	if prev.Kind == "schedule" {
+		if scheduleType == "once" {
+			if req.RunAt != nil {
+				t, parseErr := parseOneTimeRunAt(*req.RunAt, tz)
+				if parseErr != nil {
+					writeError(w, http.StatusBadRequest, parseErr.Error())
+					return
+				}
+				params.NextRunAt = nextRunTimestamp(t)
+			} else if prev.ScheduleType != "once" {
+				writeError(w, http.StatusBadRequest, "run_at is required for one-time schedule triggers")
+				return
+			}
+		} else {
+			if strings.TrimSpace(cronExpr) == "" {
+				writeError(w, http.StatusBadRequest, "cron_expression is required for recurring schedule triggers")
+				return
+			}
+			t, computeErr := computeNextRun(cronExpr, tz)
+			if computeErr != nil {
+				writeError(w, http.StatusBadRequest, computeErr.Error())
+				return
+			}
+			params.NextRunAt = nextRunTimestamp(t)
+		}
 	}
 
 	userID := uuidToString(actor.UserID)
@@ -2238,6 +2349,7 @@ func (h *Handler) UpdateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 	// real change and ignores label-only / no-op PATCHes (next_run_at is derived from
 	// cron/timezone, so it is not an independent signal).
 	triggerSubstantiveChange := prev.Enabled != trigger.Enabled ||
+		prev.ScheduleType != trigger.ScheduleType ||
 		prev.CronExpression != trigger.CronExpression ||
 		prev.Timezone != trigger.Timezone ||
 		!bytes.Equal(prev.EventFilters, trigger.EventFilters)

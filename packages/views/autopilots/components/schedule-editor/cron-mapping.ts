@@ -1,5 +1,15 @@
 import type { DayPattern, ScheduleConfig, TimePattern } from "./model";
-import { consecutiveRuns, getDefaultScheduleConfig, pad2, timeParts } from "./model";
+import {
+  consecutiveRuns,
+  defaultOneTimeDate,
+  getDefaultScheduleConfig,
+  pad2,
+  timeParts,
+} from "./model";
+
+export type ScheduleRequest =
+  | { schedule_type: "recurring"; cron_expression: string; timezone: string }
+  | { schedule_type: "once"; run_at: string; timezone: string };
 
 // The backend parser (robfig/cron v3, 5-field) accepts a closed grammar per
 // field: `*`, `?`, integers, month/day names, `-` ranges, `/` steps and `,`
@@ -472,6 +482,61 @@ export function parseCron(expr: string, timezone: string): ScheduleConfig {
   return { time, days, timezone: tz, raw: null };
 }
 
+export function parseOneTimeRunAt(runAt: string, timezone: string): ScheduleConfig {
+  const fallback = getDefaultScheduleConfig(timezone);
+  const parsed = new Date(runAt);
+  if (Number.isNaN(parsed.getTime())) {
+    return {
+      ...fallback,
+      days: { kind: "once", date: defaultOneTimeDate(timezone) },
+    };
+  }
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(parsed)
+      .filter(({ type }) => type !== "literal")
+      .map(({ type, value }) => [type, value]),
+  ) as Record<string, string>;
+  return {
+    time: { kind: "at", time: `${parts.hour}:${parts.minute}` },
+    days: { kind: "once", date: `${parts.year}-${parts.month}-${parts.day}` },
+    timezone,
+    raw: null,
+  };
+}
+
+export function toRunAt(config: ScheduleConfig): string {
+  if (config.days.kind !== "once") return "";
+  return `${config.days.date}T${config.time.kind === "at" ? config.time.time : "09:00"}`;
+}
+
+export function scheduleRequest(config: ScheduleConfig): ScheduleRequest {
+  if (config.days.kind === "once") {
+    return {
+      schedule_type: "once",
+      run_at: toRunAt(config),
+      timezone: config.timezone,
+    };
+  }
+  return {
+    schedule_type: "recurring",
+    cron_expression: toCron(config),
+    timezone: config.timezone,
+  };
+}
+
+export function scheduleKey(config: ScheduleConfig): string {
+  return JSON.stringify(scheduleRequest(config));
+}
+
 /** The wire expression: the timezone rides IN the cron string, as a `TZ=`
  *  prefix, on every save and every preview. robfig reads an embedded zone
  *  before the schedule's own timezone column, so a bare expression next to the
@@ -506,6 +571,7 @@ export function toCron(config: ScheduleConfig): string {
  *  characters in the field. Advanced expressions round-trip verbatim here. */
 export function cronFields(config: ScheduleConfig): string {
   if (config.raw !== null) return config.raw;
+  if (config.days.kind === "once") return "";
 
   let dom = "*";
   let dow = "*";

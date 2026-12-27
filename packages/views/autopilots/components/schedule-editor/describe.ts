@@ -87,6 +87,9 @@ export function describeSchedule(t: AutopilotsT, config: ScheduleConfig): string
         t(($) => $.schedule_editor.describe.days_monthly, { day: config.days.dayOfMonth }),
       );
       break;
+    case "once":
+      clauses.push(t(($) => $.schedule_editor.describe.days_once, { date: config.days.date }));
+      break;
   }
 
   return clauses.join(" · ");

@@ -9,6 +9,7 @@ import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { isImeComposing } from "@multica/core/utils";
 import { accountingEntriesOptions, accountingSummaryOptions, sortAccountingEntries } from "@multica/core/accounting/queries";
 import { useCreateAccountingEntry } from "@multica/core/accounting/mutations";
 import { PageHeader } from "../layout/page-header";
@@ -115,32 +116,39 @@ export function AccountingPage() {
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <PageHeader>
           <h1 className="min-w-0 flex-1 truncate text-title-sm font-semibold">记账对话</h1>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setSummaryOpen(true)} aria-label="查看消费类别统计">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setSummaryOpen(true)}
+            aria-label="查看消费类别统计"
+            className="max-sm:h-8 max-sm:w-8 max-sm:gap-0 max-sm:px-0"
+          >
             <BarChart3 className="size-4" />
-            消费统计
+            <span className="hidden sm:inline">消费统计</span>
           </Button>
         </PageHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-            <div className="rounded-2xl border bg-surface-raised p-5 shadow-sm">
-              <div className="flex items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"><Coins className="size-5" /></div>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4 max-md:pb-chat-launcher sm:px-5 sm:py-6 md:px-8">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-5">
+            <div className="rounded-2xl border bg-surface-raised p-4 shadow-surface sm:p-5">
+              <div className="flex items-start gap-2 sm:gap-3">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand sm:size-9"><Coins className="size-5" /></div>
                 <div>
-                  <h1 className="text-lg font-semibold">记下这一笔消费</h1>
-                  <p className="mt-1 text-sm text-muted-foreground">输入消费说明和金额，系统会保存原文、金额、分类和发送时间。</p>
+                  <h1 className="text-title-sm leading-6 font-semibold sm:text-title">记下这一笔消费</h1>
+                  <p className="mt-1 text-body leading-5 text-muted-foreground sm:leading-normal">输入消费说明和金额，系统会保存原文、金额、分类和发送时间。</p>
                 </div>
               </div>
-              <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
+              <div className="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
                 <div className="min-w-0">
-                  <label htmlFor="accounting-draft" className="mb-1.5 block text-sm font-medium">消费内容</label>
-                  <Textarea id="accounting-draft" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submit(); } }} placeholder="例如：午饭 35" className="min-h-12 resize-none" />
+                  <label htmlFor="accounting-draft" className="mb-1 block text-body-lg font-semibold sm:mb-1.5">消费内容</label>
+                  <Textarea id="accounting-draft" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (isImeComposing(event)) return; if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submit(); } }} placeholder="例如：午饭 35" className="min-h-16 max-h-32 resize-none rounded-card border-2 px-4 py-3 text-title-sm focus-visible:ring-4 focus-visible:ring-ring/40 sm:min-h-20" />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium" htmlFor="accounting-category">消费类别</label>
+                  <label className="mb-1 block text-body-lg font-semibold sm:mb-1.5" htmlFor="accounting-category">消费类别</label>
                   <Select<string> items={EXPENSE_CATEGORY_ITEMS} value={selectedCategory} onValueChange={(value) => {
                     if (typeof value === "string") setCategoryOverride(value);
                   }}>
-                    <SelectTrigger id="accounting-category" className="h-12 w-full" aria-label="消费类别">
+                    <SelectTrigger id="accounting-category" className="h-12 w-full rounded-card border-2 px-4 text-title-sm focus-visible:ring-4 focus-visible:ring-ring/40 [&_svg]:size-5" aria-label="消费类别">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -148,33 +156,33 @@ export function AccountingPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button type="button" onClick={() => void submit()} disabled={createEntry.isPending || !draft.trim()} className="sm:h-12">
-                  <Send className="size-4" />
+                <Button type="button" onClick={() => void submit()} disabled={createEntry.isPending || !draft.trim()} className="w-full rounded-card px-5 text-title-sm font-semibold sm:h-12 sm:min-w-28 sm:w-auto [&_svg]:size-5">
+                  <Send className="size-5" />
                   记一笔
                 </Button>
               </div>
-              {parsed && <p className="mt-2 text-xs text-muted-foreground">识别为 {formatMoney(parsed.amount)} · {selectedCategory} · {parsed.payment_method || "支付方式待补充"} · {parsed.note}</p>}
+              {parsed && <p className="mt-2 break-words text-caption leading-5 text-muted-foreground">识别为 {formatMoney(parsed.amount)} · {selectedCategory} · {parsed.payment_method || "支付方式待补充"} · {parsed.note}</p>}
             </div>
 
             <div className="rounded-2xl border bg-surface-raised">
-              <div className="flex items-center justify-between border-b px-5 py-4">
-                <div><h2 className="font-semibold">{month} 消费记录</h2><p className="mt-0.5 text-xs text-muted-foreground">按消费时间倒序</p></div>
+              <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5 sm:py-4">
+                <div><h2 className="font-semibold">{month} 消费记录</h2><p className="mt-0.5 text-caption text-muted-foreground">按消费时间倒序</p></div>
               </div>
               {entries.length === 0 ? (
-                <div className="px-5 py-12 text-center text-sm text-muted-foreground">还没有记录，先发送一笔消费吧。</div>
+                <div className="px-4 py-12 text-center text-body text-muted-foreground sm:px-5">还没有记录，先发送一笔消费吧。</div>
               ) : (
                 <ul className="divide-y">
                   {entries.map((entry) => (
-                    <li key={entry.id} className="flex items-center gap-3 px-5 py-3.5">
+                    <li key={entry.id} className="flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
                       <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Tag className="size-4" /></div>
-                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{entry.note}</p><p className="mt-0.5 text-xs text-muted-foreground">{entry.category || "其他"} · {new Date(entry.occurred_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</p></div>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(entry.amount)}</span>
+                      <div className="min-w-0 flex-1"><p className="truncate text-body font-medium">{entry.note}</p><p className="mt-0.5 text-caption text-muted-foreground">{entry.category || "其他"} · {new Date(entry.occurred_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</p></div>
+                      <span className="shrink-0 text-body font-semibold tabular-nums">{formatMoney(entry.amount)}</span>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            <p className="px-1 text-xs text-muted-foreground">记录会按工作区和账号隔离保存。建议补充分类、支付方式和消费地点，月底分析会更准确。</p>
+            <p className="px-1 pb-2 text-caption leading-5 text-muted-foreground">记录会按工作区和账号隔离保存。建议补充分类、支付方式和消费地点，月底分析会更准确。</p>
           </div>
         </div>
       </section>
@@ -187,21 +195,21 @@ export function AccountingPage() {
           <div className="rounded-xl border bg-muted/30 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-xs text-muted-foreground">本月总支出</p>
+                <p className="text-caption text-muted-foreground">本月总支出</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(summary?.total ?? "0")}</p>
               </div>
-              <span className="text-sm text-muted-foreground">共 {summary?.count ?? 0} 笔</span>
+              <span className="text-body text-muted-foreground">共 {summary?.count ?? 0} 笔</span>
             </div>
           </div>
           {categorySummary.length === 0 ? (
-            <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">记下一笔消费后，这里会显示类别统计。</div>
+            <div className="rounded-xl border border-dashed px-4 py-10 text-center text-body text-muted-foreground">记下一笔消费后，这里会显示类别统计。</div>
           ) : (
             <div className="space-y-4">
               {categorySummary.map(([category, amount]) => {
                 const percentage = Number(summary?.total) > 0 ? (Number(amount) / Number(summary?.total)) * 100 : 0;
                 return (
                   <div key={category} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-3 text-sm">
+                    <div className="flex items-center justify-between gap-3 text-body">
                       <span className="truncate">{category || "其他"}</span>
                       <span className="shrink-0 tabular-nums text-muted-foreground">{formatMoney(amount)} · {percentage.toFixed(0)}%</span>
                     </div>

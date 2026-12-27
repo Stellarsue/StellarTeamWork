@@ -413,6 +413,7 @@
     "days_every": "毎日",
     "days_weekly": "曜日指定",
     "days_monthly": "日付指定",
+    "days_once": "一度のみ",
     "monthly_short_month_hint": "{{day}} 日が存在しない月はスキップされます。",
     "days_short": {
       "sun": "日",
@@ -439,6 +440,7 @@
     "describe": {
       "days_every": "毎日",
       "days_monthly": "毎月 {{day}} 日",
+      "days_once": "{{date}}",
       "days_long": {
         "sun": "日曜",
         "mon": "月曜",
@@ -476,6 +478,7 @@
       "window_end_minute": "時間帯の終了（分）",
       "day_pattern": "日付の指定方法",
       "day_of_month": "毎月の日",
+      "date_once": "日付",
       "timezone": "タイムゾーン",
       "days_full": {
         "sun": "日曜日",

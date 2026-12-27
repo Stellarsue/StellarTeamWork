@@ -56,3 +56,51 @@ func TestAdvancedNextRunInvalidInputsSignalFallback(t *testing.T) {
 		t.Fatal("expected ok=false for an invalid timezone")
 	}
 }
+
+func TestAutopilotPlansForScopeOneTimeSchedule(t *testing.T) {
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	runAt := now.Add(-time.Minute)
+	cache := newAutopilotScheduleCache()
+	cache.replace(map[string]autopilotTriggerConfig{
+		"once": {
+			TriggerID:    "once",
+			ScheduleType: "once",
+			NextRunAt:    runAt,
+			CreatedAt:    now.Add(-time.Hour),
+		},
+	})
+	plan := autopilotPlansForScope(cache, 0)
+
+	plans, err := plan(t.Context(), Scope{Kind: ScopeKindAutopilotTrigger, ID: "once"}, now, LatestPlanInfo{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plans) != 1 || !plans[0].Equal(runAt) {
+		t.Fatalf("plans = %v, want one plan at %s", plans, runAt)
+	}
+
+	overdue := now.Add(-maxAutopilotScheduleLateness - time.Minute)
+	cache.replace(map[string]autopilotTriggerConfig{
+		"once": {
+			TriggerID:    "once",
+			ScheduleType: "once",
+			NextRunAt:    overdue,
+			CreatedAt:    now.Add(-time.Hour),
+		},
+	})
+	plans, err = plan(t.Context(), Scope{Kind: ScopeKindAutopilotTrigger, ID: "once"}, now, LatestPlanInfo{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plans) != 1 || !plans[0].Equal(overdue) {
+		t.Fatalf("overdue one-time schedule plans = %v, want one plan at %s", plans, overdue)
+	}
+
+	plans, err = plan(t.Context(), Scope{Kind: ScopeKindAutopilotTrigger, ID: "once"}, now, LatestPlanInfo{Found: true, PlanTime: overdue})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plans) != 0 {
+		t.Fatalf("one-time schedule was planned again: %v", plans)
+	}
+}

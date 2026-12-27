@@ -414,6 +414,7 @@
     "days_every": "Tous les jours",
     "days_weekly": "Jours de la semaine",
     "days_monthly": "Jour du mois",
+    "days_once": "Ne pas répéter",
     "monthly_short_month_hint": "Les mois sans le {{day}} sont ignorés.",
     "days_short": {
       "sun": "dim.",
@@ -440,6 +441,7 @@
     "describe": {
       "days_every": "Tous les jours",
       "days_monthly": "Le {{day}} du mois",
+      "days_once": "Le {{date}}",
       "days_long": {
         "sun": "dim.",
         "mon": "lun.",
@@ -477,6 +479,7 @@
       "window_end_minute": "Minute de fin de plage",
       "day_pattern": "Motif de jours",
       "day_of_month": "Jour du mois",
+      "date_once": "Date",
       "timezone": "Fuseau horaire",
       "days_full": {
         "sun": "dimanche",

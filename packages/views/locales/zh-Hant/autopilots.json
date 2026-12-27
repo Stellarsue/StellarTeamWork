@@ -413,6 +413,7 @@
     "days_every": "每天",
     "days_weekly": "每週特定幾天",
     "days_monthly": "每月",
+    "days_once": "不重複",
     "monthly_short_month_hint": "沒有 {{day}} 日的月份將跳過。",
     "days_short": {
       "sun": "日",
@@ -439,6 +440,7 @@
     "describe": {
       "days_every": "每天",
       "days_monthly": "每月 {{day}} 日",
+      "days_once": "{{date}}",
       "days_long": {
         "sun": "週日",
         "mon": "週一",
@@ -476,6 +478,7 @@
       "window_end_minute": "時間視窗結束分鐘",
       "day_pattern": "重複方式",
       "day_of_month": "每月幾號",
+      "date_once": "日期",
       "timezone": "時區",
       "days_full": {
         "sun": "週日",

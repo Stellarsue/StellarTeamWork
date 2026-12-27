@@ -18,7 +18,8 @@ export type TimePattern =
 export type DayPattern =
   | { kind: "every" }
   | { kind: "weekly"; daysOfWeek: number[] } // 0=Sun … 6=Sat, non-empty, deduped, ascending
-  | { kind: "monthly"; dayOfMonth: number }; // 1-31
+  | { kind: "monthly"; dayOfMonth: number } // 1-31
+  | { kind: "once"; date: string }; // YYYY-MM-DD
 
 export interface ScheduleConfig {
   time: TimePattern;
@@ -70,4 +71,31 @@ export function pad2(n: number): string {
 export function timeParts(time: string): { hour: number; minute: number } {
   const [h, m] = time.split(":");
   return { hour: parseInt(h ?? "0", 10), minute: parseInt(m ?? "0", 10) };
+}
+
+function datePartsInTimezone(value: Date, timezone: string): Record<string, string> {
+  return Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(value)
+      .filter(({ type }) => type !== "literal")
+      .map(({ type, value: part }) => [type, part]),
+  );
+}
+
+export function todayInTimezone(timezone: string, now = new Date()): string {
+  const parts = datePartsInTimezone(now, timezone);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function defaultOneTimeDate(timezone: string, now = new Date()): string {
+  const parts = datePartsInTimezone(new Date(now.getTime() + 86_400_000), timezone);
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }

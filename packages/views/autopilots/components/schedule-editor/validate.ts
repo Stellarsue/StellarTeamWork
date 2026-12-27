@@ -44,6 +44,7 @@ export async function findScheduleRejection(
   wsId: string,
   config: ScheduleConfig,
 ): Promise<ScheduleRejection | null> {
+  if (config.days.kind === "once") return null;
   try {
     await queryClient.fetchQuery(cronPreviewOptions(wsId, toCron(config), config.timezone));
     return null;

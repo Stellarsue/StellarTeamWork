@@ -69,7 +69,7 @@ import { AutopilotAccessManager } from "./autopilot-access-manager";
 import { ScheduleEditor } from "./schedule-editor/schedule-editor";
 import { getDefaultScheduleConfig, type ScheduleConfig } from "./schedule-editor/model";
 import { browserTimezone } from "../../common/timezone-select";
-import { parseCron, toCron } from "./schedule-editor/cron-mapping";
+import { parseCron, parseOneTimeRunAt, scheduleKey, scheduleRequest } from "./schedule-editor/cron-mapping";
 import { useScheduleSubmitGate } from "./schedule-editor/validate";
 import { WebhookEventFilterSummary } from "./webhook-event-filter-section";
 import { EditWebhookTriggerDialog } from "./edit-webhook-trigger-dialog";
@@ -171,6 +171,9 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
       const fallback = getDefaultScheduleConfig(browserTimezone());
       return tpl ? { ...fallback, ...tpl } : fallback;
     }
+    if (existingSchedule?.schedule_type === "once") {
+      return parseOneTimeRunAt(existingSchedule.next_run_at ?? "", existingSchedule.timezone ?? "UTC");
+    }
     if (existingSchedule?.cron_expression) {
       return parseCron(existingSchedule.cron_expression, existingSchedule.timezone ?? "UTC");
     }
@@ -212,11 +215,8 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
     ? 0
     : props.triggers.filter((trig) => trig.kind === "webhook").length;
 
-  const initialCronRef = useRef(toCron(initialCfg));
-  const initialTimezoneRef = useRef(initialCfg.timezone);
-  const scheduleDirty =
-    toCron(schedule) !== initialCronRef.current ||
-    schedule.timezone !== initialTimezoneRef.current;
+  const initialScheduleKeyRef = useRef(scheduleKey(initialCfg));
+  const scheduleDirty = scheduleKey(schedule) !== initialScheduleKeyRef.current;
 
   // The row the schedule write targets, snapshotted at mount. Null means there
   // is none to patch, so the write creates one.
@@ -361,8 +361,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
             await createTrigger.mutateAsync({
               autopilotId: autopilot.id,
               kind: "schedule",
-              cron_expression: toCron(schedule),
-              timezone: schedule.timezone,
+              ...scheduleRequest(schedule),
             });
           }
         } catch (err) {
@@ -419,15 +418,13 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
               await updateTrigger.mutateAsync({
                 autopilotId: props.autopilotId,
                 triggerId: snapshottedTriggerId,
-                cron_expression: toCron(schedule),
-                timezone: schedule.timezone,
+                ...scheduleRequest(schedule),
               });
             } else {
               await createTrigger.mutateAsync({
                 autopilotId: props.autopilotId,
                 kind: "schedule",
-                cron_expression: toCron(schedule),
-                timezone: schedule.timezone,
+                ...scheduleRequest(schedule),
               });
             }
           } catch (err) {

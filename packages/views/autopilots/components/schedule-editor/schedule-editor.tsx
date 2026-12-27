@@ -40,7 +40,7 @@ import { formatInTimeZone } from "../../../common/format-in-time-zone";
 import { TimezonePicker } from "../pickers/timezone-picker";
 import { useT } from "../../../i18n";
 import type { DayPattern, ScheduleConfig, TimePattern } from "./model";
-import { DAY_KEYS, pad2, timeParts } from "./model";
+import { DAY_KEYS, defaultOneTimeDate, pad2, timeParts, todayInTimezone } from "./model";
 import {
   cronFields,
   extractTimezonePrefix,
@@ -245,6 +245,7 @@ export function ScheduleEditor({
   const formatCountdown = useFormatCountdown();
   const now = useNowTicker();
   const advanced = value.raw !== null;
+  const isOneTime = value.days.kind === "once";
   const locked = disabled === true;
 
   // The cron text mirrors the structured model except while the user is
@@ -366,7 +367,15 @@ export function ScheduleEditor({
   };
   const setDays = (days: DayPattern) => {
     setCronDraft(null);
-    onChange({ ...value, days, raw: null });
+    onChange({
+      ...value,
+      time:
+        days.kind === "once" && value.time.kind === "every"
+          ? { kind: "at", time: defaultAtTime(value.time, timeAnchorRef.current) }
+          : value.time,
+      days,
+      raw: null,
+    });
   };
   // Timezone is orthogonal to the expression, so it stays editable — and
   // `raw` stays untouched — in advanced-only mode.
@@ -520,8 +529,15 @@ export function ScheduleEditor({
   // rejection text is the one it already had (a cached 400 for the query this
   // edit lands on arrives with no null in between).
   useEffect(() => {
-    onValidityChange?.(cronErrorDetail === null);
-  }, [cronErrorDetail, committedCron, value.timezone, onValidityChange]);
+    const oneTimeValid =
+      value.days.kind === "once" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(value.days.date) &&
+      value.time.kind === "at" &&
+      /^\d{2}:\d{2}$/.test(value.time.time);
+    onValidityChange?.(
+      isOneTime ? oneTimeValid : cronErrorDetail === null,
+    );
+  }, [cronErrorDetail, committedCron, isOneTime, onValidityChange, value.days, value.time, value.timezone]);
 
   const timezones = useMemo(() => timezoneOptions(value.timezone), [value.timezone]);
 
@@ -530,9 +546,10 @@ export function ScheduleEditor({
   const dayKindLabel = (kind: DayPattern["kind"]): string => {
     if (kind === "every") return t(($) => $.schedule_editor.days_every);
     if (kind === "weekly") return t(($) => $.schedule_editor.days_weekly);
-    return t(($) => $.schedule_editor.days_monthly);
+    if (kind === "monthly") return t(($) => $.schedule_editor.days_monthly);
+    return t(($) => $.schedule_editor.days_once);
   };
-  const dayKindItems = (["every", "weekly", "monthly"] as const).map((kind) => ({
+  const dayKindItems = (["every", "weekly", "monthly", "once"] as const).map((kind) => ({
     value: kind,
     label: dayKindLabel(kind),
   }));
@@ -547,7 +564,7 @@ export function ScheduleEditor({
           value={value.time.kind}
           options={[
             ["at", t(($) => $.schedule_editor.time_at)],
-            ["every", t(($) => $.schedule_editor.time_every)],
+            ...(!isOneTime ? [["every", t(($) => $.schedule_editor.time_every)] as const] : []),
           ]}
           onChange={(kind) => {
             focusTimeFieldRef.current = true;
@@ -595,17 +612,22 @@ export function ScheduleEditor({
               if (v === "every") setDays({ kind: "every" });
               else if (v === "weekly")
                 setDays({ kind: "weekly", daysOfWeek: daysOfWeekAnchorRef.current });
-              else {
+              else if (v === "monthly") {
                 // Only monthly reveals a field to type into; the day box takes the
                 // caret so the day can be set without a second click.
                 focusDayFieldRef.current = true;
                 setDays({ kind: "monthly", dayOfMonth: dayOfMonthAnchorRef.current });
+              } else {
+                setDays({ kind: "once", date: defaultOneTimeDate(value.timezone) });
               }
             }}
           >
             <SelectTrigger
               aria-label={t(($) => $.schedule_editor.a11y.day_pattern)}
-              className={cn("w-full min-w-0", value.days.kind !== "monthly" && "col-span-2")}
+              className={cn(
+                "w-full min-w-0",
+                value.days.kind !== "monthly" && value.days.kind !== "once" && "col-span-2",
+              )}
             >
               <SelectValue>{dayKindLabel(value.days.kind)}</SelectValue>
             </SelectTrigger>
@@ -626,6 +648,16 @@ export function ScheduleEditor({
               onCommit={(n) => setDays({ kind: "monthly", dayOfMonth: n })}
               className="h-8 min-w-0"
               autoFocus={focusDayFieldRef.current}
+            />
+          )}
+          {value.days.kind === "once" && (
+            <Input
+              type="date"
+              value={value.days.date}
+              min={todayInTimezone(value.timezone)}
+              aria-label={t(($) => $.schedule_editor.a11y.date_once)}
+              onChange={(event) => setDays({ kind: "once", date: event.target.value })}
+              className="h-8 min-w-0"
             />
           )}
         </div>
@@ -817,7 +849,18 @@ export function ScheduleEditor({
             instead of tearing the section down, so a re-render of the same
             schedule never flashes — it just dims and reports busy until the
             answer is current. */}
-        {cronErrorDetail === null && (
+        {isOneTime ? (
+          <div className="mt-2.5 min-h-14 border-t border-border/60 pt-2.5">
+            <p className="mb-1.5 font-medium text-foreground">
+              {t(($) => $.schedule_editor.next_runs_label)}
+            </p>
+            <p className="text-foreground tabular-nums">
+              {value.days.kind === "once" && value.time.kind === "at"
+                ? `${value.days.date} ${value.time.time}`
+                : ""}
+            </p>
+          </div>
+        ) : cronErrorDetail === null && (
         <div
           aria-busy={previewShowsList ? previewIsPending : undefined}
           className={cn(

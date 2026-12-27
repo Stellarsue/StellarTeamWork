@@ -414,6 +414,7 @@
     "days_every": "Cada día",
     "days_weekly": "Días de la semana",
     "days_monthly": "Día del mes",
+    "days_once": "No repetir",
     "monthly_short_month_hint": "Los meses sin el día {{day}} se omiten.",
     "days_short": {
       "sun": "Dom",
@@ -440,6 +441,7 @@
     "describe": {
       "days_every": "Cada día",
       "days_monthly": "Día {{day}} del mes",
+      "days_once": "El {{date}}",
       "days_long": {
         "sun": "Dom",
         "mon": "Lun",
@@ -477,6 +479,7 @@
       "window_end_minute": "Minuto de fin de la ventana",
       "day_pattern": "Patrón de días",
       "day_of_month": "Día del mes",
+      "date_once": "Fecha",
       "timezone": "Zona horaria",
       "days_full": {
         "sun": "Domingo",

@@ -62,7 +62,7 @@ import { WebhookUrlField } from "./webhook-url-field";
 import { WebhookEventFilterSummary } from "./webhook-event-filter-section";
 import { getDefaultScheduleConfig, type ScheduleConfig } from "./schedule-editor/model";
 import { browserTimezone } from "../../common/timezone-select";
-import { cronFields, parseCron, toCron } from "./schedule-editor/cron-mapping";
+import { cronFields, parseCron, parseOneTimeRunAt, toCron } from "./schedule-editor/cron-mapping";
 import { useDescribeSchedule } from "./schedule-editor/describe";
 import { formatInTimeZone } from "../../common/format-in-time-zone";
 import { SegmentedToggle } from "../../common/segmented-toggle";
@@ -430,13 +430,23 @@ export function TriggerRow({
   const showWebhookUrlRow = isWebhook && webhookUrl;
   // null when the expression is beyond the structured model — those rows keep
   // showing the raw cron on its own.
-  const scheduleConfig = trigger.cron_expression
-    ? parseCron(trigger.cron_expression, trigger.timezone ?? "UTC")
-    : null;
+  const scheduleConfig =
+    trigger.schedule_type === "once" && trigger.next_run_at
+      ? parseOneTimeRunAt(trigger.next_run_at, trigger.timezone ?? "UTC")
+      : trigger.cron_expression
+        ? parseCron(trigger.cron_expression, trigger.timezone ?? "UTC")
+        : null;
   const scheduleDescription = scheduleConfig ? describeSchedule(scheduleConfig) : null;
-  const scheduleText = trigger.cron_expression
-    ? [scheduleDescription ?? trigger.cron_expression, trigger.timezone].filter(Boolean).join(" · ")
-    : null;
+  const scheduleText =
+    trigger.schedule_type === "once"
+      ? [scheduleDescription ?? t(($) => $.schedule_editor.days_once), trigger.timezone]
+          .filter(Boolean)
+          .join(" · ")
+      : trigger.cron_expression
+        ? [scheduleDescription ?? trigger.cron_expression, trigger.timezone]
+            .filter(Boolean)
+            .join(" · ")
+        : null;
 
   // A webhook trigger's Delete sits with Copy / Rotate on its URL row, where
   // the other actions on that trigger live; every other kind keeps it at the
@@ -1092,10 +1102,17 @@ function useAutopilotSummary(autopilot: Autopilot | null, triggers: AutopilotTri
       ? t(($) => $.detail.summary.run_only, { agent })
       : t(($) => $.detail.summary.create_issue, { agent });
   if (!primary) return { icon: Zap, text: action };
-  const config = primary.cron_expression
-    ? parseCron(primary.cron_expression, primary.timezone ?? "UTC")
-    : null;
-  const when = (config && describeSchedule(config)) || t(($) => $.trigger_kind[primary.kind]);
+  const config =
+    primary.schedule_type === "once" && primary.next_run_at
+      ? parseOneTimeRunAt(primary.next_run_at, primary.timezone ?? "UTC")
+      : primary.cron_expression
+        ? parseCron(primary.cron_expression, primary.timezone ?? "UTC")
+        : null;
+  const when =
+    (config && describeSchedule(config)) ||
+    (primary.schedule_type === "once"
+      ? t(($) => $.schedule_editor.days_once)
+      : t(($) => $.trigger_kind[primary.kind]));
   return {
     icon: TRIGGER_ICON[primary.kind] ?? Zap,
     text: t(($) => $.detail.summary.with_trigger, { trigger: when, action }),
