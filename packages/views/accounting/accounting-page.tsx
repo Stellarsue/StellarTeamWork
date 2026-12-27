@@ -2,21 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, CalendarDays, Coins, Send, Sparkles, Tag } from "@multica/ui/icons";
+import { BarChart3, Coins, Send, Tag } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Textarea } from "@multica/ui/components/ui/textarea";
-import { Input } from "@multica/ui/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { accountingEntriesOptions, accountingSummaryOptions, sortAccountingEntries } from "@multica/core/accounting/queries";
 import { useCreateAccountingEntry } from "@multica/core/accounting/mutations";
-import { useStartChatWithDraft } from "../chat/use-start-chat-with-draft";
 import { PageHeader } from "../layout/page-header";
-import { PanelHeader } from "../layout/panel-nav";
-import { ListColumn } from "../layout/list-column";
-import { useListColumnCollapsed } from "../layout/app-shell-context";
 
 const CURRENCY = "CNY";
 const EXPENSE_CATEGORIES = ["餐饮", "交通", "购物", "居住", "娱乐", "医疗", "教育", "其他"] as const;
@@ -74,8 +69,7 @@ function currentMonth() {
 
 export function AccountingPage() {
   const workspaceId = useWorkspaceId();
-  const listCollapsed = useListColumnCollapsed();
-  const [month, setMonth] = useState(currentMonth);
+  const month = currentMonth();
   const [draft, setDraft] = useState("");
   const [categoryOverride, setCategoryOverride] = useState("");
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -83,7 +77,6 @@ export function AccountingPage() {
   const entriesQuery = useQuery(accountingEntriesOptions(workspaceId, bounds));
   const summaryQuery = useQuery(accountingSummaryOptions(workspaceId, month));
   const createEntry = useCreateAccountingEntry();
-  const startChatWithDraft = useStartChatWithDraft();
   const entries = useMemo(() => sortAccountingEntries(entriesQuery.data ?? []), [entriesQuery.data]);
   const parsed = useMemo(() => parseExpenseMessage(draft), [draft]);
   const summary = summaryQuery.data;
@@ -117,52 +110,8 @@ export function AccountingPage() {
     }
   };
 
-  const analyze = () => {
-    if (!summary || entries.length === 0) {
-      toast.error("本月还没有可分析的消费记录");
-      return;
-    }
-    const categoryText = Object.entries(summary.by_category)
-      .map(([category, amount]) => `${category} ${formatMoney(amount)}`)
-      .join("，");
-    const prompt = [
-      `请分析我 ${month} 的消费记录。`,
-      `总支出 ${formatMoney(summary.total)}，共 ${summary.count} 笔。`,
-      `分类汇总：${categoryText || "暂无分类"}。`,
-      "请给出消费结构、异常或值得关注的支出、下月三条可执行的节省建议。只基于这些记录，不要编造数据。",
-    ].join("\n");
-    if (!startChatWithDraft) {
-      toast.error("当前工作区没有可用的智能体");
-      return;
-    }
-    startChatWithDraft(prompt);
-  };
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-      <ListColumn collapsed={listCollapsed}>
-        <PanelHeader title="记账" meta={summary ? <span className="text-xs text-muted-foreground">{summary.count} 笔</span> : null} />
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-5">
-          <label className="flex items-center gap-2 rounded-lg border bg-surface-raised px-3 py-2 text-sm">
-            <CalendarDays className="size-4 text-muted-foreground" />
-            <span className="sr-only">选择月份</span>
-            <Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="h-7 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0" />
-          </label>
-          <div className="rounded-xl border bg-surface-raised p-4">
-            <p className="text-xs text-muted-foreground">{month} 总支出</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(summary?.total ?? "0")}</p>
-            <Button type="button" variant="secondary" size="sm" className="mt-3 w-full" onClick={analyze} disabled={!summary || summary.count === 0}>
-              <Sparkles className="size-4" />
-              让智能体分析本月
-            </Button>
-          </div>
-          <div className="rounded-xl border bg-surface-raised p-4 text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">怎么记</p>
-            <p className="mt-1">直接发送“午饭 35”或“打车 18.5”，金额会自动识别，发送时间会作为消费时间保存。</p>
-          </div>
-        </div>
-      </ListColumn>
-
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <PageHeader>
           <h1 className="min-w-0 flex-1 truncate text-title-sm font-semibold">记账对话</h1>
