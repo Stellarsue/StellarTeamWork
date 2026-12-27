@@ -21,6 +21,7 @@ var autopilotIssueSync = func(ctx context.Context, svc *service.AutopilotService
 		return
 	}
 	svc.SyncRunFromIssue(ctx, dbIssue)
+	svc.DispatchFollowUpsFromIssue(ctx, dbIssue)
 }
 
 // registerAutopilotListeners hooks into issue and task events to keep

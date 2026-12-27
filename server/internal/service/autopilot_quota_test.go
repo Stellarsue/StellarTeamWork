@@ -176,6 +176,12 @@ func TestAutopilotQuotaRejectsUnknownExecutionSource(t *testing.T) {
 	}
 }
 
+func TestValidAutopilotExecutionSourceIncludesFollowUp(t *testing.T) {
+	if !validAutopilotExecutionSource("follow_up") {
+		t.Fatal("follow_up should be a valid autopilot execution source")
+	}
+}
+
 func TestAutopilotQuotaUnmeteredRunIgnoresFullQuota(t *testing.T) {
 	fixture := newAutopilotQuotaFixture(t, entitlement.ActionEnforce, 0)
 	metrics := &autopilotQuotaMetricsRecorder{}

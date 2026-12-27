@@ -655,20 +655,26 @@
       "pull_requests": "Ajouter une pull request",
       "environments": "Ajouter un environnement",
       "relations": "Ajouter une relation",
+      "follow_up": "Ajouter une tâche suivante",
       "pair": "Ajouter {{first}} ou {{second}}",
       "many": "Ajouter...",
       "noun": {
         "wakeups": "un réveil",
         "pull_requests": "une pull request",
         "environments": "un environnement",
-        "relations": "une relation"
+        "relations": "une relation",
+        "follow_up": "une tâche suivante"
       },
       "menu": {
         "wakeups": "Réveil",
         "pull_requests": "Pull request",
         "environments": "Environnement",
-        "relations": "Relations"
-      }
+        "relations": "Relations",
+        "follow_up": "Tâche suivante"
+      },
+      "follow_up_status": { "loading": "Chargement des automatisations...", "empty": "Aucune automatisation disponible", "added": "Ajoutée", "inactive": "Indisponible" },
+      "follow_up_added": "Automatisation suivante ajoutée",
+      "follow_up_failed": "Impossible d'ajouter l'automatisation suivante"
     },
     "footer": {
       "created": "Créée par {{creator}} · {{date}}",

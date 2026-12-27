@@ -1261,6 +1261,20 @@ type IssueBlocker struct {
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 }
 
+type IssueAutopilotFollowUp struct {
+	ID            pgtype.UUID        `json:"id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	IssueID       pgtype.UUID        `json:"issue_id"`
+	AutopilotID   pgtype.UUID        `json:"autopilot_id"`
+	CreatedByType string             `json:"created_by_type"`
+	CreatedByID   pgtype.UUID        `json:"created_by_id"`
+	Status        string             `json:"status"`
+	TriggeredAt   pgtype.Timestamptz `json:"triggered_at"`
+	FailureReason pgtype.Text        `json:"failure_reason"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
 type IssueChildEvent struct {
 	ID           pgtype.UUID        `json:"id"`
 	WorkspaceID  pgtype.UUID        `json:"workspace_id"`

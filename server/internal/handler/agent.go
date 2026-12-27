@@ -602,7 +602,7 @@ type AgentTaskResponse struct {
 	AutopilotID              string               `json:"autopilot_id,omitempty"`                // autopilot that spawned this task
 	AutopilotTitle           string               `json:"autopilot_title,omitempty"`             // autopilot title used as task context
 	AutopilotDescription     string               `json:"autopilot_description,omitempty"`       // autopilot description used as task prompt
-	AutopilotSource          string               `json:"autopilot_source,omitempty"`            // manual, schedule, webhook, or api
+	AutopilotSource          string               `json:"autopilot_source,omitempty"`            // manual, schedule, webhook, api, or follow_up
 	AutopilotTriggerPayload  json.RawMessage      `json:"autopilot_trigger_payload,omitempty"`   // optional trigger payload for webhook/api runs
 	DocID                    string               `json:"doc_id,omitempty"`                      // doc discussion runs (MUL-9933): the doc
 	DocThreadID              string               `json:"doc_thread_id,omitempty"`               // the discussion's first comment

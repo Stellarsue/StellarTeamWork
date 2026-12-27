@@ -676,20 +676,26 @@
       "pull_requests": "Добавить pull request",
       "environments": "Добавить окружение",
       "relations": "Добавить связь",
+      "follow_up": "Добавить следующую задачу",
       "pair": "Добавить {{first}} или {{second}}",
       "many": "Добавить...",
       "noun": {
         "wakeups": "будильник",
         "pull_requests": "pull request",
         "environments": "окружение",
-        "relations": "связь"
+        "relations": "связь",
+        "follow_up": "следующую задачу"
       },
       "menu": {
         "wakeups": "Будильник",
         "pull_requests": "Pull request",
         "environments": "Окружение",
-        "relations": "Связи"
-      }
+        "relations": "Связи",
+        "follow_up": "Следующая задача"
+      },
+      "follow_up_status": { "loading": "Загрузка автоматизаций...", "empty": "Нет доступных автоматизаций", "added": "Добавлено", "inactive": "Недоступно" },
+      "follow_up_added": "Последующая автоматизация добавлена",
+      "follow_up_failed": "Не удалось добавить последующую автоматизацию"
     },
     "footer": {
       "created": "Автор: {{creator}} · {{date}}",

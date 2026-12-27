@@ -644,20 +644,26 @@
       "pull_requests": "Pull request 추가",
       "environments": "환경 추가",
       "relations": "관계 추가",
+      "follow_up": "후속 태스크 추가",
       "pair": "{{first}} 또는 {{second}} 추가",
       "many": "추가...",
       "noun": {
         "wakeups": "깨우기",
         "pull_requests": "Pull request",
         "environments": "환경",
-        "relations": "관계"
+        "relations": "관계",
+        "follow_up": "후속 태스크"
       },
       "menu": {
         "wakeups": "깨우기",
         "pull_requests": "Pull request",
         "environments": "환경",
-        "relations": "관계"
-      }
+        "relations": "관계",
+        "follow_up": "후속 태스크"
+      },
+      "follow_up_status": { "loading": "자동화를 불러오는 중...", "empty": "사용 가능한 자동화가 없습니다", "added": "추가됨", "inactive": "사용할 수 없음" },
+      "follow_up_added": "후속 자동화를 추가했습니다",
+      "follow_up_failed": "후속 자동화를 추가하지 못했습니다"
     },
     "footer": {
       "created": "{{creator}} 님이 {{date}}에 생성",

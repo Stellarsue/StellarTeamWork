@@ -398,7 +398,7 @@ RETURNING *;
 -- (the squad leader); squad_id lets reports group by squad without a join.
 --
 -- planned_at carries the canonical UTC fire time for scheduled triggers
--- (source='schedule'); it stays NULL for manual / webhook / api sources
+-- (source='schedule'); it stays NULL for manual / webhook / api / follow_up sources
 -- which have no canonical occurrence. Combined with the partial unique
 -- index uq_autopilot_run_trigger_planned, this gives dispatch-layer
 -- idempotency: a stale-steal retry at the same plan_time cannot create

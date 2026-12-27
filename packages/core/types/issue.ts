@@ -199,6 +199,25 @@ export interface IssueAutopilotOrigin {
   webhook_event?: string;
 }
 
+/** An automation selected to run after this task reaches done. */
+export interface IssueFollowUpAutopilot {
+  id: string;
+  workspace_id: string;
+  issue_id: string;
+  autopilot_id: string;
+  created_by_type: "member";
+  created_by_id: string;
+  status: "pending" | "triggered" | "failed" | (string & {});
+  triggered_at: string | null;
+  failure_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateIssueFollowUpAutopilotRequest {
+  autopilot_id: string;
+}
+
 export interface IssueRunOutcome {
   target_type: "agent" | "squad" | (string & {});
   target_id: string;

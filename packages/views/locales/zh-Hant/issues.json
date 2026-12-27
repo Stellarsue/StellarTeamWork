@@ -644,20 +644,31 @@
       "pull_requests": "新增 Pull Request",
       "environments": "新增環境",
       "relations": "新增關係",
+      "follow_up": "新增後續任務",
       "pair": "新增{{first}}或{{second}}",
       "many": "新增...",
       "noun": {
         "wakeups": "喚醒",
         "pull_requests": "Pull Request",
         "environments": "環境",
-        "relations": "關係"
+        "relations": "關係",
+        "follow_up": "後續任務"
       },
       "menu": {
         "wakeups": "喚醒",
         "pull_requests": "Pull Request",
         "environments": "環境",
-        "relations": "關係"
-      }
+        "relations": "關係",
+        "follow_up": "後續任務"
+      },
+      "follow_up_status": {
+        "loading": "載入自動化任務...",
+        "empty": "暫無自動化任務",
+        "added": "已新增",
+        "inactive": "無法使用"
+      },
+      "follow_up_added": "已新增後續自動化任務",
+      "follow_up_failed": "無法新增後續自動化任務"
     },
     "footer": {
       "created": "{{creator}} 建立於 {{date}}",

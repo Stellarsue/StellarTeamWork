@@ -79,6 +79,7 @@ import type {
   IssuePullRequestsResponse,
   IssueEnvironmentsResponse,
   IssuePullRequestSummariesResponse,
+  IssueFollowUpAutopilot,
   InboxItem,
   SnoozedInboxIssue,
   InboxWorkspaceUnread,
@@ -5466,6 +5467,20 @@ export const IssueWakeupSchema = z.object({
   max_fires: z.number().int().nullish(), fire_count: z.number().int().nonnegative().optional().catch(undefined),
   paused_reason: z.enum(["max_fires", "loop", "rate"]).nullish().catch(null),
 });
+
+export const IssueFollowUpAutopilotSchema: z.ZodType<IssueFollowUpAutopilot> = z.object({
+  id: z.string(),
+  workspace_id: z.string(),
+  issue_id: z.string(),
+  autopilot_id: z.string(),
+  created_by_type: z.literal("member"),
+  created_by_id: z.string(),
+  status: z.string(),
+  triggered_at: z.string().nullable(),
+  failure_reason: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+}).loose() as z.ZodType<IssueFollowUpAutopilot>;
 
 export const SystemWakeupSchema = z.object({
   id: z.string().default(""), revision: z.number().int().nonnegative().default(0),

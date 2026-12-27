@@ -141,6 +141,104 @@ func (s *AutopilotService) DispatchAutopilot(
 	return run, err
 }
 
+// DispatchAutopilotFollowUp dispatches an automation selected on a source
+// issue. The relation id is the stable idempotency key for the run, while the
+// member who created the relation is the human principal used for admission
+// and attribution.
+func (s *AutopilotService) DispatchAutopilotFollowUp(
+	ctx context.Context,
+	autopilot db.Autopilot,
+	followUpID pgtype.UUID,
+	actorUserID pgtype.UUID,
+	payload []byte,
+) (*db.AutopilotRun, error) {
+	if !followUpID.Valid {
+		return nil, fmt.Errorf("follow-up id is required")
+	}
+	if !actorUserID.Valid {
+		return nil, fmt.Errorf("follow-up human principal is required")
+	}
+	run, _, err := s.dispatchAutopilot(
+		ctx,
+		autopilot,
+		pgtype.UUID{},
+		"follow_up",
+		payload,
+		pgtype.Timestamptz{},
+		pgtype.UUID{},
+		actorUserID,
+		"follow_up:"+util.UUIDToString(followUpID),
+		meteredRun,
+	)
+	return run, err
+}
+
+// DispatchFollowUpsFromIssue claims and dispatches the automations attached
+// to an issue after it reaches the done lifecycle category. Claiming first
+// makes repeated status events idempotent. A failed dispatch is recorded on
+// the relation so the user can select the same automation again to retry it.
+func (s *AutopilotService) DispatchFollowUpsFromIssue(ctx context.Context, issue db.Issue) {
+	if s == nil || s.Queries == nil {
+		return
+	}
+	if issuestatus.Effective(ctx, s.Queries, issue.WorkspaceID, issue.Status) != "done" {
+		return
+	}
+	followUps, err := s.Queries.ClaimIssueAutopilotFollowUps(ctx, db.ClaimIssueAutopilotFollowUpsParams{
+		WorkspaceID: issue.WorkspaceID,
+		IssueID:     issue.ID,
+	})
+	if err != nil {
+		slog.Warn("failed to claim issue follow-up automations", "issue_id", util.UUIDToString(issue.ID), "error", err)
+		return
+	}
+	for _, followUp := range followUps {
+		autopilot, err := s.Queries.GetAutopilotInWorkspace(ctx, db.GetAutopilotInWorkspaceParams{
+			ID:          followUp.AutopilotID,
+			WorkspaceID: issue.WorkspaceID,
+		})
+		if err != nil {
+			s.markIssueFollowUpFailed(ctx, issue, followUp, fmt.Errorf("load automation: %w", err))
+			continue
+		}
+		if autopilot.Status != "active" {
+			s.markIssueFollowUpFailed(ctx, issue, followUp, fmt.Errorf("automation is %s", autopilot.Status))
+			continue
+		}
+		payload, err := json.Marshal(map[string]string{
+			"event":           "issue.done",
+			"source_issue_id": util.UUIDToString(issue.ID),
+			"follow_up_id":    util.UUIDToString(followUp.ID),
+		})
+		if err != nil {
+			s.markIssueFollowUpFailed(ctx, issue, followUp, fmt.Errorf("build follow-up payload: %w", err))
+			continue
+		}
+		if run, err := s.DispatchAutopilotFollowUp(ctx, autopilot, followUp.ID, followUp.CreatedByID, payload); err != nil {
+			s.markIssueFollowUpFailed(ctx, issue, followUp, err)
+		} else if run != nil && run.Status == "skipped" {
+			s.markIssueFollowUpFailed(ctx, issue, followUp, fmt.Errorf("automation dispatch was skipped: %s", run.FailureReason.String))
+		}
+	}
+}
+
+func (s *AutopilotService) markIssueFollowUpFailed(ctx context.Context, issue db.Issue, followUp db.IssueAutopilotFollowUp, cause error) {
+	slog.Warn("failed to dispatch issue follow-up automation",
+		"issue_id", util.UUIDToString(issue.ID),
+		"autopilot_id", util.UUIDToString(followUp.AutopilotID),
+		"follow_up_id", util.UUIDToString(followUp.ID),
+		"error", cause,
+	)
+	if _, err := s.Queries.MarkIssueAutopilotFollowUpFailed(ctx, db.MarkIssueAutopilotFollowUpFailedParams{
+		ID:            followUp.ID,
+		WorkspaceID:   issue.WorkspaceID,
+		IssueID:       issue.ID,
+		FailureReason: pgtype.Text{String: cause.Error(), Valid: true},
+	}); err != nil {
+		slog.Warn("failed to record issue follow-up failure", "follow_up_id", util.UUIDToString(followUp.ID), "error", err)
+	}
+}
+
 // DispatchAutopilotManual is the "run now" entry point for a manual trigger.
 // Scheduled / webhook / api dispatch acts as the firing trigger's created_by
 // principal (MUL-6951); a manual trigger is a direct human action by the human who ORDERED
@@ -602,7 +700,8 @@ func isAutopilotRunComplete(run db.AutopilotRun) bool {
 // points. plannedAt is the canonical UTC plan_time for scheduled triggers;
 // for manual / webhook / api dispatch it is the zero pgtype.Timestamptz and
 // the resulting autopilot_run row has planned_at IS NULL. webhookDeliveryID
-// is set only by the durable webhook worker.
+// is set only by the durable webhook worker. follow_up dispatch uses the same
+// path with a relation-derived idempotency key.
 func (s *AutopilotService) dispatchAutopilot(
 	ctx context.Context,
 	autopilot db.Autopilot,

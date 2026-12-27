@@ -76,7 +76,7 @@ func NewRequestIdempotencyKey() string { return newAutopilotIdempotencyKey() }
 
 func validAutopilotExecutionSource(source string) bool {
 	switch source {
-	case "schedule", "manual", "webhook", "api":
+	case "schedule", "manual", "webhook", "api", "follow_up":
 		return true
 	default:
 		return false

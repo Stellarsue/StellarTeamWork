@@ -49,13 +49,15 @@ import type { ZodType } from "zod";
 import { AgentRuntimeSchema, EMPTY_RUNTIME } from "../runtimes/schema";
 import type { IssueWakeup, IssueWakeupInput, IssueWakeupSummaryRow, PausedWakeup, SystemWakeup, WakeupRun, WorkspaceSystemWakeup } from "../types/issue-wakeup";
 import type { WorkspaceWakeupPage, WorkspaceWakeupFilters } from "../types/issue-wakeup";
-import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSchema, PausedWakeupSchema, SystemWakeupSchema, WakeupRunSchema, WorkspaceSystemWakeupSchema } from "./schemas";
+import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSchema, PausedWakeupSchema, SystemWakeupSchema, WakeupRunSchema, WorkspaceSystemWakeupSchema, IssueFollowUpAutopilotSchema } from "./schemas";
 import { archivedInboxQuery, type ArchivedInboxFilters } from "../inbox/filters";
 import type { ArchivedInboxPage, ArchivedInboxFacets } from "../types/inbox";
 import { parseQoderConnection, parseQoderCatalog, type QoderInput } from "../runtimes/qoder-schema";
 import { configStore } from "../config";
 import type {
   Issue,
+  IssueFollowUpAutopilot,
+  CreateIssueFollowUpAutopilotRequest,
   IssuePriority,
   CreateIssueRequest,
   MoveIssueRequest,
@@ -2084,6 +2086,43 @@ export class ApiClient {
     const parsed = parseWithFallback<IssueWakeup[] | null>(raw, IssueWakeupSchema.array(), null, { endpoint: "GET /api/issues/:id/wakeups" });
     if (!parsed) throw new Error("Could not load wakeups");
     return parsed;
+  }
+
+  async listIssueFollowUpAutopilots(issueId: string): Promise<IssueFollowUpAutopilot[]> {
+    const raw = await this.fetch<unknown>(`/api/issues/${encodeURIComponent(issueId)}/follow-up-autopilots`);
+    const parsed = parseWithFallback<IssueFollowUpAutopilot[] | null>(
+      raw,
+      IssueFollowUpAutopilotSchema.array(),
+      null,
+      { endpoint: "GET /api/issues/:id/follow-up-autopilots" },
+    );
+    if (!parsed) throw new Error("Could not load follow-up automations");
+    return parsed;
+  }
+
+  async createIssueFollowUpAutopilot(
+    issueId: string,
+    input: CreateIssueFollowUpAutopilotRequest,
+  ): Promise<IssueFollowUpAutopilot> {
+    const raw = await this.fetch<unknown>(`/api/issues/${encodeURIComponent(issueId)}/follow-up-autopilots`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    const parsed = parseWithFallback<IssueFollowUpAutopilot | null>(
+      raw,
+      IssueFollowUpAutopilotSchema,
+      null,
+      { endpoint: "POST /api/issues/:id/follow-up-autopilots" },
+    );
+    if (!parsed) throw new Error("Could not add follow-up automation");
+    return parsed;
+  }
+
+  async deleteIssueFollowUpAutopilot(issueId: string, autopilotId: string): Promise<void> {
+    await this.fetch(
+      `/api/issues/${encodeURIComponent(issueId)}/follow-up-autopilots/${encodeURIComponent(autopilotId)}`,
+      { method: "DELETE" },
+    );
   }
 
   async listIssueWakeupSummaries(): Promise<IssueWakeupSummaryRow[]> {

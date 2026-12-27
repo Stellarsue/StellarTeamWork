@@ -1,22 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, renderHook, screen } from "@testing-library/react";
+import { fireEvent, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type {
   Issue,
   IssueEnvironmentsResponse,
+  IssueFollowUpAutopilot,
   IssuePullRequestsResponse,
   IssueWakeup,
+  Autopilot,
   ListGitHubInstallationsResponse,
   ListVCSConnectionsResponse,
 } from "@multica/core/types";
 import { githubInstallationsOptions, issuePullRequestsOptions } from "@multica/core/github";
+import { autopilotListOptions } from "@multica/core/autopilots/queries";
+import { issueDetailOptions, issueDuplicatesOptions, issueEnvironmentsOptions, issueFollowUpAutopilotsOptions } from "@multica/core/issues/queries";
 import { vcsConnectionsOptions } from "@multica/core/vcs/queries";
-import { issueDetailOptions, issueDuplicatesOptions, issueEnvironmentsOptions } from "@multica/core/issues/queries";
 import { issueWakeupsOptions } from "@multica/core/issues";
 import { useIssueSidebarSectionsStore } from "@multica/core/issues/stores";
 import { renderWithI18n } from "../../test/i18n";
 import { IssueSidebarAddRow, useIssueSidebarAddables } from "./issue-sidebar-add-row";
+
+const createFollowUpMock = vi.hoisted(() => vi.fn());
+vi.mock("@multica/core/api", () => ({ api: { createIssueFollowUpAutopilot: createFollowUpMock } }));
 
 let repos: unknown[] = [{ url: "https://github.com/acme/app" }];
 vi.mock("@multica/core/paths", async (importOriginal) => ({
@@ -35,7 +41,15 @@ const noPullRequests = { pull_requests: [], auto_complete: { state: "none", pull
 
 const unrelated = { id: "issue-1", status: "todo", blocked_count: 0, blocked_by: [], blocking: [] } as unknown as Issue;
 
-function seed(overrides: { wakeups?: unknown; prs?: unknown; environments?: unknown; vcsConnections?: unknown[]; issue?: Partial<Issue> } = {}) {
+function seed(overrides: {
+  wakeups?: unknown;
+  prs?: unknown;
+  environments?: unknown;
+  vcsConnections?: unknown[];
+  issue?: Partial<Issue>;
+  autopilots?: unknown;
+  followUps?: unknown;
+} = {}) {
   // Seeded and never stale, so the hook reads exactly what each section would.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(issueWakeupsOptions("ws-1", "issue-1").queryKey, (overrides.wakeups ?? []) as IssueWakeup[]);
@@ -51,6 +65,12 @@ function seed(overrides: { wakeups?: unknown; prs?: unknown; environments?: unkn
     issueEnvironmentsOptions("ws-1", "issue-1").queryKey,
     (overrides.environments ?? declared) as IssueEnvironmentsResponse,
   );
+  const autopilotRows = (overrides.autopilots ?? []) as Autopilot[];
+  client.setQueryData(autopilotListOptions("ws-1").queryKey, {
+    autopilots: autopilotRows,
+    total: autopilotRows.length,
+  });
+  client.setQueryData(issueFollowUpAutopilotsOptions("ws-1", "issue-1").queryKey, (overrides.followUps ?? []) as IssueFollowUpAutopilot[]);
   return function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };
@@ -69,6 +89,7 @@ function addables(
 beforeEach(() => {
   repos = [{ url: "https://github.com/acme/app" }];
   useIssueSidebarSectionsStore.setState({ hidden: [] });
+  createFollowUpMock.mockReset();
 });
 
 describe("useIssueSidebarAddables", () => {
@@ -116,6 +137,11 @@ describe("useIssueSidebarAddables", () => {
     expect(addables({}, { environments: { ...declared, configs: [] } })).toEqual(["wakeups", "relations", "pull_requests"]);
     expect(addables({}, { environments: { ...declared, pending_starts: [{ id: "cmd" }] } })).toEqual(["wakeups", "relations", "pull_requests"]);
   });
+
+  it("offers follow-up automation when an existing automation is visible", () => {
+    const paused = { id: "ap-1", title: "Next task", status: "paused", can_write: true } as Autopilot;
+    expect(addables({}, { autopilots: [paused] })).toContain("follow_up");
+  });
 });
 
 describe("IssueSidebarAddRow", () => {
@@ -161,5 +187,37 @@ describe("IssueSidebarAddRow", () => {
   it("leaves relations out without an issue to relate", () => {
     renderWithI18n(<IssueSidebarAddRow items={["wakeups", "relations"]} onPick={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Add wakeup" })).toBeInTheDocument();
+  });
+
+  it("shows existing automations in the follow-up submenu and adds the selected one", async () => {
+    const autopilot = { id: "ap-1", title: "Next task", status: "active", can_write: true } as Autopilot;
+    const followUp = {
+      id: "follow-up-1",
+      workspace_id: "ws-1",
+      issue_id: "issue-1",
+      autopilot_id: "ap-1",
+      created_by_type: "member",
+      created_by_id: "member-1",
+      status: "pending",
+      triggered_at: null,
+      failure_reason: null,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    } as IssueFollowUpAutopilot;
+    createFollowUpMock.mockResolvedValue(followUp);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    client.setQueryData(autopilotListOptions("ws-1").queryKey, { autopilots: [autopilot], total: 1 });
+    client.setQueryData(issueFollowUpAutopilotsOptions("ws-1", "issue-1").queryKey, []);
+
+    renderWithI18n(
+      <QueryClientProvider client={client}>
+        <IssueSidebarAddRow items={["wakeups", "follow_up"]} onPick={vi.fn()} issue={unrelated} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add wakeup or follow-up task" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Follow-up task" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Next task" }));
+
+    await waitFor(() => expect(createFollowUpMock).toHaveBeenCalledWith("issue-1", { autopilot_id: "ap-1" }));
   });
 });

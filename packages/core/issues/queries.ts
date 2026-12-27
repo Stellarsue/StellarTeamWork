@@ -155,6 +155,11 @@ export const issueKeys = {
     [...issueKeys.all(wsId), "environments"] as const,
   environments: (wsId: string, issueId: string) =>
     [...issueKeys.environmentsAll(wsId), issueId] as const,
+  /** Prefix for every per-issue automation follow-up query in a workspace. */
+  followUpAutopilotsAll: (wsId: string) =>
+    [...issueKeys.all(wsId), "follow-up-autopilots"] as const,
+  followUpAutopilots: (wsId: string, issueId: string) =>
+    [...issueKeys.followUpAutopilotsAll(wsId), issueId] as const,
   /** Prefix-match keys for invalidating the per-issue caches below across
    *  all issues. These keys carry no wsId, so `issueKeys.all(wsId)` does NOT
    *  cover them — WS reconnect recovery must invalidate these `*All`
@@ -200,6 +205,14 @@ export const issueKeys = {
   sourceContextPreview: (wsId: string, anchorCommentId: string) =>
     ["source-context", "preview", wsId, anchorCommentId] as const,
 };
+
+export function issueFollowUpAutopilotsOptions(wsId: string, issueId: string) {
+  return queryOptions({
+    queryKey: issueKeys.followUpAutopilots(wsId, issueId),
+    queryFn: () => api.listIssueFollowUpAutopilots(issueId),
+    enabled: !!wsId && !!issueId,
+  });
+}
 
 export function sourceContextPreviewOptions(
   wsId: string,

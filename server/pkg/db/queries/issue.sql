@@ -556,6 +556,11 @@ cleared_wakeup_receipts AS (
 cleared_wakeups AS (
     DELETE FROM issue_wakeup WHERE issue_id IN (SELECT target.id FROM target)
 ),
+cleared_autopilot_follow_ups AS (
+    DELETE FROM issue_autopilot_follow_up
+    WHERE workspace_id = $2
+      AND issue_id IN (SELECT target.id FROM target)
+),
 target_comments AS MATERIALIZED (
     SELECT comment.id FROM comment WHERE comment.issue_id IN (SELECT target.id FROM target)
 ),

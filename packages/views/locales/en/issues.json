@@ -655,20 +655,31 @@
       "pull_requests": "Add pull request",
       "environments": "Add environment",
       "relations": "Add relation",
+      "follow_up": "Add follow-up task",
       "pair": "Add {{first}} or {{second}}",
       "many": "Add...",
       "noun": {
         "wakeups": "wakeup",
         "pull_requests": "pull request",
         "environments": "environment",
-        "relations": "relation"
+        "relations": "relation",
+        "follow_up": "follow-up task"
       },
       "menu": {
         "wakeups": "Wakeup",
         "pull_requests": "Pull request",
         "environments": "Environment",
-        "relations": "Relations"
-      }
+        "relations": "Relations",
+        "follow_up": "Follow-up task"
+      },
+      "follow_up_status": {
+        "loading": "Loading automations...",
+        "empty": "No automations available",
+        "added": "Added",
+        "inactive": "Unavailable"
+      },
+      "follow_up_added": "Follow-up automation added",
+      "follow_up_failed": "Could not add follow-up automation"
     },
     "footer": {
       "created": "Created by {{creator}} · {{date}}",

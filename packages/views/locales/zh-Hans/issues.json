@@ -644,20 +644,31 @@
       "pull_requests": "添加 Pull Request",
       "environments": "添加环境",
       "relations": "添加关系",
+      "follow_up": "添加后续任务",
       "pair": "添加{{first}}或{{second}}",
       "many": "添加...",
       "noun": {
         "wakeups": "唤醒",
         "pull_requests": "Pull Request",
         "environments": "环境",
-        "relations": "关系"
+        "relations": "关系",
+        "follow_up": "后续任务"
       },
       "menu": {
         "wakeups": "唤醒",
         "pull_requests": "Pull Request",
         "environments": "环境",
-        "relations": "关系"
-      }
+        "relations": "关系",
+        "follow_up": "后续任务"
+      },
+      "follow_up_status": {
+        "loading": "加载自动化任务...",
+        "empty": "暂无自动化任务",
+        "added": "已添加",
+        "inactive": "不可用"
+      },
+      "follow_up_added": "已添加后续自动化任务",
+      "follow_up_failed": "无法添加后续自动化任务"
     },
     "footer": {
       "created": "{{creator}} 创建于 {{date}}",
