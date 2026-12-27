@@ -168,7 +168,8 @@ export function InboxKeptActions({
 /** Opens the next notification, named in its tooltip; E does the same. */
 export function InboxNextButton({ next, onNext }: { next: InboxItem; onNext: () => void }) {
   const { t } = useT("inbox");
-  const title = isQuotaNotice(next.type) ? t(($) => $.types[next.type]) : getInboxDisplayTitle(next);
+  const nextType = next.type;
+  const title = isQuotaNotice(nextType) ? t(($) => $.types[nextType]) : getInboxDisplayTitle(next);
   return (
     <TooltipHint
       label={t(($) => $.kept.next_tooltip, { title })}
