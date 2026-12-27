@@ -12,6 +12,8 @@ export function issueViewSummaryOptions(wsId: string, viewId: string) {
     queryKey: issueViewSummaryKeys.detail(wsId, viewId),
     queryFn: () => api.getIssueViewSummary(viewId),
     enabled: !!wsId && !!viewId,
+    refetchInterval: (query) => query.state.data?.status === "pending" ? 5_000 : false,
+    refetchOnWindowFocus: true,
   });
 }
 

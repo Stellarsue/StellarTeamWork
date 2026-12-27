@@ -375,6 +375,12 @@ export function InboxPage() {
   const detailSwapping = detailKey !== selectedKey;
   const detailItem = resolveDetailItem(selectionItems, selectedKey, detailKey);
 
+  useEffect(() => {
+    if (detailItem?.type !== "issue_view_summary_completed") return;
+    const viewId = detailItem.details?.view_id;
+    if (viewId) useIssueViewSummaryDialogStore.getState().open(viewId, "view");
+  }, [detailItem?.id, detailItem?.details?.view_id]);
+
   // The gap above is invisible to the navigation adapter — the inbox stays on
   // the same route and only rewrites `?issue=` — so report it explicitly and
   // the shell's progress bar covers the swap on both platforms.
