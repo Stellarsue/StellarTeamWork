@@ -11,6 +11,7 @@ import (
 	dbfx "github.com/multica-ai/multica/server/internal/testutil"
 	"github.com/multica-ai/multica/server/internal/util"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
+	"github.com/multica-ai/multica/server/pkg/dbid"
 	"github.com/multica-ai/multica/server/pkg/protocol"
 )
 
@@ -241,6 +242,89 @@ func runTaskWithBudget(t *testing.T, queries *db.Queries, taskID pgtype.UUID, ma
 	}
 	if _, err := queries.StartAgentTaskWithSupplement(context.Background(), db.StartAgentTaskWithSupplementParams{TaskID: taskID}); err != nil {
 		t.Fatalf("StartAgentTaskWithSupplement: %v", err)
+	}
+}
+
+func TestCompletedIssueTaskDispatchesFollowUpAutomation(t *testing.T) {
+	ctx := context.Background()
+	fixture := dbfx.New(testPool, testWorkspaceID, testUserID)
+	runtimeID := fixture.Runtime(t, "Follow-up task runtime")
+	agentID := fixture.Agent(t, "Follow-up task agent", runtimeID)
+	issueID := fixture.Issue(t, "Follow-up source issue", dbfx.Cols{
+		"assignee_type": "agent",
+		"assignee_id":   agentID,
+	})
+	fixture.Cleanup(t, "DELETE FROM agent_task_queue WHERE issue_id = $1", issueID)
+
+	queries := db.New(testPool)
+	bus := events.New()
+	taskSvc := service.NewTaskService(queries, testPool, nil, bus)
+	autopilotSvc := service.NewAutopilotService(queries, testPool, bus, taskSvc)
+	registerAutopilotListeners(bus, autopilotSvc)
+
+	ap, err := queries.CreateAutopilot(ctx, db.CreateAutopilotParams{
+		WorkspaceID:        parseUUID(testWorkspaceID),
+		Title:              "Follow-up target",
+		Description:        pgtype.Text{String: "Follow-up listener test", Valid: true},
+		AssigneeType:       "agent",
+		AssigneeID:         parseUUID(agentID),
+		Status:             "active",
+		ExecutionMode:      "run_only",
+		IssueTitleTemplate: pgtype.Text{},
+		CreatedByType:      "member",
+		CreatedByID:        parseUUID(testUserID),
+	})
+	if err != nil {
+		t.Fatalf("CreateAutopilot: %v", err)
+	}
+	fixture.Cleanup(t, "DELETE FROM autopilot WHERE id = $1", ap.ID)
+	fixture.Cleanup(t, "DELETE FROM autopilot_run WHERE autopilot_id = $1", ap.ID)
+	fixture.Cleanup(t, "DELETE FROM agent_task_queue WHERE autopilot_run_id IN (SELECT id FROM autopilot_run WHERE autopilot_id = $1)", ap.ID)
+
+	relation, err := queries.UpsertIssueAutopilotFollowUp(ctx, db.UpsertIssueAutopilotFollowUpParams{
+		ID:            dbid.NewV7(),
+		WorkspaceID:   parseUUID(testWorkspaceID),
+		IssueID:       parseUUID(issueID),
+		AutopilotID:   ap.ID,
+		CreatedByType: "member",
+		CreatedByID:   parseUUID(testUserID),
+	})
+	if err != nil {
+		t.Fatalf("UpsertIssueAutopilotFollowUp: %v", err)
+	}
+	fixture.Cleanup(t, "DELETE FROM issue_autopilot_follow_up WHERE id = $1", relation.ID)
+
+	issue, err := queries.GetIssue(ctx, parseUUID(issueID))
+	if err != nil {
+		t.Fatalf("GetIssue: %v", err)
+	}
+	task, err := taskSvc.EnqueueTaskForIssue(ctx, issue)
+	if err != nil {
+		t.Fatalf("EnqueueTaskForIssue: %v", err)
+	}
+	runTaskWithBudget(t, queries, task.ID, 1)
+	if _, err := taskSvc.CompleteTask(ctx, task.ID, []byte(`{"output":"source complete"}`), "", "", "", false, "", ""); err != nil {
+		t.Fatalf("CompleteTask: %v", err)
+	}
+
+	updatedRelation, err := queries.GetIssueAutopilotFollowUp(ctx, db.GetIssueAutopilotFollowUpParams{
+		ID:          relation.ID,
+		WorkspaceID: parseUUID(testWorkspaceID),
+		IssueID:     parseUUID(issueID),
+	})
+	if err != nil {
+		t.Fatalf("GetIssueAutopilotFollowUp: %v", err)
+	}
+	if updatedRelation.Status != "triggered" {
+		t.Fatalf("follow-up relation status = %q, want triggered", updatedRelation.Status)
+	}
+
+	runs, err := queries.ListAutopilotRuns(ctx, db.ListAutopilotRunsParams{AutopilotID: ap.ID, Limit: 10})
+	if err != nil {
+		t.Fatalf("ListAutopilotRuns: %v", err)
+	}
+	if len(runs) != 1 || runs[0].Source != "follow_up" {
+		t.Fatalf("follow-up runs = %+v, want one follow_up run", runs)
 	}
 }
 

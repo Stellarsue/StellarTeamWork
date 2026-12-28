@@ -22,7 +22,13 @@ import { renderWithI18n } from "../../test/i18n";
 import { IssueSidebarAddRow, useIssueSidebarAddables } from "./issue-sidebar-add-row";
 
 const createFollowUpMock = vi.hoisted(() => vi.fn());
-vi.mock("@multica/core/api", () => ({ api: { createIssueFollowUpAutopilot: createFollowUpMock } }));
+const listFollowUpMock = vi.hoisted(() => vi.fn());
+vi.mock("@multica/core/api", () => ({
+  api: {
+    createIssueFollowUpAutopilot: createFollowUpMock,
+    listIssueFollowUpAutopilots: listFollowUpMock,
+  },
+}));
 
 let repos: unknown[] = [{ url: "https://github.com/acme/app" }];
 vi.mock("@multica/core/paths", async (importOriginal) => ({
@@ -90,6 +96,8 @@ beforeEach(() => {
   repos = [{ url: "https://github.com/acme/app" }];
   useIssueSidebarSectionsStore.setState({ hidden: [] });
   createFollowUpMock.mockReset();
+  listFollowUpMock.mockReset();
+  listFollowUpMock.mockResolvedValue([]);
 });
 
 describe("useIssueSidebarAddables", () => {
@@ -219,5 +227,42 @@ describe("IssueSidebarAddRow", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Next task" }));
 
     await waitFor(() => expect(createFollowUpMock).toHaveBeenCalledWith("issue-1", { autopilot_id: "ap-1" }));
+  });
+
+  it("keeps the selected automation visible in the add menu after creation", async () => {
+    const autopilot = { id: "ap-1", title: "Next task", status: "active", can_write: true } as Autopilot;
+    const followUp = {
+      id: "follow-up-1",
+      workspace_id: "ws-1",
+      issue_id: "issue-1",
+      autopilot_id: "ap-1",
+      created_by_type: "member",
+      created_by_id: "member-1",
+      status: "pending",
+      triggered_at: null,
+      failure_reason: null,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    } as IssueFollowUpAutopilot;
+    createFollowUpMock.mockResolvedValue(followUp);
+    listFollowUpMock.mockResolvedValue([followUp]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    client.setQueryData(autopilotListOptions("ws-1").queryKey, { autopilots: [autopilot], total: 1 });
+    client.setQueryData(issueFollowUpAutopilotsOptions("ws-1", "issue-1").queryKey, []);
+
+    renderWithI18n(
+      <QueryClientProvider client={client}>
+        <IssueSidebarAddRow items={["wakeups", "follow_up"]} onPick={vi.fn()} issue={unrelated} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add wakeup or follow-up task" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Follow-up task" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Next task" }));
+    await waitFor(() => expect(createFollowUpMock).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Add wakeup or follow-up task" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Follow-up task" }));
+    const selected = await screen.findByRole("menuitem", { name: /Next task.*Added/ });
+    expect(selected).toHaveAttribute("aria-disabled", "true");
   });
 });

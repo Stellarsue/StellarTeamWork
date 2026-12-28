@@ -105,6 +105,9 @@ func syncRunFromTaskEvent(ctx context.Context, svc *service.AutopilotService, e 
 	if err != nil {
 		return
 	}
+	if e.Type == protocol.EventTaskCompleted {
+		svc.DispatchFollowUpsFromTask(ctx, task)
+	}
 	if task.AutopilotRunID.Valid {
 		svc.SyncRunFromTask(ctx, task)
 		return

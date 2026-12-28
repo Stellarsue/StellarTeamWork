@@ -184,6 +184,30 @@ func (s *AutopilotService) DispatchFollowUpsFromIssue(ctx context.Context, issue
 	if issuestatus.Effective(ctx, s.Queries, issue.WorkspaceID, issue.Status) != "done" {
 		return
 	}
+	s.dispatchPendingFollowUps(ctx, issue, "issue.done", pgtype.UUID{})
+}
+
+// DispatchFollowUpsFromTask dispatches the automations attached to the issue
+// whose agent task just completed. Task completion is the primary chain
+// boundary because an issue can remain in an open status after its current
+// execution finishes.
+func (s *AutopilotService) DispatchFollowUpsFromTask(ctx context.Context, task db.AgentTaskQueue) {
+	if s == nil || s.Queries == nil || !task.IssueID.Valid {
+		return
+	}
+	issue, err := s.Queries.GetIssue(ctx, task.IssueID)
+	if err != nil {
+		slog.Warn("failed to load issue for task follow-up automations",
+			"issue_id", util.UUIDToString(task.IssueID),
+			"task_id", util.UUIDToString(task.ID),
+			"error", err,
+		)
+		return
+	}
+	s.dispatchPendingFollowUps(ctx, issue, "task.completed", task.ID)
+}
+
+func (s *AutopilotService) dispatchPendingFollowUps(ctx context.Context, issue db.Issue, event string, sourceTaskID pgtype.UUID) {
 	followUps, err := s.Queries.ClaimIssueAutopilotFollowUps(ctx, db.ClaimIssueAutopilotFollowUpsParams{
 		WorkspaceID: issue.WorkspaceID,
 		IssueID:     issue.ID,
@@ -205,11 +229,15 @@ func (s *AutopilotService) DispatchFollowUpsFromIssue(ctx context.Context, issue
 			s.markIssueFollowUpFailed(ctx, issue, followUp, fmt.Errorf("automation is %s", autopilot.Status))
 			continue
 		}
-		payload, err := json.Marshal(map[string]string{
-			"event":           "issue.done",
+		payloadFields := map[string]string{
+			"event":           event,
 			"source_issue_id": util.UUIDToString(issue.ID),
 			"follow_up_id":    util.UUIDToString(followUp.ID),
-		})
+		}
+		if sourceTaskID.Valid {
+			payloadFields["source_task_id"] = util.UUIDToString(sourceTaskID)
+		}
+		payload, err := json.Marshal(payloadFields)
 		if err != nil {
 			s.markIssueFollowUpFailed(ctx, issue, followUp, fmt.Errorf("build follow-up payload: %w", err))
 			continue
