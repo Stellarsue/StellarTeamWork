@@ -82,6 +82,7 @@ import { ProjectsSectionSettings, SECTION_SETTINGS_REVEAL_CLASS } from "./sideba
 import { PrivateProjectLock, SidebarIssueList, TreeRow, TreeToggleRow } from "./sidebar-tree";
 import {
   LOCAL_CODEX_INDEX_KEY,
+  isLocalCodexProjectDescription,
   localCodexThreadHref,
   primeLocalCodexBridge,
   REMOTE_LOCAL_CODEX_THREADS_KEY,
@@ -1036,7 +1037,8 @@ function ProjectTreeItem({
         onSelect: () => onGenerateKnowledge({ kind: "chat", project, session: sessionMenuSource }),
       }]
     : [];
-  const hasLocalCodexProject = Boolean(localCodexProjectId) || localCodexThreads.length > 0;
+  const hasLocalCodexProject =
+    isLocalCodexProjectDescription(project) || Boolean(localCodexProjectId) || localCodexThreads.length > 0;
 
   return (
     <li

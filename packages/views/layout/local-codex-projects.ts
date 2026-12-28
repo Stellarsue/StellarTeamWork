@@ -45,6 +45,12 @@ export interface LocalCodexIndex {
   threads: LocalCodexThread[];
 }
 
+export const LOCAL_CODEX_PROJECT_DESCRIPTION = "来自本地 Codex 项目";
+
+export function isLocalCodexProjectDescription(project: Pick<Project, "description">): boolean {
+  return project.description?.trimStart().startsWith(LOCAL_CODEX_PROJECT_DESCRIPTION) ?? false;
+}
+
 export const LOCAL_CODEX_INDEX_KEY = ["local-codex", "index"] as const;
 export const LOCAL_CODEX_PROJECT_LINKS_KEY = ["local-codex", "project-links"] as const;
 export const REMOTE_LOCAL_CODEX_THREADS_KEY = ["local-codex", "remote-threads"] as const;

@@ -396,6 +396,13 @@ describe("ProjectsSection", () => {
     expect(localCodexMock.primeLocalCodexBridge).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the local Codex refresh action for imported projects on another browser", async () => {
+    renderSection([{ ...PROJECTS[1]!, description: "来自本地 Codex 项目\n/home/user/Mobile" }]);
+    fireEvent.contextMenu(screen.getByText("Mobile"), { clientX: 20, clientY: 40 });
+
+    expect(await screen.findByRole("menuitem", { name: "Refresh history" })).toBeInTheDocument();
+  });
+
   it("lists issues outside every project under No project", () => {
     renderSection();
     expect(screen.queryByRole("link", { name: "No project" })).toBeNull();

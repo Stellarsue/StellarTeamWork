@@ -22,6 +22,7 @@ import { useT } from "../i18n";
 import {
   fetchLocalCodexIndex,
   LOCAL_CODEX_INDEX_KEY,
+  LOCAL_CODEX_PROJECT_DESCRIPTION,
   LOCAL_CODEX_PROJECT_LINKS_KEY,
   REMOTE_LOCAL_CODEX_THREADS_KEY,
   primeLocalCodexBridge,
@@ -133,8 +134,8 @@ export function LocalCodexProjectDialog({
         const request: CreateProjectRequest = {
           title: project.name || lastPathPart(path ?? ""),
           description: project.paths.length > 0
-            ? `来自本地 Codex 项目\n${project.paths.join("\n")}`
-            : "来自本地 Codex 项目",
+            ? `${LOCAL_CODEX_PROJECT_DESCRIPTION}\n${project.paths.join("\n")}`
+            : LOCAL_CODEX_PROJECT_DESCRIPTION,
           ...(resources ? { resources } : {}),
         };
         const createdProject = await createProject.mutateAsync(request);
