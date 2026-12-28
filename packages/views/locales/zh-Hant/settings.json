@@ -756,7 +756,17 @@
     "login_opening": "正在開啟登入頁面...",
     "login_started": "已在瀏覽器中開啟登入頁面。",
     "login_open_failed": "無法開啟登入頁面，請重試。",
-    "security_note": "瀏覽器登入使用一次性回呼。密碼由伺服器處理，不會輸入到此桌面頁面。"
+    "security_note": "瀏覽器登入使用一次性回呼。密碼由伺服器處理，不會輸入到此桌面頁面。",
+    "web": {
+      "description": "管理目前在此瀏覽器登入的 Multica 帳號，需要時可切換到其他帳號。",
+      "current_account_description": "這是目前連線到此瀏覽器的帳號。",
+      "add_section": "切換帳號",
+      "add_account": "登入其他帳號",
+      "add_account_description": "系統會先登出目前帳號，然後你可以使用其他 Multica 帳號登入。",
+      "login_other_account": "切換帳號",
+      "login_opening": "正在登出...",
+      "security_note": "切換前會清除目前的瀏覽器工作階段。密碼由伺服器處理，不會輸入到此頁面。"
+    }
   },
   "plugins": {
     "title": "外掛",

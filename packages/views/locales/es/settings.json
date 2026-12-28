@@ -763,7 +763,17 @@
     "login_opening": "Abriendo inicio de sesión...",
     "login_started": "La página de inicio de sesión se abrió en tu navegador.",
     "login_open_failed": "No se pudo abrir la página de inicio de sesión. Inténtalo de nuevo.",
-    "security_note": "El inicio de sesión del navegador usa una devolución de llamada de un solo uso. El servidor gestiona la contraseña y nunca se introduce en esta página de escritorio."
+    "security_note": "El inicio de sesión del navegador usa una devolución de llamada de un solo uso. El servidor gestiona la contraseña y nunca se introduce en esta página de escritorio.",
+    "web": {
+      "description": "Administra la cuenta de Multica conectada a este navegador y cambia a otra cuando lo necesites.",
+      "current_account_description": "Esta es la cuenta conectada actualmente a este navegador.",
+      "add_section": "Cambiar de cuenta",
+      "add_account": "Iniciar sesión con otra cuenta",
+      "add_account_description": "Primero se cerrará la sesión actual y después podrás iniciar sesión con otra cuenta de Multica.",
+      "login_other_account": "Cambiar de cuenta",
+      "login_opening": "Cerrando sesión...",
+      "security_note": "Tu sesión actual del navegador se borra antes de iniciar otra cuenta. El servidor gestiona tu contraseña."
+    }
   },
   "plugins": {
     "title": "Plugins",

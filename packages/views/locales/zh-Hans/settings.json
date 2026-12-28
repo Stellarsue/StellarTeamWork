@@ -756,7 +756,17 @@
     "login_opening": "正在打开登录页面...",
     "login_started": "已在浏览器中打开登录页面。",
     "login_open_failed": "无法打开登录页面，请重试。",
-    "security_note": "浏览器登录使用一次性回调。密码由服务端处理，不会输入到此桌面页面。"
+    "security_note": "浏览器登录使用一次性回调。密码由服务端处理，不会输入到此桌面页面。",
+    "web": {
+      "description": "管理当前在此浏览器中登录的 Multica 账号，需要时可以切换到其他账号。",
+      "current_account_description": "这是当前连接到此浏览器的账号。",
+      "add_section": "切换账号",
+      "add_account": "登录其他账号",
+      "add_account_description": "系统会先退出当前账号，然后你可以使用其他 Multica 账号登录。",
+      "login_other_account": "切换账号",
+      "login_opening": "正在退出登录...",
+      "security_note": "切换前会清除当前浏览器会话。密码由服务端处理，不会输入到此页面。"
+    }
   },
   "plugins": {
     "title": "插件",

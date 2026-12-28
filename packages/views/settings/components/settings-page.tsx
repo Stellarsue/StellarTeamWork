@@ -87,7 +87,7 @@ export interface ExtraSettingsTab {
 interface SettingsPageProps {
   /** Device settings supplied by the desktop platform. */
   extraDeviceTabs?: ExtraSettingsTab[];
-  /** Account settings supplied by the desktop platform. */
+  /** Account settings supplied by the host platform. */
   extraAccountTabs?: ExtraSettingsTab[];
 }
 
