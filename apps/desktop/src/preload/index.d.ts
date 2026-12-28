@@ -170,6 +170,23 @@ interface DesktopAPI {
      *  Drives the worktree execution-mode option in the resource UI. */
     is_git_repo?: boolean;
   }>;
+  /** Read the most recent commits from a local project directory. */
+  getGitHistory: (
+    path: string,
+    limit?: number,
+  ) => Promise<{
+    ok: boolean;
+    commits: Array<{
+      sha: string;
+      short_sha: string;
+      message: string;
+      author_name: string;
+      authored_at: string | null;
+      url: null;
+    }>;
+    reason?: "not_absolute" | "not_repo" | "unsupported" | "error";
+    error?: string;
+  }>;
   /** Check whether the local gh CLI has already starred Multica. */
   checkGithubStar: () => Promise<GithubStarCheckResult>;
   /** Star Multica directly through the user's local gh CLI. */

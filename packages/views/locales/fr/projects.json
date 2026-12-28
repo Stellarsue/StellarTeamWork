@@ -75,6 +75,7 @@
     "toast_subscribed": "Abonné au projet",
     "toast_subscription_failed": "Échec de la mise à jour de l'abonnement",
     "sidebar_tooltip": "Afficher ou masquer la barre latérale droite",
+    "edit_action": "Modifier le projet",
     "rename_action": "Renommer le projet",
     "guest_readonly_note": "Les invités peuvent consulter ce projet, mais pas modifier ses propriétés.",
     "copy_link": "Copier le lien",
@@ -212,6 +213,17 @@
     "ref_error_commit": "Ceci est un commit, pas une branche. Pour une révision précise, utilisez multica repo checkout --ref.",
     "ref_default_label": "Branche par défaut",
     "ref_running_note": "Les exécutions déjà en cours ne sont pas affectées."
+  },
+  "git_history": {
+    "section_header": "Commits Git",
+    "repository": "Dépôt",
+    "loading": "Chargement des commits...",
+    "empty": "Aucun commit trouvé dans ce dépôt.",
+    "unavailable": "L'historique Git des dossiers locaux est disponible dans l'application de bureau.",
+    "not_repo": "Ce dossier n'est pas un dépôt Git.",
+    "error": "Impossible de charger l'historique Git.",
+    "refresh": "Actualiser l'historique Git",
+    "open_commit": "Ouvrir le commit"
   },
   "delete_dialog": {
     "offline_error": "Vous êtes hors ligne. Reconnectez-vous, puis réessayez la suppression.",

@@ -97,6 +97,7 @@ import {
   ObjectSectionCard,
   ObjectSectionEmpty,
 } from "../../layout/object-page";
+import { ProjectGitHistorySection } from "./project-git-history";
 
 // Project Resources section of the project page.
 //
@@ -225,67 +226,71 @@ export function ProjectResourcesSection({
   // This computer's folder first: it is the one that applies to runs here.
   const orderedFolders = [...folders.filter(isCurrent), ...folders.filter((f) => !isCurrent(f))];
   const hasCurrentFolder = orderedFolders.some(isCurrent);
+  const gitResource = orderedFolders.find(isCurrent) ?? repos[0] ?? orderedFolders[0];
 
   return (
-    <ObjectSection
-      collapsible
-      title={t(($) => $.resources.section_header)}
-      count={resources.length > 0 ? resources.length : undefined}
-      action={
-        readOnly ? undefined : (
-          <AddResourceMenu
-            wsId={wsId}
-            projectId={projectId}
-            attachedUrls={new Set(repos.map((r) => r.resource_ref.url))}
-            workspaceRepos={workspace?.repos ?? []}
-            canAddFolder={canAddFolder}
-            hasCurrentFolder={hasCurrentFolder}
-            daemonStatus={daemonStatus}
-            runtimes={runtimes}
-            serverValidatesWorktree={serverValidatesWorktree}
-          />
-        )
-      }
-    >
-      {resources.length === 0 ? (
-        <ObjectSectionEmpty
-          icon={FolderGit}
-          description={
-            readOnly
-              ? t(($) => $.resources.empty_read_only)
-              : t(($) => $.resources.empty)
-          }
-        />
-      ) : (
-        <ObjectSectionCard>
-          {repos.map((resource) => (
-            <GithubRepoRow
-              key={resource.id}
-              resource={resource}
-              description={
-                workspace?.repos?.find((repo) => repo.url === resource.resource_ref.url)
-                  ?.description
-              }
-              readOnly={readOnly}
-            />
-          ))}
-          {orderedFolders.map((folder) => (
-            <LocalFolderRow
-              key={folder.id}
-              resource={folder}
-              current={isCurrent(folder)}
-              currentMachineTitle={currentMachineTitle}
-              machine={machines.find((m) => m.daemonId === folder.resource_ref.daemon_id)}
+    <>
+      <ObjectSection
+        collapsible
+        title={t(($) => $.resources.section_header)}
+        count={resources.length > 0 ? resources.length : undefined}
+        action={
+          readOnly ? undefined : (
+            <AddResourceMenu
+              wsId={wsId}
+              projectId={projectId}
+              attachedUrls={new Set(repos.map((r) => r.resource_ref.url))}
+              workspaceRepos={workspace?.repos ?? []}
+              canAddFolder={canAddFolder}
+              hasCurrentFolder={hasCurrentFolder}
+              daemonStatus={daemonStatus}
+              runtimes={runtimes}
               serverValidatesWorktree={serverValidatesWorktree}
-              readOnly={readOnly}
             />
-          ))}
-          {others.map((resource) => (
-            <UnknownResourceRow key={resource.id} resource={resource} readOnly={readOnly} />
-          ))}
-        </ObjectSectionCard>
-      )}
-    </ObjectSection>
+          )
+        }
+      >
+        {resources.length === 0 ? (
+          <ObjectSectionEmpty
+            icon={FolderGit}
+            description={
+              readOnly
+                ? t(($) => $.resources.empty_read_only)
+                : t(($) => $.resources.empty)
+            }
+          />
+        ) : (
+          <ObjectSectionCard>
+            {repos.map((resource) => (
+              <GithubRepoRow
+                key={resource.id}
+                resource={resource}
+                description={
+                  workspace?.repos?.find((repo) => repo.url === resource.resource_ref.url)
+                    ?.description
+                }
+                readOnly={readOnly}
+              />
+            ))}
+            {orderedFolders.map((folder) => (
+              <LocalFolderRow
+                key={folder.id}
+                resource={folder}
+                current={isCurrent(folder)}
+                currentMachineTitle={currentMachineTitle}
+                machine={machines.find((m) => m.daemonId === folder.resource_ref.daemon_id)}
+                serverValidatesWorktree={serverValidatesWorktree}
+                readOnly={readOnly}
+              />
+            ))}
+            {others.map((resource) => (
+              <UnknownResourceRow key={resource.id} resource={resource} readOnly={readOnly} />
+            ))}
+          </ObjectSectionCard>
+        )}
+      </ObjectSection>
+      {gitResource ? <ProjectGitHistorySection resource={gitResource} /> : null}
+    </>
   );
 }
 

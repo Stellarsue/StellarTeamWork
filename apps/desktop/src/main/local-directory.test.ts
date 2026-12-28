@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   fromWebContents: vi.fn(),
   stat: vi.fn(),
   access: vi.fn(),
+  execFile: vi.fn(),
 }));
 vi.mock("electron", () => ({
   ipcMain: { handle: mocks.handle },
@@ -17,12 +18,13 @@ vi.mock("electron", () => ({
   BrowserWindow: { fromWebContents: mocks.fromWebContents },
 }));
 vi.mock("fs/promises", () => ({ stat: mocks.stat, access: mocks.access }));
+vi.mock("child_process", () => ({ execFile: mocks.execFile }));
 
 const event = { sender: {} } as IpcMainInvokeEvent;
-function invoke(channel: string, path?: string) {
+function invoke(channel: string, ...args: unknown[]) {
   const handler = mocks.handle.mock.calls.find(([name]) => name === channel)?.[1];
   if (!handler) throw new Error(`Missing handler: ${channel}`);
-  return handler(event, path);
+  return handler(event, ...args);
 }
 
 beforeEach(() => {
@@ -85,5 +87,58 @@ describe("local directory validation IPC", () => {
       if (requestedMode === mode) throw new Error("Permission denied");
     });
     await expect(invoke("local-directory:validate", "/projects/demo")).resolves.toEqual({ ok: false, reason });
+  });
+});
+
+describe("local git history IPC", () => {
+  it("returns the latest commits in a normalized shape", async () => {
+    mocks.execFile.mockImplementation((_command, _args, _options, callback) => {
+      callback(null, {
+        stdout: [
+          "abcdef1234567890\x1fabcdef1\x1fAda Lovelace\x1f2026-12-28T12:00:00+00:00\x1fAdd project history\x1e",
+          "0123456789abcdef\x1f0123456\x1fGrace Hopper\x1f2026-12-27T12:00:00+00:00\x1fFix the sidebar\x1e",
+        ].join(""),
+      });
+    });
+
+    await expect(invoke("local-directory:git-history", "/projects/demo", 2)).resolves.toEqual({
+      ok: true,
+      commits: [
+        {
+          sha: "abcdef1234567890",
+          short_sha: "abcdef1",
+          message: "Add project history",
+          author_name: "Ada Lovelace",
+          authored_at: "2026-12-28T12:00:00+00:00",
+          url: null,
+        },
+        {
+          sha: "0123456789abcdef",
+          short_sha: "0123456",
+          message: "Fix the sidebar",
+          author_name: "Grace Hopper",
+          authored_at: "2026-12-27T12:00:00+00:00",
+          url: null,
+        },
+      ],
+    });
+    expect(mocks.execFile.mock.calls[0]?.[0]).toBe("git");
+  });
+
+  it("reports non-repositories without exposing a process error", async () => {
+    mocks.execFile.mockImplementation((_command, _args, _options, callback) => {
+      callback(
+        Object.assign(new Error("git failed"), {
+          code: 128,
+          stderr: "fatal: not a git repository",
+        }),
+      );
+    });
+
+    await expect(invoke("local-directory:git-history", "/projects/demo")).resolves.toEqual({
+      ok: false,
+      commits: [],
+      reason: "not_repo",
+    });
   });
 });

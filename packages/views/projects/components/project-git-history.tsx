@@ -1,0 +1,269 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import {
+  ExternalLink,
+  FolderGit,
+  GitBranch,
+  History,
+  Loader2,
+  RefreshCw,
+  TriangleAlert,
+} from "@multica/ui/icons";
+import { Button } from "@multica/ui/components/ui/button";
+import {
+  GithubCommitListSchema,
+  LocalGitHistoryResultSchema,
+  parseWithFallback,
+} from "@multica/core/api";
+import type {
+  GithubRepoResourceRef,
+  LocalGitHistoryResult,
+  LocalDirectoryResourceRef,
+  ProjectGitCommit,
+  ProjectResource,
+} from "@multica/core/types";
+import { cn } from "@multica/ui/lib/utils";
+import { repoShortLabel } from "../../common/github-url";
+import { readLocalGitHistory } from "../../platform";
+import { useT } from "../../i18n";
+import {
+  ObjectSection,
+  ObjectSectionCard,
+  ObjectSectionEmpty,
+} from "../../layout/object-page";
+
+type GithubResource = ProjectResource & { resource_ref: GithubRepoResourceRef };
+type LocalDirectoryResource = ProjectResource & {
+  resource_ref: LocalDirectoryResourceRef;
+};
+type GitResource = GithubResource | LocalDirectoryResource;
+
+type HistoryState = "ready" | "not_repo" | "unavailable";
+
+interface GitHistoryQueryResult {
+  commits: ProjectGitCommit[];
+  state: HistoryState;
+}
+
+interface GithubCommitApiRow {
+  sha: string;
+  html_url: string | null;
+  commit: {
+    message: string;
+    author: { name: string; date: string | null } | null;
+  };
+}
+
+const emptyGithubCommitList: GithubCommitApiRow[] = [];
+const emptyLocalGitHistory: LocalGitHistoryResult = {
+  ok: false,
+  commits: [],
+  reason: "error",
+};
+
+function isGithubResource(resource: ProjectResource): resource is GithubResource {
+  return resource.resource_type === "github_repo";
+}
+
+function githubRepositoryParts(url: string): { owner: string; repo: string } | null {
+  const scp = url.match(/^git@github\.com:([^/]+)\/(.+?)(?:\.git)?$/i);
+  if (scp?.[1] && scp[2]) return { owner: scp[1], repo: scp[2] };
+
+  try {
+    const parsed = new URL(url);
+    if (!["github.com", "www.github.com"].includes(parsed.hostname.toLowerCase())) return null;
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const owner = parts[0];
+    const repo = parts[1]?.replace(/\.git$/, "");
+    if (!owner || !repo) return null;
+    return { owner, repo };
+  } catch {
+    return null;
+  }
+}
+
+function resourceLabel(resource: GitResource): string {
+  const storedLabel = resource.label?.trim();
+  if (storedLabel) return storedLabel;
+  if (isGithubResource(resource)) return repoShortLabel(resource.resource_ref.url);
+
+  const parts = resource.resource_ref.local_path.split(/[\\/]/).filter(Boolean);
+  return parts.at(-1) ?? resource.resource_ref.local_path;
+}
+
+function resourceKey(resource: GitResource): string {
+  return isGithubResource(resource)
+    ? `${resource.id}:github:${resource.resource_ref.url}:${resource.resource_ref.ref ?? ""}`
+    : `${resource.id}:local:${resource.resource_ref.local_path}`;
+}
+
+async function loadGithubHistory(resource: GithubResource): Promise<GitHistoryQueryResult> {
+  const parts = githubRepositoryParts(resource.resource_ref.url);
+  if (!parts) throw new Error("Invalid GitHub repository URL");
+
+  const query = new URLSearchParams({ per_page: "8" });
+  if (resource.resource_ref.ref?.trim()) query.set("sha", resource.resource_ref.ref.trim());
+  const response = await fetch(
+    `https://api.github.com/repos/${encodeURIComponent(parts.owner)}/${encodeURIComponent(parts.repo)}/commits?${query.toString()}`,
+    { headers: { Accept: "application/vnd.github+json" } },
+  );
+  if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
+
+  const rows = parseWithFallback(
+    await response.json(),
+    GithubCommitListSchema,
+    emptyGithubCommitList,
+    { endpoint: "github repository commits" },
+  );
+  const commits = rows
+    .filter((row) => row.sha)
+    .map((row): ProjectGitCommit => ({
+      sha: row.sha,
+      short_sha: row.sha.slice(0, 7),
+      message: row.commit.message,
+      author_name: row.commit.author?.name ?? "",
+      authored_at: row.commit.author?.date ?? null,
+      url: row.html_url,
+    }));
+  return { commits, state: "ready" };
+}
+
+async function loadLocalHistory(
+  resource: LocalDirectoryResource,
+): Promise<GitHistoryQueryResult> {
+  const result = parseWithFallback(
+    await readLocalGitHistory(resource.resource_ref.local_path, 8),
+    LocalGitHistoryResultSchema,
+    emptyLocalGitHistory,
+    { endpoint: "desktop local repository commits" },
+  );
+  if (result.ok) return { commits: result.commits, state: "ready" };
+  if (result.reason === "not_repo") return { commits: [], state: "not_repo" };
+  if (result.reason === "unsupported") return { commits: [], state: "unavailable" };
+  throw new Error(result.error || "Unable to read local Git history");
+}
+
+async function loadHistory(resource: GitResource): Promise<GitHistoryQueryResult> {
+  return isGithubResource(resource)
+    ? loadGithubHistory(resource)
+    : loadLocalHistory(resource);
+}
+
+function formatCommitDate(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function CommitRow({ commit, openLabel }: { commit: ProjectGitCommit; openLabel: string }) {
+  const content = (
+    <div className="flex min-w-0 items-center gap-3 px-3 py-2.5">
+      <GitBranch className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body font-medium">{commit.message}</p>
+        <p className="truncate text-caption text-muted-foreground">
+          {commit.author_name}
+          {commit.authored_at ? ` · ${formatCommitDate(commit.authored_at)}` : ""}
+        </p>
+      </div>
+      <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-micro text-muted-foreground">
+        {commit.short_sha || commit.sha.slice(0, 7)}
+      </code>
+      {commit.url ? <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+    </div>
+  );
+
+  if (!commit.url) return <div>{content}</div>;
+  return (
+    <a
+      href={commit.url}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`${openLabel}: ${commit.message}`}
+      className="block transition-colors hover:bg-accent/50"
+    >
+      {content}
+    </a>
+  );
+}
+
+export function ProjectGitHistorySection({ resource }: { resource: GitResource }) {
+  const { t } = useT("projects");
+  const query = useQuery({
+    queryKey: ["project-git-history", resourceKey(resource)],
+    queryFn: () => loadHistory(resource),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const commits = query.data?.commits ?? [];
+  const count = query.data?.state === "ready" ? commits.length : undefined;
+  const label = resourceLabel(resource);
+
+  return (
+    <ObjectSection
+      collapsible
+      title={t(($) => $.git_history.section_header)}
+      count={count}
+      action={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t(($) => $.git_history.refresh)}
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw className={cn("size-3.5", query.isFetching && "animate-spin")} />
+        </Button>
+      }
+    >
+      <div className="mb-2 flex min-w-0 items-center gap-2 text-caption text-muted-foreground">
+        <FolderGit className="size-3.5 shrink-0" aria-hidden="true" />
+        <span className="shrink-0">{t(($) => $.git_history.repository)}</span>
+        <span className="truncate" title={label}>{label}</span>
+      </div>
+
+      {query.isPending ? (
+        <ObjectSectionEmpty
+          icon={Loader2}
+          description={t(($) => $.git_history.loading)}
+          className="animate-pulse"
+        />
+      ) : query.isError ? (
+        <ObjectSectionEmpty
+          icon={TriangleAlert}
+          description={t(($) => $.git_history.error)}
+        />
+      ) : query.data?.state === "unavailable" ? (
+        <ObjectSectionEmpty
+          icon={FolderGit}
+          description={t(($) => $.git_history.unavailable)}
+        />
+      ) : query.data?.state === "not_repo" ? (
+        <ObjectSectionEmpty
+          icon={TriangleAlert}
+          description={t(($) => $.git_history.not_repo)}
+        />
+      ) : commits.length === 0 ? (
+        <ObjectSectionEmpty
+          icon={History}
+          description={t(($) => $.git_history.empty)}
+        />
+      ) : (
+        <ObjectSectionCard>
+          {commits.map((commit) => (
+            <CommitRow
+              key={commit.sha}
+              commit={commit}
+              openLabel={t(($) => $.git_history.open_commit)}
+            />
+          ))}
+        </ObjectSectionCard>
+      )}
+    </ObjectSection>
+  );
+}

@@ -1,7 +1,11 @@
 import { ipcMain, dialog, BrowserWindow } from "electron";
 import { access, stat } from "fs/promises";
 import { constants as fsConstants } from "fs";
+import { execFile } from "child_process";
 import { basename, dirname, isAbsolute, join } from "path";
+import { promisify } from "util";
+
+const execFileAsync = promisify(execFile);
 
 export interface PickDirectoryResult {
   ok: boolean;
@@ -35,6 +39,22 @@ export interface ValidateLocalDirectoryResult {
   is_git_repo?: boolean;
 }
 
+export interface GitCommit {
+  sha: string;
+  short_sha: string;
+  message: string;
+  author_name: string;
+  authored_at: string | null;
+  url: null;
+}
+
+export interface GitHistoryResult {
+  ok: boolean;
+  commits: GitCommit[];
+  reason?: "not_absolute" | "not_repo" | "unsupported" | "error";
+  error?: string;
+}
+
 async function validateLocalDirectory(
   path: string,
 ): Promise<ValidateLocalDirectoryResult> {
@@ -60,6 +80,83 @@ async function validateLocalDirectory(
     return { ok: false, reason: "not_writable" };
   }
   return { ok: true, is_git_repo: await isInsideGitWorkTree(path) };
+}
+
+const GIT_HISTORY_SEPARATOR = "\x1e";
+const GIT_FIELD_SEPARATOR = "\x1f";
+
+function parseGitHistory(stdout: string): GitCommit[] {
+  return stdout
+    .split(GIT_HISTORY_SEPARATOR)
+    .map((record) => record.trim())
+    .filter(Boolean)
+    .flatMap((record) => {
+      const [sha = "", shortSha = "", authorName = "", authoredAt = "", message = ""] =
+        record.split(GIT_FIELD_SEPARATOR);
+      if (!sha || !shortSha) return [];
+      return [
+        {
+          sha,
+          short_sha: shortSha,
+          message,
+          author_name: authorName,
+          authored_at: authoredAt || null,
+          url: null,
+        },
+      ];
+    });
+}
+
+function isNotGitRepositoryError(error: unknown): boolean {
+  const candidate = error as { code?: unknown; stderr?: unknown };
+  return (
+    candidate.code === 128 ||
+    (typeof candidate.stderr === "string" &&
+      /not a git repository|not currently on a branch/i.test(candidate.stderr))
+  );
+}
+
+function isEmptyGitRepositoryError(error: unknown): boolean {
+  const candidate = error as { stderr?: unknown };
+  return (
+    typeof candidate.stderr === "string" &&
+    /does not have any commits yet|does not have any commits/i.test(candidate.stderr)
+  );
+}
+
+export async function readGitHistory(
+  path: string,
+  limit = 8,
+): Promise<GitHistoryResult> {
+  if (!path || !isAbsolute(path)) {
+    return { ok: false, commits: [], reason: "not_absolute" };
+  }
+
+  const count = Math.min(20, Math.max(1, Math.floor(limit) || 8));
+  try {
+    const result = await execFileAsync(
+      "git",
+      [
+        "-C",
+        path,
+        "log",
+        "-n",
+        String(count),
+        "--date=iso-strict",
+        `--pretty=format:%H${GIT_FIELD_SEPARATOR}%h${GIT_FIELD_SEPARATOR}%an${GIT_FIELD_SEPARATOR}%aI${GIT_FIELD_SEPARATOR}%s${GIT_HISTORY_SEPARATOR}`,
+      ],
+      { maxBuffer: 512 * 1024 },
+    );
+    return { ok: true, commits: parseGitHistory(String(result.stdout ?? "")) };
+  } catch (error) {
+    if (isEmptyGitRepositoryError(error)) {
+      return { ok: true, commits: [] };
+    }
+    if (isNotGitRepositoryError(error)) {
+      return { ok: false, commits: [], reason: "not_repo" };
+    }
+    return { ok: false, commits: [], reason: "error", error: errorMessage(error) };
+  }
 }
 
 /**
@@ -124,5 +221,11 @@ export function setupLocalDirectory(
     "local-directory:validate",
     (_event, path: string): Promise<ValidateLocalDirectoryResult> =>
       validateLocalDirectory(path),
+  );
+
+  ipcMain.handle(
+    "local-directory:git-history",
+    (_event, path: string, limit?: number): Promise<GitHistoryResult> =>
+      readGitHistory(path, limit),
   );
 }

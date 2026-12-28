@@ -4,6 +4,8 @@
 // SSR-render on web (where `window.desktopAPI` is undefined) and degrade
 // gracefully to no-op promises instead of crashing.
 
+import type { LocalGitHistoryResult } from "@multica/core/types";
+
 export type PickDirectoryResult = {
   ok: boolean;
   path?: string;
@@ -36,6 +38,10 @@ interface DesktopLocalDirectoryAPI {
   validateLocalDirectory?: (
     path: string,
   ) => Promise<ValidateLocalDirectoryResult>;
+  getGitHistory?: (
+    path: string,
+    limit?: number,
+  ) => Promise<LocalGitHistoryResult>;
 }
 
 function readDesktopAPI(): DesktopLocalDirectoryAPI | undefined {
@@ -67,4 +73,15 @@ export async function validateLocalDirectory(
   const api = readDesktopAPI();
   if (!api?.validateLocalDirectory) return { ok: false, reason: "unsupported" };
   return api.validateLocalDirectory(path);
+}
+
+export async function readLocalGitHistory(
+  path: string,
+  limit = 8,
+): Promise<LocalGitHistoryResult> {
+  const api = readDesktopAPI();
+  if (!api?.getGitHistory) {
+    return { ok: false, commits: [], reason: "unsupported" };
+  }
+  return api.getGitHistory(path, limit);
 }
