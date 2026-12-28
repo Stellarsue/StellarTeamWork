@@ -381,6 +381,19 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     });
   }, [beginDesktopSidebarToggle, breakpointReady, isMobile, sidebarRef]);
 
+  const handleEditProject = useCallback(() => {
+    if (!breakpointReady) return;
+    if (isMobile) {
+      setMobileSidebarOpen(true);
+      return;
+    }
+
+    const panel = sidebarRef.current;
+    if (!panel || !panel.isCollapsed()) return;
+    beginDesktopSidebarToggle(true);
+    window.requestAnimationFrame(() => panel.expand());
+  }, [beginDesktopSidebarToggle, breakpointReady, isMobile, sidebarRef]);
+
   useRightSidebarShortcut(rightSidebarShortcutTargetRef, handleToggleSidebar);
 
   // Lead popover
@@ -593,6 +606,24 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     </Tooltip>
   );
 
+  const projectEditButton = !guest ? (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t(($) => $.detail.edit_action)}
+            onClick={handleEditProject}
+          >
+            <Pencil />
+          </Button>
+        }
+      />
+      <TooltipContent side="bottom">{t(($) => $.detail.edit_action)}</TooltipContent>
+    </Tooltip>
+  ) : null;
+
   const projectTabs = (
     <ProjectTabs tab={tab} onTabChange={handleTabChange} issueCount={project.issue_count} />
   );
@@ -606,7 +637,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             tabs={projectTabs}
             menu={projectMenu}
             badge={archived ? <ArchivedProjectTag /> : undefined}
-            trailing={sidebarToggle}
+            trailing={<>{projectEditButton}{sidebarToggle}</>}
           />
           {archived && (
             <div className={cn("shrink-0 pt-2", PAGE_GUTTER)}>
@@ -639,7 +670,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                 hideCreate={archived}
                 afterTitle={projectTabs}
                 baseMenu={projectMenu}
-                trailing={sidebarToggle}
+                trailing={<>{projectEditButton}{sidebarToggle}</>}
               />
               {archived && (
                 <div className={cn("shrink-0 pt-2", PAGE_GUTTER)}>

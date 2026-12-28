@@ -75,6 +75,7 @@
     "toast_subscribed": "프로젝트 구독됨",
     "toast_subscription_failed": "구독을 업데이트하지 못했습니다",
     "sidebar_tooltip": "오른쪽 사이드바 열기/닫기",
+    "edit_action": "프로젝트 편집",
     "rename_action": "프로젝트 이름 변경",
     "guest_readonly_note": "게스트는 이 프로젝트를 볼 수 있지만 속성은 바꿀 수 없습니다.",
     "copy_link": "링크 복사",
@@ -208,6 +209,17 @@
     "ref_error_commit": "이것은 브랜치가 아니라 커밋입니다. 특정 리비전이 필요하면 multica repo checkout --ref를 사용하세요.",
     "ref_default_label": "기본 브랜치",
     "ref_running_note": "이미 진행 중인 실행에는 영향을 주지 않습니다."
+  },
+  "git_history": {
+    "section_header": "Git 커밋",
+    "repository": "저장소",
+    "loading": "커밋을 불러오는 중...",
+    "empty": "이 저장소에 커밋이 없습니다.",
+    "unavailable": "로컬 폴더의 Git 기록은 데스크톱 앱에서 확인할 수 있습니다.",
+    "not_repo": "이 폴더는 Git 저장소가 아닙니다.",
+    "error": "Git 기록을 불러오지 못했습니다.",
+    "refresh": "Git 기록 새로 고침",
+    "open_commit": "커밋 열기"
   },
   "delete_dialog": {
     "offline_error": "오프라인 상태입니다. 다시 연결한 후 삭제를 재시도하세요.",

@@ -73,6 +73,7 @@
     "toast_subscribed": "Suscrito al proyecto",
     "toast_subscription_failed": "No se pudo actualizar la suscripción",
     "sidebar_tooltip": "Mostrar u ocultar la barra lateral derecha",
+    "edit_action": "Editar proyecto",
     "rename_action": "Renombrar proyecto",
     "guest_readonly_note": "Los invitados pueden ver este proyecto, pero no cambiar sus propiedades.",
     "copy_link": "Copiar enlace",
@@ -212,6 +213,17 @@
     "ref_error_commit": "Eso es un commit, no una rama. Para una revisión concreta, usa --ref con multica repo checkout.",
     "ref_default_label": "Rama por defecto",
     "ref_running_note": "Las ejecuciones ya en curso no se ven afectadas."
+  },
+  "git_history": {
+    "section_header": "Commits de Git",
+    "repository": "Repositorio",
+    "loading": "Cargando commits...",
+    "empty": "No se encontraron commits en este repositorio.",
+    "unavailable": "El historial de Git de las carpetas locales está disponible en la aplicación de escritorio.",
+    "not_repo": "Esta carpeta no es un repositorio de Git.",
+    "error": "No se pudo cargar el historial de Git.",
+    "refresh": "Actualizar historial de Git",
+    "open_commit": "Abrir commit"
   },
   "delete_dialog": {
     "offline_error": "Estás sin conexión. Vuelve a conectarte e intenta eliminar de nuevo.",

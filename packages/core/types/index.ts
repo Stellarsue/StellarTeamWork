@@ -146,6 +146,11 @@ export type {
   ProjectDevelopmentHistoryWeek,
 } from "./project-development-history";
 export type {
+  LocalGitHistoryReason,
+  LocalGitHistoryResult,
+  ProjectGitCommit,
+} from "./project-git-history";
+export type {
   AccountDeletionWorkspace,
   AccountDeletionBlockerKind,
   AccountDeletionBlocker,

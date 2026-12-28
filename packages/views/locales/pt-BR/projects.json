@@ -75,6 +75,7 @@
     "toast_subscribed": "Inscrito no projeto",
     "toast_subscription_failed": "Falha ao atualizar a inscrição",
     "sidebar_tooltip": "Alternar barra lateral direita",
+    "edit_action": "Editar projeto",
     "rename_action": "Renomear projeto",
     "guest_readonly_note": "Convidados podem visualizar este projeto, mas não podem alterar suas propriedades.",
     "copy_link": "Copiar link",
@@ -212,6 +213,17 @@
     "ref_error_commit": "Isso é um commit, não uma branch. Para uma revisão específica, use --ref com multica repo checkout.",
     "ref_default_label": "Branch padrão",
     "ref_running_note": "Execuções já em andamento não são afetadas."
+  },
+  "git_history": {
+    "section_header": "Commits do Git",
+    "repository": "Repositório",
+    "loading": "Carregando commits...",
+    "empty": "Nenhum commit encontrado neste repositório.",
+    "unavailable": "O histórico do Git de pastas locais está disponível no aplicativo para desktop.",
+    "not_repo": "Esta pasta não é um repositório Git.",
+    "error": "Não foi possível carregar o histórico do Git.",
+    "refresh": "Atualizar histórico do Git",
+    "open_commit": "Abrir commit"
   },
   "delete_dialog": {
     "offline_error": "Você está offline. Reconecte-se e tente excluir novamente.",

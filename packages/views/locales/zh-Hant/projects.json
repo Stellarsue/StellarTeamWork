@@ -75,6 +75,7 @@
     "toast_subscribed": "已訂閱此專案",
     "toast_subscription_failed": "更新訂閱失敗",
     "sidebar_tooltip": "切換右側邊欄",
+    "edit_action": "編輯專案",
     "rename_action": "重新命名專案",
     "guest_readonly_note": "訪客可以查看這個專案，不能修改專案屬性。",
     "copy_link": "複製連結",
@@ -208,6 +209,17 @@
     "ref_error_commit": "這是 commit，不是分支。需要指定某個版本時，請用 multica repo checkout --ref。",
     "ref_default_label": "預設分支",
     "ref_running_note": "已在進行中的執行不受影響。"
+  },
+  "git_history": {
+    "section_header": "Git 提交記錄",
+    "repository": "程式碼儲存庫",
+    "loading": "正在載入提交記錄...",
+    "empty": "此儲存庫沒有提交記錄。",
+    "unavailable": "本機資料夾的 Git 記錄只能在桌面版查看。",
+    "not_repo": "此資料夾不是 Git 儲存庫。",
+    "error": "無法載入 Git 提交記錄。",
+    "refresh": "重新整理 Git 提交記錄",
+    "open_commit": "開啟提交記錄"
   },
   "delete_dialog": {
     "offline_error": "目前處於離線狀態，請連線後重試刪除。",
