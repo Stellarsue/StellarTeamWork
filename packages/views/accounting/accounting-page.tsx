@@ -248,7 +248,7 @@ export function AccountingPage() {
                   <Select<string> items={expenseCategoryItems} value={selectedCategory} onValueChange={(value) => {
                     if (typeof value === "string") setCategoryOverride(value);
                   }}>
-                    <SelectTrigger id="accounting-category" className="h-12 w-full rounded-card border-2 px-4 text-title-sm focus-visible:ring-4 focus-visible:ring-ring/40 [&_svg]:size-5" aria-label="消费类别">
+                    <SelectTrigger id="accounting-category" className="data-[size=default]:h-12 w-full rounded-card border-2 px-4 text-title-sm focus-visible:ring-4 focus-visible:ring-ring/40 [&_svg]:size-5" aria-label="消费类别">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
