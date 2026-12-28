@@ -2,6 +2,7 @@ import { api } from "@multica/core/api";
 import type {
   LocalCodexThreadDetail,
   LocalCodexThreadRecord,
+  Project,
   SyncLocalCodexThreadRequest,
 } from "@multica/core/types";
 
@@ -487,6 +488,84 @@ export async function syncLocalCodexThreads(
     }
   }
   return synced;
+}
+
+function normalizeLocalPath(value: string): string {
+  return value.trim().replace(/[\\/]+/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+
+function localPathMatches(left: string, right: string): boolean {
+  const a = normalizeLocalPath(left);
+  const b = normalizeLocalPath(right);
+  if (!a || !b) return false;
+  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+}
+
+function normalizedProjectName(value: string): string {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+async function resolveLocalCodexProjectIds(project: Project, index: LocalCodexIndex): Promise<string[]> {
+  const projectLinks = readLocalCodexProjectLinks();
+  const ids = new Set<string>();
+  const linkedId = projectLinks[project.id];
+  if (linkedId) ids.add(linkedId);
+
+  try {
+    const resources = await api.listProjectResources(project.id);
+    const localPaths = resources.resources.flatMap((resource) => {
+      if (resource.resource_type !== "local_directory") return [];
+      const localPath = resource.resource_ref && "local_path" in resource.resource_ref
+        ? resource.resource_ref.local_path
+        : null;
+      return typeof localPath === "string" && localPath.trim() ? [localPath] : [];
+    });
+    for (const localProject of index.projects) {
+      if (localProject.paths.some((path) => localPaths.some((localPath) => localPathMatches(path, localPath)))) {
+        ids.add(localProject.id);
+      }
+    }
+  } catch (error) {
+    console.warn("[local-codex] project resource matching failed", error);
+  }
+
+  // Older imported projects may have no stored mapping and no local directory
+  // resource. A unique name match still lets their Codex history be attached
+  // to the intended Multica project without mixing similarly named projects.
+  if (ids.size === 0) {
+    const title = normalizedProjectName(project.title);
+    const sameName = index.projects.filter((localProject) => normalizedProjectName(localProject.name) === title);
+    if (sameName.length === 1) ids.add(sameName[0]!.id);
+  }
+  return [...ids];
+}
+
+/** Re-read and synchronize every local Codex thread belonging to one project. */
+export async function syncLocalCodexProject(project: Project): Promise<number> {
+  const index = await fetchLocalCodexIndex();
+  const localProjectIds = await resolveLocalCodexProjectIds(project, index);
+  if (localProjectIds.length === 0) return 0;
+  const threadsById = new Map(index.threads.map((thread) => [thread.id, thread] as const));
+  const threads = new Map(
+    index.threads
+      .filter((thread) => thread.project && localProjectIds.includes(thread.project))
+      .map((thread) => [thread.id, thread] as const),
+  );
+  // A previous sync can have stored the local project while leaving the
+  // Multica project unset. Reuse the server's local-thread identifiers to
+  // rebind those records even when the reader now reports the thread as
+  // projectless.
+  try {
+    const remoteThreads = await fetchRemoteLocalCodexThreads();
+    for (const remote of remoteThreads) {
+      if (!remote.local_project_id || !localProjectIds.includes(remote.local_project_id)) continue;
+      const local = threadsById.get(remote.local_thread_id);
+      if (local) threads.set(local.id, local);
+    }
+  } catch (error) {
+    console.warn("[local-codex] remote project matching failed", error);
+  }
+  return syncLocalCodexThreads([...threads.values()], readLocalCodexProjectLinks(), project.id);
 }
 
 export function mergeLocalCodexThreads(

@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { BookOpenText, Copy, Folder, FolderInput, FolderKanban, FolderMinus, FolderOpen, History, MessageSquare, Plus } from "@multica/ui/icons";
+import { BookOpenText, Copy, Folder, FolderInput, FolderKanban, FolderMinus, FolderOpen, History, MessageSquare, Plus, RefreshCw } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
@@ -50,6 +50,7 @@ import { useSidebarTreeStore, type SidebarIssueSettings } from "@multica/core/is
 import { useModalStore } from "@multica/core/modals";
 import { useCopyChatSession, useSetChatSessionProject } from "@multica/core/chat/mutations";
 import { useWorkspacePaths } from "@multica/core/paths";
+import { projectKeys } from "@multica/core/projects";
 import {
   projectFolderTreeKey,
   sidebarProjectRowIds,
@@ -79,7 +80,14 @@ import { CollectionRowContext } from "../collection-list/row-context";
 import { useDragClickGuard } from "../use-drag-click-guard";
 import { ProjectsSectionSettings, SECTION_SETTINGS_REVEAL_CLASS } from "./sidebar-settings";
 import { PrivateProjectLock, SidebarIssueList, TreeRow, TreeToggleRow } from "./sidebar-tree";
-import { localCodexThreadHref, primeLocalCodexBridge, type LocalCodexThread } from "../local-codex-projects";
+import {
+  LOCAL_CODEX_INDEX_KEY,
+  localCodexThreadHref,
+  primeLocalCodexBridge,
+  REMOTE_LOCAL_CODEX_THREADS_KEY,
+  syncLocalCodexProject,
+  type LocalCodexThread,
+} from "../local-codex-projects";
 import { useAppShell } from "../app-shell-context";
 import { ProjectDevelopmentHistoryDialog } from "../project-development-history-dialog";
 import { SessionKnowledgeDialog, type SessionKnowledgeSource } from "../session-knowledge-dialog";
@@ -318,6 +326,7 @@ export function ProjectsSection({
         (thread) =>
           thread.workspaceProjectId === project.id || thread.project === localCodexProjectLinks[project.id],
       )}
+      localCodexProjectId={localCodexProjectLinks[project.id] ?? null}
       onViewDevelopmentHistory={setDevelopmentHistoryProject}
       onGenerateKnowledge={setKnowledgeSource}
     />
@@ -450,6 +459,45 @@ export function ProjectsSection({
         }}
       />
     </PanelSection>
+  );
+}
+
+function RefreshLocalCodexProjectMenuItem({
+  project,
+  wsId,
+}: {
+  project: Project;
+  wsId: string;
+}) {
+  const { t } = useT("layout");
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      // Start the loopback bridge while the menu click is still a user gesture.
+      primeLocalCodexBridge();
+      const synced = await syncLocalCodexProject(project);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: LOCAL_CODEX_INDEX_KEY }),
+        queryClient.invalidateQueries({ queryKey: [...REMOTE_LOCAL_CODEX_THREADS_KEY, wsId] }),
+        queryClient.invalidateQueries({ queryKey: projectKeys.developmentHistory(wsId, project.id) }),
+      ]);
+      toast.success(t(($) => $.sidebar.local_codex_sync_success, { count: synced }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  return (
+    <DropdownMenuItem disabled={refreshing} onClick={() => void refresh()}>
+      <RefreshCw className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
+      {t(($) => $.panels.work.development_history.refresh)}
+    </DropdownMenuItem>
   );
 }
 
@@ -913,6 +961,7 @@ function ProjectTreeItem({
   sessions,
   activeChatSessionId,
   localCodexThreads,
+  localCodexProjectId,
   onViewDevelopmentHistory,
   onGenerateKnowledge,
 }: {
@@ -930,6 +979,7 @@ function ProjectTreeItem({
   sessions: readonly ChatSession[];
   activeChatSessionId: string | null;
   localCodexThreads: readonly LocalCodexThread[];
+  localCodexProjectId: string | null;
   onViewDevelopmentHistory: (project: Project) => void;
   onGenerateKnowledge: (source: SessionKnowledgeSource) => void;
 }) {
@@ -986,6 +1036,7 @@ function ProjectTreeItem({
         onSelect: () => onGenerateKnowledge({ kind: "chat", project, session: sessionMenuSource }),
       }]
     : [];
+  const hasLocalCodexProject = Boolean(localCodexProjectId) || localCodexThreads.length > 0;
 
   return (
     <li
@@ -1060,6 +1111,7 @@ function ProjectTreeItem({
                   <History />
                   {t(($) => $.panels.work.development_history.menu)}
                 </DropdownMenuItem>
+                {hasLocalCodexProject && <RefreshLocalCodexProjectMenuItem project={project} wsId={wsId} />}
               </>
             }
           />

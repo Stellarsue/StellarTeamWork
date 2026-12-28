@@ -33,6 +33,16 @@ vi.mock("@multica/core/api", async (importOriginal) => ({
   api: apiMock,
 }));
 
+const localCodexMock = vi.hoisted(() => ({
+  primeLocalCodexBridge: vi.fn(),
+  syncLocalCodexProject: vi.fn(),
+}));
+vi.mock("../local-codex-projects", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../local-codex-projects")>()),
+  primeLocalCodexBridge: localCodexMock.primeLocalCodexBridge,
+  syncLocalCodexProject: localCodexMock.syncLocalCodexProject,
+}));
+
 const openCreateIssue = vi.hoisted(() => vi.fn());
 vi.mock("@multica/core/issues/stores/create-mode-store", () => ({
   openCreateIssueWithPreference: openCreateIssue,
@@ -93,6 +103,8 @@ const PROJECTS = [project("p1", "Desktop"), project("p2", "Mobile"), project("p3
 
 beforeEach(() => {
   useSidebarTreeStore.setState({ expanded: [], projectsCollapsed: false });
+  localCodexMock.primeLocalCodexBridge.mockReset();
+  localCodexMock.syncLocalCodexProject.mockReset();
   apiMock.putIssueViewPreference
     .mockReset()
     .mockImplementation(async ({ prefs }: { prefs: Record<string, unknown> }) => savedPrefs(prefs));
@@ -135,6 +147,7 @@ function renderSection(
   projects = PROJECTS,
   projectSettings: Partial<SidebarProjectSettings> = {},
   order: string[] = ["p9"],
+  localCodexProjectLinks: Record<string, string> = {},
 ) {
   const qc = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   qc.setQueryData(issueTableFacetsOptions("ws-1", noProjectCountRequest([])).queryKey, {
@@ -162,6 +175,7 @@ function renderSection(
         activeIssueId={null}
         litSource={null}
         locatedSource={null}
+        localCodexProjectLinks={localCodexProjectLinks}
       />
     </QueryClientProvider>,
   );
@@ -368,6 +382,18 @@ describe("ProjectsSection", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: "New issue in this project" }));
     expect(openCreateIssue).toHaveBeenCalledWith({ project_id: "p2" });
+  });
+
+  it("refreshes a project linked to local Codex from its right-click menu", async () => {
+    localCodexMock.syncLocalCodexProject.mockResolvedValue(2);
+    renderSection(PROJECTS, {}, ["p9"], { p2: "local-mobile" });
+    fireEvent.contextMenu(screen.getByText("Mobile"), { clientX: 20, clientY: 40 });
+
+    expect(await screen.findByRole("menuitem", { name: "Refresh history" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Refresh history" }));
+
+    await waitFor(() => expect(localCodexMock.syncLocalCodexProject).toHaveBeenCalledWith(PROJECTS[1]));
+    expect(localCodexMock.primeLocalCodexBridge).toHaveBeenCalledTimes(1);
   });
 
   it("lists issues outside every project under No project", () => {
