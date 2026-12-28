@@ -229,7 +229,7 @@ export function AccountingPage() {
               <div className="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
                 <div className="min-w-0">
                   <label htmlFor="accounting-draft" className="mb-1 block text-body-lg font-semibold sm:mb-1.5">消费内容</label>
-                  <Textarea id="accounting-draft" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (isImeComposing(event)) return; if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submit(); } }} placeholder="例如：午饭 35" className="min-h-16 max-h-32 resize-none rounded-card border-2 px-4 py-3 text-title-sm focus-visible:ring-4 focus-visible:ring-ring/40 sm:min-h-20" />
+                  <Textarea id="accounting-draft" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (isImeComposing(event)) return; if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submit(); } }} placeholder="例如：午饭 35" className="h-12 min-h-12 max-h-12 resize-none overflow-y-auto rounded-card border-2 px-4 py-2.5 text-title-sm focus-visible:ring-4 focus-visible:ring-ring/40" />
                 </div>
                 <div>
                   <label className="mb-1 block text-body-lg font-semibold sm:mb-1.5" htmlFor="accounting-category">消费类别</label>
@@ -244,7 +244,7 @@ export function AccountingPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button type="button" onClick={() => void submit()} disabled={createEntry.isPending || !draft.trim()} className="w-full rounded-card px-5 text-title-sm font-semibold sm:h-12 sm:min-w-28 sm:w-auto [&_svg]:size-5">
+                <Button type="button" onClick={() => void submit()} disabled={createEntry.isPending || !draft.trim()} className="h-12 w-full rounded-card px-5 text-title-sm font-semibold sm:min-w-28 sm:w-auto [&_svg]:size-5">
                   <Send className="size-5" />
                   记一笔
                 </Button>
