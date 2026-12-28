@@ -763,7 +763,17 @@
     "login_opening": "Abrindo login...",
     "login_started": "A página de login foi aberta no navegador.",
     "login_open_failed": "Não foi possível abrir a página de login. Tente novamente.",
-    "security_note": "O login do navegador usa um callback de uso único. A senha é processada pelo servidor e nunca é digitada nesta página do aplicativo."
+    "security_note": "O login do navegador usa um callback de uso único. A senha é processada pelo servidor e nunca é digitada nesta página do aplicativo.",
+    "web": {
+      "description": "Gerencie a conta Multica conectada a este navegador e alterne para outra quando precisar.",
+      "current_account_description": "Esta é a conta atualmente conectada a este navegador.",
+      "add_section": "Trocar de conta",
+      "add_account": "Entrar com outra conta",
+      "add_account_description": "Você sairá da conta atual primeiro e poderá entrar com outra conta Multica.",
+      "login_other_account": "Trocar de conta",
+      "login_opening": "Saindo...",
+      "security_note": "A sessão atual do navegador é limpa antes de entrar em outra conta. A senha é processada pelo servidor."
+    }
   },
   "plugins": {
     "title": "Plugins",

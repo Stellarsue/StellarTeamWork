@@ -763,7 +763,17 @@
     "login_opening": "Ouverture de la connexion...",
     "login_started": "La page de connexion est ouverte dans votre navigateur.",
     "login_open_failed": "Impossible d'ouvrir la page de connexion. Réessayez.",
-    "security_note": "La connexion du navigateur utilise un rappel à usage unique. Votre mot de passe est traité par le serveur et n'est jamais saisi dans cette page de bureau."
+    "security_note": "La connexion du navigateur utilise un rappel à usage unique. Votre mot de passe est traité par le serveur et n'est jamais saisi dans cette page de bureau.",
+    "web": {
+      "description": "Gérez le compte Multica connecté à ce navigateur et passez à un autre compte si nécessaire.",
+      "current_account_description": "Il s'agit du compte actuellement connecté à ce navigateur.",
+      "add_section": "Changer de compte",
+      "add_account": "Se connecter avec un autre compte",
+      "add_account_description": "Vous serez d'abord déconnecté, puis pourrez vous connecter avec un autre compte Multica.",
+      "login_other_account": "Changer de compte",
+      "login_opening": "Déconnexion...",
+      "security_note": "Votre session de navigateur actuelle est effacée avant une nouvelle connexion. Votre mot de passe est traité par le serveur."
+    }
   },
   "plugins": {
     "title": "Plugins",

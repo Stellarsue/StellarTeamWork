@@ -1,5 +1,5 @@
-import { SettingsPage } from "@multica/views/settings";
+import { WebSettingsPage } from "@/components/web-settings-page";
 
 export default function Page() {
-  return <SettingsPage />;
+  return <WebSettingsPage />;
 }

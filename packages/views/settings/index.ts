@@ -1,5 +1,7 @@
 export { SettingsPage } from "./components";
 export type { ExtraSettingsTab } from "./components";
+export { AccountManagementSettingsTab } from "./components";
+export type { AccountManagementVariant } from "./components";
 export {
   SettingsCard,
   SettingsRow,
