@@ -383,6 +383,9 @@ client_usage AS (
 accounting AS (
     DELETE FROM accounting_entry WHERE user_id = $1
 ),
+accounting_categories AS (
+    DELETE FROM accounting_category WHERE user_id = $1
+),
 private_doc_ids AS (
     SELECT id FROM doc WHERE owner_id = $1 AND visibility = 'private'
 ),

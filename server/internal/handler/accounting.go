@@ -2,15 +2,20 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"math/big"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 )
 
 var accountingAmountPattern = regexp.MustCompile(`^\d+(?:\.\d{1,2})?$`)
+var accountingDefaultCategories = []string{"餐饮", "交通", "购物", "居住", "娱乐", "医疗", "教育", "其他"}
 
 type accountingEntryRequest struct {
 	Amount        string  `json:"amount"`
@@ -20,6 +25,102 @@ type accountingEntryRequest struct {
 	PaymentMethod *string `json:"payment_method"`
 	SourceText    string  `json:"source_text"`
 	OccurredAt    string  `json:"occurred_at"`
+}
+
+type updateAccountingEntryRequest struct {
+	Amount   string  `json:"amount"`
+	Category *string `json:"category"`
+}
+
+type accountingCategoryRequest struct {
+	Name string `json:"name"`
+}
+
+func (h *Handler) ListAccountingCategories(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
+	workspaceID := ctxWorkspaceID(r.Context())
+	if _, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace id"); !ok {
+		return
+	}
+	rows, err := h.DB.Query(r.Context(), `SELECT id::text, name, created_at
+        FROM accounting_category
+        WHERE workspace_id = $1::uuid AND user_id = $2::uuid
+        ORDER BY created_at ASC, id ASC
+        LIMIT 200`, workspaceID, userID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list accounting categories")
+		return
+	}
+	defer rows.Close()
+	categories := make([]map[string]any, 0)
+	for rows.Next() {
+		var id, name string
+		var createdAt time.Time
+		if err := rows.Scan(&id, &name, &createdAt); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to read accounting category")
+			return
+		}
+		categories = append(categories, accountingCategoryJSON(id, name, createdAt))
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list accounting categories")
+		return
+	}
+	writeJSON(w, http.StatusOK, categories)
+}
+
+func (h *Handler) CreateAccountingCategory(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
+	workspaceID := ctxWorkspaceID(r.Context())
+	if _, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace id"); !ok {
+		return
+	}
+	var req accountingCategoryRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" || len([]rune(name)) > 50 {
+		writeError(w, http.StatusBadRequest, "category name is required and must be at most 50 characters")
+		return
+	}
+	if isAccountingDefaultCategory(name) {
+		writeError(w, http.StatusConflict, "category already exists")
+		return
+	}
+
+	var id, savedName string
+	var createdAt time.Time
+	err := h.DB.QueryRow(r.Context(), `INSERT INTO accounting_category (workspace_id, user_id, name)
+        VALUES ($1::uuid, $2::uuid, $3)
+        ON CONFLICT DO NOTHING
+        RETURNING id::text, name, created_at`, workspaceID, userID, name).
+		Scan(&id, &savedName, &createdAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusConflict, "category already exists")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to save accounting category")
+		return
+	}
+	writeJSON(w, http.StatusCreated, accountingCategoryJSON(id, savedName, createdAt))
+}
+
+func isAccountingDefaultCategory(name string) bool {
+	for _, category := range accountingDefaultCategories {
+		if strings.EqualFold(category, name) {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *Handler) ListAccountingEntries(w http.ResponseWriter, r *http.Request) {
@@ -137,6 +238,63 @@ func (h *Handler) CreateAccountingEntry(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusCreated, accountingEntryJSON(id, ws, user, amount, currency, note, category, paymentMethod, sourceText, occurredAt, createdAt, updatedAt))
 }
 
+func (h *Handler) UpdateAccountingEntry(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
+	workspaceID := ctxWorkspaceID(r.Context())
+	if _, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace id"); !ok {
+		return
+	}
+	entryID := chi.URLParam(r, "entryId")
+	if _, ok := parseUUIDOrBadRequest(w, entryID, "entry id"); !ok {
+		return
+	}
+	var req updateAccountingEntryRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	req.Amount = strings.TrimSpace(req.Amount)
+	rat, validAmount := new(big.Rat).SetString(req.Amount)
+	if !accountingAmountPattern.MatchString(req.Amount) || !validAmount || rat.Sign() <= 0 {
+		writeError(w, http.StatusBadRequest, "amount must be a positive number with up to two decimals")
+		return
+	}
+	if req.Category != nil {
+		category := strings.TrimSpace(*req.Category)
+		if len([]rune(category)) > 100 {
+			writeError(w, http.StatusBadRequest, "category is too long")
+			return
+		}
+		if category == "" {
+			req.Category = nil
+		} else {
+			req.Category = &category
+		}
+	}
+
+	var id, ws, user, amount, currency, note, category, paymentMethod, sourceText string
+	var occurredAt, createdAt, updatedAt time.Time
+	err := h.DB.QueryRow(r.Context(), `UPDATE accounting_entry
+        SET amount = $4::numeric, category = $5, updated_at = now()
+        WHERE id = $1::uuid AND workspace_id = $2::uuid AND user_id = $3::uuid
+        RETURNING id::text, workspace_id::text, user_id::text, amount::text, currency, note,
+          COALESCE(category, ''), COALESCE(payment_method, ''), source_text, occurred_at, created_at, updated_at`,
+		entryID, workspaceID, userID, req.Amount, req.Category).
+		Scan(&id, &ws, &user, &amount, &currency, &note, &category, &paymentMethod, &sourceText, &occurredAt, &createdAt, &updatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "accounting entry not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update accounting entry")
+		return
+	}
+	writeJSON(w, http.StatusOK, accountingEntryJSON(id, ws, user, amount, currency, note, category, paymentMethod, sourceText, occurredAt, createdAt, updatedAt))
+}
+
 func (h *Handler) GetAccountingSummary(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -183,6 +341,10 @@ func (h *Handler) GetAccountingSummary(w http.ResponseWriter, r *http.Request) {
 
 func accountingEntryJSON(id, workspaceID, userID, amount, currency, note, category, paymentMethod, sourceText string, occurredAt, createdAt, updatedAt time.Time) map[string]any {
 	return map[string]any{"id": id, "workspace_id": workspaceID, "user_id": userID, "amount": amount, "currency": currency, "note": note, "category": nullableString(category), "payment_method": nullableString(paymentMethod), "source_text": sourceText, "occurred_at": occurredAt.UTC().Format(time.RFC3339Nano), "created_at": createdAt.UTC().Format(time.RFC3339Nano), "updated_at": updatedAt.UTC().Format(time.RFC3339Nano)}
+}
+
+func accountingCategoryJSON(id, name string, createdAt time.Time) map[string]any {
+	return map[string]any{"id": id, "name": name, "created_at": createdAt.UTC().Format(time.RFC3339Nano)}
 }
 
 func nullableString(value string) any {

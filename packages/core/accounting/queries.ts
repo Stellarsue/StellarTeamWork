@@ -4,10 +4,19 @@ import type { AccountingEntry } from "../types";
 
 export const accountingKeys = {
   all: (workspaceId: string) => ["accounting", workspaceId] as const,
+  categories: (workspaceId: string) => [...accountingKeys.all(workspaceId), "categories"] as const,
   entries: (workspaceId: string, from?: string, to?: string) =>
     [...accountingKeys.all(workspaceId), "entries", from ?? null, to ?? null] as const,
   summary: (workspaceId: string, month: string) => [...accountingKeys.all(workspaceId), "summary", month] as const,
 };
+
+export function accountingCategoriesOptions(workspaceId: string) {
+  return queryOptions({
+    queryKey: accountingKeys.categories(workspaceId),
+    queryFn: () => api.listAccountingCategories({ workspaceId }),
+    staleTime: 30_000,
+  });
+}
 
 export function accountingEntriesOptions(workspaceId: string, params?: { from?: string; to?: string }) {
   return queryOptions({

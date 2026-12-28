@@ -356,7 +356,10 @@ import type {
   CreateCommentSubIssueAgentRequest,
   CreateCommentSubIssueRequest,
   AccountingEntry,
+  AccountingCategory,
   CreateAccountingEntryRequest,
+  CreateAccountingCategoryRequest,
+  UpdateAccountingEntryRequest,
   AccountingSummary,
 } from "../types";
 import type { OnboardingCompletionPath } from "../onboarding/types";
@@ -714,6 +717,8 @@ import {
   type CreateIssueViewRequest,
   AccountingEntryListSchema,
   AccountingEntrySchema,
+  AccountingCategoryListSchema,
+  AccountingCategorySchema,
   AccountingSummarySchema,
 } from "./schemas";
 
@@ -5105,6 +5110,31 @@ export class ApiClient {
     });
   }
 
+  async listAccountingCategories(workspace?: WorkspaceScope): Promise<AccountingCategory[]> {
+    const raw: unknown = await this.fetch("/api/accounting/categories", {
+      headers: workspaceHeader(workspace),
+    });
+    return parseWithFallback(raw, AccountingCategoryListSchema, [], {
+      endpoint: "GET /api/accounting/categories",
+    });
+  }
+
+  async createAccountingCategory(
+    data: CreateAccountingCategoryRequest,
+    workspace?: WorkspaceScope,
+  ): Promise<AccountingCategory> {
+    const raw: unknown = await this.fetch("/api/accounting/categories", {
+      method: "POST",
+      headers: workspaceHeader(workspace),
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, AccountingCategorySchema, {
+      id: "",
+      name: data.name,
+      created_at: new Date().toISOString(),
+    }, { endpoint: "POST /api/accounting/categories" });
+  }
+
   async createAccountingEntry(
     data: CreateAccountingEntryRequest,
     workspace?: WorkspaceScope,
@@ -5128,6 +5158,32 @@ export class ApiClient {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }, { endpoint: "POST /api/accounting/entries" });
+  }
+
+  async updateAccountingEntry(
+    id: string,
+    data: UpdateAccountingEntryRequest,
+    workspace?: WorkspaceScope,
+  ): Promise<AccountingEntry> {
+    const raw: unknown = await this.fetch(`/api/accounting/entries/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: workspaceHeader(workspace),
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, AccountingEntrySchema, {
+      id,
+      workspace_id: "",
+      user_id: "",
+      amount: data.amount,
+      currency: "CNY",
+      note: "",
+      category: data.category,
+      payment_method: null,
+      source_text: "",
+      occurred_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { endpoint: "PATCH /api/accounting/entries/{id}" });
   }
 
   async getAccountingSummary(month: string, workspace?: WorkspaceScope): Promise<AccountingSummary> {

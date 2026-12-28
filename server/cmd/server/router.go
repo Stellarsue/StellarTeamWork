@@ -3091,8 +3091,11 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			})
 
 			r.Route("/api/accounting", func(r chi.Router) {
+				r.Get("/categories", h.ListAccountingCategories)
+				r.Post("/categories", h.CreateAccountingCategory)
 				r.Get("/entries", h.ListAccountingEntries)
 				r.Post("/entries", h.CreateAccountingEntry)
+				r.Patch("/entries/{entryId}", h.UpdateAccountingEntry)
 				r.Get("/summary", h.GetAccountingSummary)
 			})
 			r.Get("/api/chat/pending-tasks", h.ListPendingChatTasks)

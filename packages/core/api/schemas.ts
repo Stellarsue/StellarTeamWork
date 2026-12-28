@@ -5546,6 +5546,12 @@ export const AccountingEntrySchema = z.object({
 });
 
 export const AccountingEntryListSchema = z.array(AccountingEntrySchema);
+export const AccountingCategorySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  created_at: z.string(),
+});
+export const AccountingCategoryListSchema = z.array(AccountingCategorySchema);
 export const AccountingSummarySchema = z.object({
   month: z.string(),
   total: z.union([z.string(), z.number()]).transform(String),

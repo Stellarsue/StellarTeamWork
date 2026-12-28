@@ -13,6 +13,12 @@ export interface AccountingEntry {
   updated_at: string;
 }
 
+export interface AccountingCategory {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
 export interface CreateAccountingEntryRequest {
   amount: string;
   currency?: string;
@@ -21,6 +27,15 @@ export interface CreateAccountingEntryRequest {
   payment_method?: string | null;
   source_text: string;
   occurred_at?: string;
+}
+
+export interface CreateAccountingCategoryRequest {
+  name: string;
+}
+
+export interface UpdateAccountingEntryRequest {
+  amount: string;
+  category: string | null;
 }
 
 export interface AccountingSummary {

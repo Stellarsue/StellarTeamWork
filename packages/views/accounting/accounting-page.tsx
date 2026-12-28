@@ -2,21 +2,23 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Coins, Send, Tag } from "@multica/ui/icons";
+import { BarChart3, Coins, Pencil, Plus, Send, Settings2, Tag } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
+import { Input } from "@multica/ui/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Textarea } from "@multica/ui/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { isImeComposing } from "@multica/core/utils";
-import { accountingEntriesOptions, accountingSummaryOptions, sortAccountingEntries } from "@multica/core/accounting/queries";
-import { useCreateAccountingEntry } from "@multica/core/accounting/mutations";
+import type { AccountingCategory, AccountingEntry } from "@multica/core/types";
+import { accountingCategoriesOptions, accountingEntriesOptions, accountingSummaryOptions, sortAccountingEntries } from "@multica/core/accounting/queries";
+import { useCreateAccountingCategory, useCreateAccountingEntry, useUpdateAccountingEntry } from "@multica/core/accounting/mutations";
 import { PageHeader } from "../layout/page-header";
 
 const CURRENCY = "CNY";
 const EXPENSE_CATEGORIES = ["餐饮", "交通", "购物", "居住", "娱乐", "医疗", "教育", "其他"] as const;
-const EXPENSE_CATEGORY_ITEMS = EXPENSE_CATEGORIES.map((category) => ({ value: category, label: category }));
+const EMPTY_ACCOUNTING_CATEGORIES: AccountingCategory[] = [];
 const CATEGORY_RULES = [
   { label: "餐饮", pattern: /餐|饭|咖啡|奶茶|外卖|吃/ },
   { label: "交通", pattern: /打车|地铁|公交|交通|油费|停车/ },
@@ -74,10 +76,36 @@ export function AccountingPage() {
   const [draft, setDraft] = useState("");
   const [categoryOverride, setCategoryOverride] = useState("");
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [categorySettingsOpen, setCategorySettingsOpen] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [editingEntry, setEditingEntry] = useState<AccountingEntry | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editCategory, setEditCategory] = useState("其他");
   const bounds = useMemo(() => monthBounds(month), [month]);
+  const categoriesQuery = useQuery(accountingCategoriesOptions(workspaceId));
   const entriesQuery = useQuery(accountingEntriesOptions(workspaceId, bounds));
   const summaryQuery = useQuery(accountingSummaryOptions(workspaceId, month));
   const createEntry = useCreateAccountingEntry();
+  const createCategory = useCreateAccountingCategory();
+  const updateEntry = useUpdateAccountingEntry();
+  const customCategories = categoriesQuery.data ?? EMPTY_ACCOUNTING_CATEGORIES;
+  const expenseCategories = useMemo(() => {
+    const names: string[] = [...EXPENSE_CATEGORIES];
+    const seen = new Set(names.map((category) => category.toLocaleLowerCase()));
+    for (const category of customCategories) {
+      const name = category.name.trim();
+      const normalized = name.toLocaleLowerCase();
+      if (name && !seen.has(normalized)) {
+        names.push(name);
+        seen.add(normalized);
+      }
+    }
+    return names;
+  }, [customCategories]);
+  const expenseCategoryItems = useMemo(
+    () => expenseCategories.map((category) => ({ value: category, label: category })),
+    [expenseCategories],
+  );
   const entries = useMemo(() => sortAccountingEntries(entriesQuery.data ?? []), [entriesQuery.data]);
   const parsed = useMemo(() => parseExpenseMessage(draft), [draft]);
   const summary = summaryQuery.data;
@@ -111,6 +139,55 @@ export function AccountingPage() {
     }
   };
 
+  const openEdit = (entry: AccountingEntry) => {
+    setEditingEntry(entry);
+    setEditAmount(entry.amount);
+    setEditCategory(entry.category || "其他");
+  };
+
+  const saveEdit = async () => {
+    if (!editingEntry) return;
+    const amount = editAmount.trim().replace(",", ".");
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+      toast.error("请输入大于 0 的金额，最多两位小数");
+      return;
+    }
+    try {
+      await updateEntry.mutateAsync({
+        id: editingEntry.id,
+        amount,
+        category: editCategory || null,
+      });
+      setEditingEntry(null);
+      toast.success("消费记录已更新");
+    } catch {
+      toast.error("更新失败，请稍后重试");
+    }
+  };
+
+  const addCategory = async () => {
+    const name = newCategory.trim();
+    if (!name) {
+      toast.error("请输入消费类别名称");
+      return;
+    }
+    if (name.length > 50) {
+      toast.error("消费类别名称不能超过 50 个字符");
+      return;
+    }
+    if (expenseCategories.some((category) => category.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      toast.error("这个消费类别已经存在");
+      return;
+    }
+    try {
+      await createCategory.mutateAsync({ name });
+      setNewCategory("");
+      toast.success("消费类别已添加");
+    } catch {
+      toast.error("添加消费类别失败，请稍后重试");
+    }
+  };
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -126,6 +203,17 @@ export function AccountingPage() {
           >
             <BarChart3 className="size-4" />
             <span className="hidden sm:inline">消费统计</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setCategorySettingsOpen(true)}
+            aria-label="管理消费类别"
+            className="max-sm:h-8 max-sm:w-8 max-sm:gap-0 max-sm:px-0"
+          >
+            <Settings2 className="size-4" />
+            <span className="hidden sm:inline">消费设置</span>
           </Button>
         </PageHeader>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4 max-md:pb-chat-launcher sm:px-5 sm:py-6 md:px-8">
@@ -145,14 +233,14 @@ export function AccountingPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-body-lg font-semibold sm:mb-1.5" htmlFor="accounting-category">消费类别</label>
-                  <Select<string> items={EXPENSE_CATEGORY_ITEMS} value={selectedCategory} onValueChange={(value) => {
+                  <Select<string> items={expenseCategoryItems} value={selectedCategory} onValueChange={(value) => {
                     if (typeof value === "string") setCategoryOverride(value);
                   }}>
                     <SelectTrigger id="accounting-category" className="h-12 w-full rounded-card border-2 px-4 text-title-sm focus-visible:ring-4 focus-visible:ring-ring/40 [&_svg]:size-5" aria-label="消费类别">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {EXPENSE_CATEGORIES.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
+                      {expenseCategories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -177,6 +265,16 @@ export function AccountingPage() {
                       <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Tag className="size-4" /></div>
                       <div className="min-w-0 flex-1"><p className="truncate text-body font-medium">{entry.note}</p><p className="mt-0.5 text-caption text-muted-foreground">{entry.category || "其他"} · {new Date(entry.occurred_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</p></div>
                       <span className="shrink-0 text-body font-semibold tabular-nums">{formatMoney(entry.amount)}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="shrink-0"
+                        aria-label={`编辑消费记录：${entry.note}`}
+                        onClick={() => openEdit(entry)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -221,6 +319,101 @@ export function AccountingPage() {
               })}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={categorySettingsOpen} onOpenChange={setCategorySettingsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>消费设置</DialogTitle>
+            <DialogDescription>添加后会出现在记账和编辑记录的消费类别下拉框中。</DialogDescription>
+          </DialogHeader>
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void addCategory();
+            }}
+          >
+            <div className="min-w-0 flex-1">
+              <label htmlFor="accounting-new-category" className="mb-1.5 block text-body font-medium">新消费类别</label>
+              <Input
+                id="accounting-new-category"
+                value={newCategory}
+                onChange={(event) => setNewCategory(event.target.value)}
+                maxLength={50}
+                placeholder="例如：宠物"
+              />
+            </div>
+            <Button type="submit" disabled={createCategory.isPending || !newCategory.trim()}>
+              <Plus className="size-4" />
+              添加
+            </Button>
+          </form>
+          <div className="space-y-2">
+            <h3 className="text-body font-medium">已添加的消费类别</h3>
+            {categoriesQuery.isLoading ? (
+              <p className="text-caption text-muted-foreground">正在加载...</p>
+            ) : customCategories.length === 0 ? (
+              <p className="text-caption text-muted-foreground">还没有自定义类别。</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {customCategories.map((category) => (
+                  <span key={category.id} className="rounded-full bg-muted px-3 py-1 text-body">
+                    {category.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={editingEntry !== null}
+        onOpenChange={(open) => {
+          if (!open && !updateEntry.isPending) setEditingEntry(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>编辑消费记录</DialogTitle>
+            <DialogDescription>修改这笔记录的金额和消费类别。</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4">
+            <div className="grid gap-1.5">
+              <label htmlFor="accounting-edit-amount" className="text-body font-medium">金额</label>
+              <Input
+                id="accounting-edit-amount"
+                type="text"
+                inputMode="decimal"
+                value={editAmount}
+                onChange={(event) => setEditAmount(event.target.value)}
+                autoFocus
+                aria-describedby="accounting-edit-amount-hint"
+              />
+              <p id="accounting-edit-amount-hint" className="text-caption text-muted-foreground">支持最多两位小数。</p>
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="accounting-edit-category" className="text-body font-medium">消费类别</label>
+              <Select<string>
+                items={expenseCategoryItems}
+                value={editCategory}
+                onValueChange={(value) => {
+                  if (typeof value === "string") setEditCategory(value);
+                }}
+              >
+                <SelectTrigger id="accounting-edit-category" className="w-full" aria-label="消费类别">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {expenseCategories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEditingEntry(null)} disabled={updateEntry.isPending}>取消</Button>
+            <Button type="button" onClick={() => void saveEdit()} disabled={updateEntry.isPending || !editAmount.trim()}>保存</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
