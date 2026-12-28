@@ -40,6 +40,23 @@ export interface LocalCodexTranscript {
   messages: LocalCodexMessage[];
 }
 
+export interface LocalCodexChangeFile {
+  path: string;
+  status: "modified" | "added" | "deleted" | "renamed";
+  additions: number;
+  deletions: number;
+  patch: string;
+  binary: boolean;
+  truncated: boolean;
+}
+
+export interface LocalCodexChanges {
+  files: LocalCodexChangeFile[];
+  additions: number;
+  deletions: number;
+  truncated: boolean;
+}
+
 export interface LocalCodexIndex {
   projects: LocalCodexProject[];
   threads: LocalCodexThread[];
@@ -325,6 +342,47 @@ function parseLocalCodexTranscript(value: unknown): LocalCodexTranscript {
   return { messages };
 }
 
+function parseLocalCodexChanges(value: unknown): LocalCodexChanges {
+  if (!value || typeof value !== "object") throw new Error("本地 Codex 返回了无效改动");
+  const payload = value as Record<string, unknown>;
+  const files = Array.isArray(payload.files)
+    ? payload.files.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const row = item as Record<string, unknown>;
+        const path = asString(row.path);
+        const status = row.status;
+        if (
+          !path ||
+          (status !== "modified" && status !== "added" && status !== "deleted" && status !== "renamed")
+        ) {
+          return [];
+        }
+        const normalizedStatus = status as LocalCodexChangeFile["status"];
+        const numberValue = (value: unknown): number =>
+          typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+        return [
+          {
+            path,
+            status: normalizedStatus,
+            additions: numberValue(row.additions),
+            deletions: numberValue(row.deletions),
+            patch: typeof row.patch === "string" ? row.patch : "",
+            binary: row.binary === true,
+            truncated: row.truncated === true,
+          },
+        ];
+      })
+    : [];
+  const numberValue = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  return {
+    files,
+    additions: numberValue(payload.additions),
+    deletions: numberValue(payload.deletions),
+    truncated: payload.truncated === true,
+  };
+}
+
 async function requestLocalCodex(route: string, body: Record<string, unknown> = {}) {
   const request = async (forceRefresh = false) => {
     const token = await getLocalCodexGatewayToken(forceRefresh);
@@ -379,6 +437,12 @@ export async function fetchLocalCodexThread(threadId: string): Promise<LocalCode
   const response = await requestLocalCodex("thread", { id: threadId });
   if (!response.ok) await throwLocalCodexError(response);
   return parseLocalCodexTranscript(await response.json());
+}
+
+export async function fetchLocalCodexChanges(threadId: string): Promise<LocalCodexChanges> {
+  const response = await requestLocalCodex("changes", { id: threadId });
+  if (!response.ok) await throwLocalCodexError(response);
+  return parseLocalCodexChanges(await response.json());
 }
 
 export async function fetchRemoteLocalCodexThreads(): Promise<LocalCodexThreadRecord[]> {

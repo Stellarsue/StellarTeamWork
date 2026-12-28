@@ -20,7 +20,7 @@ BRIDGE_HTML = """<!doctype html>
 <script>
 (() => {
   const expectedOrigin = __PUBLIC_ORIGIN__;
-  const routes = new Set(["index", "search", "thread"]);
+  const routes = new Set(["index", "search", "thread", "changes"]);
   const targetOrigin = expectedOrigin || "*";
   const owner = window.opener || window.parent;
   try {
@@ -125,7 +125,7 @@ class GatewayHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         prefix = "/auth/local-codex/"
-        if not self.path.startswith(prefix) or self.path[len(prefix):] not in {"index", "search", "thread"}:
+        if not self.path.startswith(prefix) or self.path[len(prefix):] not in {"index", "search", "thread", "changes"}:
             return self.send_bytes(404, b"{}")
         if not allowed_origin(self.headers.get("Origin", ""), self.headers.get("Host", "")):
             return self.send_bytes(403, b"{}")

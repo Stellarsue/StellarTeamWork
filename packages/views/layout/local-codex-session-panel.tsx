@@ -8,6 +8,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import { RichContent } from "../rich-content";
 import { useT } from "../i18n";
+import { LocalCodexChangesCard } from "./local-codex-changes-card";
 import {
   fetchLocalCodexThread,
   fetchRemoteLocalCodexThread,
@@ -97,6 +98,7 @@ export function LocalCodexSessionPanel({ thread }: { thread: LocalCodexThread })
     staleTime: 30_000,
   });
   const messageCount = transcriptQuery.data?.messages.length ?? 0;
+  const localThreadId = thread.localThreadId ?? (!thread.remoteId ? thread.id : null);
 
   useEffect(() => {
     if (!messageCount) return;
@@ -149,6 +151,7 @@ export function LocalCodexSessionPanel({ thread }: { thread: LocalCodexThread })
             {t(($) => $.sidebar.local_codex_session_empty)}
           </div>
         )}
+        <LocalCodexChangesCard threadId={localThreadId} />
       </div>
     </aside>
   );

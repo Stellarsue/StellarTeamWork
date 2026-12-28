@@ -8,6 +8,7 @@ import { useT } from "@multica/views/i18n";
 import {
   fetchLocalCodexIndex,
   fetchLocalCodexThread,
+  LocalCodexChangesCard,
   LOCAL_CODEX_INDEX_KEY,
   primeLocalCodexBridge,
   type LocalCodexProject,
@@ -197,6 +198,7 @@ export default function LocalCodexPage() {
                     {t(($) => $.sidebar.local_codex_session_empty)}
                   </div>
                 )}
+                <LocalCodexChangesCard threadId={selectedThreadId} />
               </div>
             </section>
           </div>

@@ -1,7 +1,9 @@
 """Synthetic fixtures only. Never load the developer's Codex data during unit tests."""
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 
@@ -97,6 +99,36 @@ class LocalReaderTests(unittest.TestCase):
         with self.reader.connect(STATE) as db:
             with self.assertRaises(sqlite3.OperationalError):
                 db.execute("DELETE FROM threads")
+
+    def test_changes_reads_current_git_worktree(self):
+        project = self.root / 'project'
+        project.mkdir()
+        git_env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_CONFIG_')}
+
+        def git(*args):
+            subprocess.run(['git', *args], cwd=project, env=git_env, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        git('init', '-q')
+        (project / 'main.py').write_text('one\ntwo\n')
+        git('add', '.')
+        subprocess.run(
+            ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'base'],
+            cwd=project, env=git_env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        (project / 'main.py').write_text('one\nchanged\n')
+        (project / 'new.py').write_text('new\nline\n')
+        db = sqlite3.connect(self.root / STATE)
+        db.execute('UPDATE threads SET cwd = ? WHERE id = ?', (str(project), 'one'))
+        db.commit()
+        db.close()
+
+        result = self.reader.changes('one')
+
+        self.assertEqual([file['path'] for file in result['files']], ['main.py', 'new.py'])
+        self.assertEqual((result['additions'], result['deletions']), (3, 1))
+        self.assertIn('+changed', result['files'][0]['patch'])
+        self.assertIn('+new', result['files'][1]['patch'])
 
 
 if __name__ == '__main__':

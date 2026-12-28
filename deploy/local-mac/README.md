@@ -8,7 +8,7 @@
 - Codex 历史需要有效的工作台会话和单独的浏览器授权。双击 `deploy/local-codex/打开本地Codex.command`，会在默认浏览器中打开记录。浏览器授权 30 天有效。授权程序只在回环地址开一个临时端口，完成后自动退出。
 - 清除 localhost 上的 `multica_codex_device` Cookie 可取消当前浏览器授权。换用浏览器时，可将新浏览器设为默认后再运行授权程序。设备密钥、读取服务密钥和登录配置只放在本机，不要分享 `.env`、Docker 环境变量或浏览器 Cookie。
 - 本地 Codex 汇总当前 macOS 用户的项目和普通会话，可按项目、标题、正文及归档状态过滤。会话可能跨越多个 Multica 工作区。项目匹配依次使用当前项目编号、旧版映射和最具体的工作目录。无法匹配的会话保留在「未归类」。
-- 点击「刷新」获取最新记录。读取服务以只读方式打开 `~/.codex` 下的 `state_5.sqlite`、`.codex-global-state.sqlite` 和 `thread_history_1.sqlite`。它只返回用户与 Codex 的文字，进度消息默认折叠。不会访问附件、打开项目文件、收集工具输出或把会话写入 Multica 数据库。文字中原有的敏感信息仍可能显示。Codex 更新数据库结构后可能需要同步修改适配器。
+- 点击「刷新」获取最新记录。读取服务以只读方式打开 `~/.codex` 下的 `state_5.sqlite`、`.codex-global-state.sqlite` 和 `thread_history_1.sqlite`。它返回用户与 Codex 的文字，并按会话工作目录读取当前 Git 工作区的差异，进度消息默认折叠。不会访问附件、收集工具输出或把会话写入 Multica 数据库。文字和代码中原有的敏感信息仍可能显示。Codex 更新数据库结构后可能需要同步修改适配器。
 
 ## 启动、停止和检查
 
