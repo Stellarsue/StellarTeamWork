@@ -60,6 +60,8 @@ class Handler(BaseHTTPRequestHandler):
                 data = reader.index()
             elif self.path == "/thread" and isinstance(body.get("id"), str):
                 data = reader.thread(body["id"])
+            elif self.path == "/changes" and isinstance(body.get("id"), str):
+                data = reader.changes(body["id"])
             elif self.path == "/search" and isinstance(body.get("query"), str) and 0 < len(body["query"].strip()) <= 160:
                 if not search_slot.acquire(blocking=False):
                     return self.reply(429, {})

@@ -37,12 +37,14 @@ export { DashboardGuard } from "./dashboard-guard";
 export { AppShellCard, DashboardLayout } from "./dashboard-layout";
 export {
   fetchLocalCodexIndex,
+  fetchLocalCodexChanges,
   fetchLocalCodexThread,
   LOCAL_CODEX_INDEX_KEY,
   primeLocalCodexBridge,
   type LocalCodexProject,
   type LocalCodexThread,
 } from "./local-codex-projects";
+export { LocalCodexChangesCard } from "./local-codex-changes-card";
 export { useDashboardGuard } from "./use-dashboard-guard";
 export { AppShellCanvasSkeleton, AppShellSkeleton } from "./workspace-loader";
 export { WorkspacePresencePrefetch } from "./workspace-presence-prefetch";

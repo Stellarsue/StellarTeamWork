@@ -115,7 +115,7 @@ func localCodexHandler(config localCodexConfig) http.Handler {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"paired":true}`)
 			return
-		case "index", "search", "thread":
+		case "index", "search", "thread", "changes":
 			if r.Method != http.MethodPost || r.Header.Get("X-Multica-Local") != "1" ||
 				r.Header.Get("Content-Type") != "application/json" || r.ContentLength <= 0 || r.ContentLength > 4096 {
 				http.Error(w, "Forbidden", http.StatusForbidden)

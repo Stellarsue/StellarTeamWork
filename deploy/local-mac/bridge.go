@@ -16,7 +16,7 @@ const localCodexBridgeTemplate = `<!doctype html>
 <script>
 (() => {
   const expectedOrigin = __PUBLIC_ORIGIN__;
-  const routes = new Set(["index", "search", "thread"]);
+  const routes = new Set(["index", "search", "thread", "changes"]);
   const targetOrigin = expectedOrigin || "*";
   const owner = window.opener || window.parent;
   try {

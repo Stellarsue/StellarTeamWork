@@ -92,7 +92,7 @@ func codexHandler() http.Handler {
 				http.Redirect(w, r, "/login?local-codex=1", 303)
 				return
 			}
-		case "index", "search", "thread":
+		case "index", "search", "thread", "changes":
 			if r.Method != "POST" || (!directGateway && r.Header.Get("Origin") != "http://localhost:3000") ||
 				(!directGateway && r.Header.Get("Sec-Fetch-Site") != "same-origin") || r.Header.Get("X-Multica-Local") != "1" ||
 				r.Header.Get("Content-Type") != "application/json" || r.ContentLength <= 0 || r.ContentLength > 4096 {
