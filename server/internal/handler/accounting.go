@@ -29,6 +29,7 @@ type accountingEntryRequest struct {
 
 type updateAccountingEntryRequest struct {
 	Amount   string  `json:"amount"`
+	Note     string  `json:"note"`
 	Category *string `json:"category"`
 }
 
@@ -262,6 +263,11 @@ func (h *Handler) UpdateAccountingEntry(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "amount must be a positive number with up to two decimals")
 		return
 	}
+	req.Note = strings.TrimSpace(req.Note)
+	if req.Note == "" || len([]rune(req.Note)) > 500 {
+		writeError(w, http.StatusBadRequest, "note is required and must be at most 500 characters")
+		return
+	}
 	if req.Category != nil {
 		category := strings.TrimSpace(*req.Category)
 		if len([]rune(category)) > 100 {
@@ -278,11 +284,11 @@ func (h *Handler) UpdateAccountingEntry(w http.ResponseWriter, r *http.Request) 
 	var id, ws, user, amount, currency, note, category, paymentMethod, sourceText string
 	var occurredAt, createdAt, updatedAt time.Time
 	err := h.DB.QueryRow(r.Context(), `UPDATE accounting_entry
-        SET amount = $4::numeric, category = $5, updated_at = now()
+		SET amount = $4::numeric, note = $5, category = $6, updated_at = now()
         WHERE id = $1::uuid AND workspace_id = $2::uuid AND user_id = $3::uuid
         RETURNING id::text, workspace_id::text, user_id::text, amount::text, currency, note,
           COALESCE(category, ''), COALESCE(payment_method, ''), source_text, occurred_at, created_at, updated_at`,
-		entryID, workspaceID, userID, req.Amount, req.Category).
+		entryID, workspaceID, userID, req.Amount, req.Note, req.Category).
 		Scan(&id, &ws, &user, &amount, &currency, &note, &category, &paymentMethod, &sourceText, &occurredAt, &createdAt, &updatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "accounting entry not found")

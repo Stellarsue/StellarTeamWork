@@ -35,6 +35,7 @@ export interface CreateAccountingCategoryRequest {
 
 export interface UpdateAccountingEntryRequest {
   amount: string;
+  note: string;
   category: string | null;
 }
 

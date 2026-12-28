@@ -5176,7 +5176,7 @@ export class ApiClient {
       user_id: "",
       amount: data.amount,
       currency: "CNY",
-      note: "",
+      note: data.note,
       category: data.category,
       payment_method: null,
       source_text: "",

@@ -79,6 +79,7 @@ export function AccountingPage() {
   const [categorySettingsOpen, setCategorySettingsOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [editingEntry, setEditingEntry] = useState<AccountingEntry | null>(null);
+  const [editNote, setEditNote] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editCategory, setEditCategory] = useState("其他");
   const bounds = useMemo(() => monthBounds(month), [month]);
@@ -141,12 +142,22 @@ export function AccountingPage() {
 
   const openEdit = (entry: AccountingEntry) => {
     setEditingEntry(entry);
+    setEditNote(entry.note);
     setEditAmount(entry.amount);
     setEditCategory(entry.category || "其他");
   };
 
   const saveEdit = async () => {
     if (!editingEntry) return;
+    const note = editNote.trim();
+    if (!note) {
+      toast.error("请输入消费记录备注");
+      return;
+    }
+    if (Array.from(note).length > 500) {
+      toast.error("消费记录备注不能超过 500 个字符");
+      return;
+    }
     const amount = editAmount.trim().replace(",", ".");
     if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
       toast.error("请输入大于 0 的金额，最多两位小数");
@@ -156,6 +167,7 @@ export function AccountingPage() {
       await updateEntry.mutateAsync({
         id: editingEntry.id,
         amount,
+        note,
         category: editCategory || null,
       });
       setEditingEntry(null);
@@ -376,9 +388,22 @@ export function AccountingPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>编辑消费记录</DialogTitle>
-            <DialogDescription>修改这笔记录的金额和消费类别。</DialogDescription>
+            <DialogDescription>修改这笔记录的备注、金额和消费类别。</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
+            <div className="grid gap-1.5">
+              <label htmlFor="accounting-edit-note" className="text-body font-medium">备注</label>
+              <Textarea
+                id="accounting-edit-note"
+                value={editNote}
+                onChange={(event) => setEditNote(event.target.value)}
+                maxLength={500}
+                placeholder="例如：和同事午餐"
+                className="min-h-20 resize-none"
+                aria-describedby="accounting-edit-note-hint"
+              />
+              <p id="accounting-edit-note-hint" className="text-caption text-muted-foreground">最多 500 个字符。</p>
+            </div>
             <div className="grid gap-1.5">
               <label htmlFor="accounting-edit-amount" className="text-body font-medium">金额</label>
               <Input
@@ -412,7 +437,7 @@ export function AccountingPage() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setEditingEntry(null)} disabled={updateEntry.isPending}>取消</Button>
-            <Button type="button" onClick={() => void saveEdit()} disabled={updateEntry.isPending || !editAmount.trim()}>保存</Button>
+            <Button type="button" onClick={() => void saveEdit()} disabled={updateEntry.isPending || !editNote.trim() || !editAmount.trim()}>保存</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
