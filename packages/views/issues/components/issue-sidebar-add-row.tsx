@@ -99,12 +99,17 @@ export function useIssueSidebarAddables({
   return ADDABLE_ORDER.filter((id) => can[id] && (id === "follow_up" || !hidden.includes(id)));
 }
 
-function IssueFollowUpAutopilotItems({ issueId }: { issueId: string }) {
-  const { t } = useT("issues");
+function useIssueFollowUpData(issueId: string) {
   const workspace = useCurrentWorkspace();
   const wsId = workspace?.id ?? "";
-  const autopilots = useQuery({ ...autopilotListOptions(wsId), enabled: !!wsId });
+  const autopilots = useQuery({ ...autopilotListOptions(wsId), enabled: !!wsId && !!issueId });
   const followUps = useQuery({ ...issueFollowUpAutopilotsOptions(wsId, issueId), enabled: !!wsId && !!issueId });
+  return { autopilots, followUps };
+}
+
+function IssueFollowUpAutopilotItems({ issueId }: { issueId: string }) {
+  const { t } = useT("issues");
+  const { autopilots, followUps } = useIssueFollowUpData(issueId);
   const createFollowUp = useCreateIssueFollowUpAutopilot();
 
   if (!autopilots.isSuccess) {
@@ -144,6 +149,40 @@ function IssueFollowUpAutopilotItems({ issueId }: { issueId: string }) {
   });
 }
 
+function IssueFollowUpAutopilotList({ issueId }: { issueId: string }) {
+  const { t } = useT("issues");
+  const { autopilots, followUps } = useIssueFollowUpData(issueId);
+
+  if (!autopilots.isSuccess || !followUps.isSuccess) return null;
+
+  const autopilotById = new Map(autopilots.data.map((autopilot) => [autopilot.id, autopilot]));
+  const selected = followUps.data
+    .filter((followUp) => followUp.status === "pending" || followUp.status === "triggered")
+    .map((followUp) => ({ followUp, autopilot: autopilotById.get(followUp.autopilot_id) }))
+    .filter((entry): entry is typeof entry & { autopilot: NonNullable<typeof entry.autopilot> } => !!entry.autopilot);
+
+  if (selected.length === 0) return null;
+
+  return (
+    <div data-testid="issue-sidebar-follow-up-list" className="mt-1 space-y-0.5">
+      <div className="flex items-center gap-1.5 px-2 text-micro font-medium text-muted-foreground">
+        <ListChecks aria-hidden="true" className="size-3.5 shrink-0" />
+        <span>{t(($) => $.detail.add_row.menu.follow_up)}</span>
+      </div>
+      {selected.map(({ followUp, autopilot }) => (
+        <div
+          key={followUp.id}
+          data-testid="issue-sidebar-follow-up-item"
+          className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-caption text-muted-foreground"
+        >
+          <Check aria-hidden="true" className="size-3.5 shrink-0 text-foreground" />
+          <span className="min-w-0 truncate text-foreground">{autopilot.title}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function IssueFollowUpAutopilotSubmenu({ issueId }: { issueId: string }) {
   const { t } = useT("issues");
   return (
@@ -176,7 +215,7 @@ export function IssueSidebarAddRow({
 }) {
   const { t } = useT("issues");
   const shown = issue ? items : items.filter((id) => id !== "relations" && id !== "follow_up");
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && !issue) return null;
   // One or two items are named; past that the menu names them, so the label
   // does not grow a sentence for every combination.
   const label =
@@ -199,43 +238,46 @@ export function IssueSidebarAddRow({
   const only = shown.length === 1 ? shown[0]! : null;
   return (
     <div data-testid="issue-sidebar-add-row" className="px-2">
-      {only && only !== "relations" && only !== "follow_up" ? (
-        <button type="button" className={rowClass} onClick={() => onPick(only)}>
-          {content}
-        </button>
-      ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<button type="button" className={rowClass} />}>{content}</DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className={only ? "w-64" : "w-56"}>
-            {only ? (
-              only === "follow_up" ? <IssueFollowUpAutopilotItems issueId={issue!.id} /> : <IssueRelationTypeItems issue={issue!} />
-            ) : (
-              shown.map((id) => {
-                const Icon = ADDABLE_ICON[id];
-                const name = t(($) => $.detail.add_row.menu[id]);
-                return id === "relations" ? (
-                  <DropdownMenuSub key={id}>
-                    <DropdownMenuSubTrigger>
+      {shown.length > 0 && (
+        only && only !== "relations" && only !== "follow_up" ? (
+          <button type="button" className={rowClass} onClick={() => onPick(only)}>
+            {content}
+          </button>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<button type="button" className={rowClass} />}>{content}</DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className={only ? "w-64" : "w-56"}>
+              {only ? (
+                only === "follow_up" ? <IssueFollowUpAutopilotItems issueId={issue!.id} /> : <IssueRelationTypeItems issue={issue!} />
+              ) : (
+                shown.map((id) => {
+                  const Icon = ADDABLE_ICON[id];
+                  const name = t(($) => $.detail.add_row.menu[id]);
+                  return id === "relations" ? (
+                    <DropdownMenuSub key={id}>
+                      <DropdownMenuSubTrigger>
+                        <Icon />
+                        {name}
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent className="w-64">
+                        <IssueRelationTypeItems issue={issue!} />
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                  ) : id === "follow_up" ? (
+                    <IssueFollowUpAutopilotSubmenu key={id} issueId={issue!.id} />
+                  ) : (
+                    <DropdownMenuItem key={id} onClick={() => onPick(id)}>
                       <Icon />
                       {name}
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="w-64">
-                      <IssueRelationTypeItems issue={issue!} />
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                ) : id === "follow_up" ? (
-                  <IssueFollowUpAutopilotSubmenu key={id} issueId={issue!.id} />
-                ) : (
-                  <DropdownMenuItem key={id} onClick={() => onPick(id)}>
-                    <Icon />
-                    {name}
-                  </DropdownMenuItem>
-                );
-              })
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+                    </DropdownMenuItem>
+                  );
+                })
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
       )}
+      {issue && <IssueFollowUpAutopilotList issueId={issue.id} />}
     </div>
   );
 }
