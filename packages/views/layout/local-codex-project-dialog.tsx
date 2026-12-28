@@ -215,7 +215,7 @@ export function LocalCodexProjectDialog({
             {t(($) => $.sidebar.no_local_codex_projects)}
           </div>
         ) : (
-          <div className="grid max-h-[min(50vh,28rem)] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+          <div className="grid max-h-[min(50vh,28rem)] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
             {projects.map((project) => {
               const selected = selectedIds.has(project.id);
               const path = project.paths[0];
