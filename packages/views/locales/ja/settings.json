@@ -703,6 +703,7 @@
   "page": {
     "title": "設定",
     "workspace_fallback": "ワークスペース",
+    "projects_description": "作成済みのプロジェクト名や詳細を編集します。",
     "tabs": {
       "profile": "プロフィール",
       "preferences": "環境設定",
@@ -712,6 +713,7 @@
       "notifications": "通知",
       "tokens": "API トークン",
       "general": "一般",
+      "projects": "プロジェクト",
       "github": "GitHub",
       "labs": "ラボ",
       "members": "メンバー",
@@ -731,6 +733,7 @@
     "groups": {
       "personal": "個人",
       "workspace": "ワークスペース",
+      "projects": "プロジェクト管理",
       "issues": "タスクとワークフロー",
       "connections": "接続と拡張機能",
       "device": "このデバイス"

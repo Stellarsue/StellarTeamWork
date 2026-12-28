@@ -703,6 +703,7 @@
   "page": {
     "title": "設定",
     "workspace_fallback": "工作區",
+    "projects_description": "編輯已建立的專案名稱及其他資訊。",
     "tabs": {
       "profile": "個人資料",
       "preferences": "偏好設定",
@@ -712,6 +713,7 @@
       "notifications": "通知",
       "tokens": "API Token",
       "general": "常規",
+      "projects": "專案",
       "github": "GitHub",
       "labs": "實驗室",
       "members": "成員",
@@ -731,6 +733,7 @@
     "groups": {
       "personal": "個人",
       "workspace": "工作區",
+      "projects": "專案管理",
       "issues": "任務與工作流",
       "connections": "連線與擴充套件",
       "device": "本裝置"

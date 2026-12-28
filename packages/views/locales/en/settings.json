@@ -709,6 +709,7 @@
   "page": {
     "title": "Settings",
     "workspace_fallback": "Workspace",
+    "projects_description": "Edit existing projects and their details.",
     "tabs": {
       "profile": "Profile",
       "preferences": "Preferences",
@@ -718,6 +719,7 @@
       "notifications": "Notifications",
       "tokens": "API tokens",
       "general": "General",
+      "projects": "Projects",
       "github": "GitHub",
       "labs": "Labs",
       "members": "Members",
@@ -737,6 +739,7 @@
     "groups": {
       "personal": "Personal",
       "workspace": "Workspace",
+      "projects": "Projects",
       "issues": "Issues & workflow",
       "connections": "Connections & extensions",
       "device": "This device"

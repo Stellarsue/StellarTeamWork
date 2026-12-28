@@ -709,6 +709,7 @@
   "page": {
     "title": "Configuración",
     "workspace_fallback": "Espacio de trabajo",
+    "projects_description": "Edita los proyectos existentes y sus detalles.",
     "tabs": {
       "profile": "Perfil",
       "preferences": "Preferencias",
@@ -718,6 +719,7 @@
       "notifications": "Notificaciones",
       "tokens": "Tokens de API",
       "general": "General",
+      "projects": "Proyectos",
       "github": "GitHub",
       "labs": "Labs",
       "members": "Miembros",
@@ -737,6 +739,7 @@
     "groups": {
       "personal": "Personal",
       "workspace": "Espacio de trabajo",
+      "projects": "Gestión de proyectos",
       "issues": "Configuración de tareas",
       "connections": "Conexiones y extensiones",
       "device": "Aplicación de escritorio"

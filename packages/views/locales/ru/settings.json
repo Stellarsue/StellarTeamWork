@@ -721,6 +721,7 @@
   "page": {
     "title": "Настройки",
     "workspace_fallback": "Рабочее пространство",
+    "projects_description": "Редактируйте существующие проекты и их данные.",
     "tabs": {
       "profile": "Профиль",
       "preferences": "Настройки",
@@ -730,6 +731,7 @@
       "notifications": "Уведомления",
       "tokens": "API-токены",
       "general": "Общие",
+      "projects": "Проекты",
       "github": "GitHub",
       "labs": "Лаборатория",
       "members": "Участники",
@@ -749,6 +751,7 @@
     "groups": {
       "personal": "Личное",
       "workspace": "Рабочее пространство",
+      "projects": "Управление проектами",
       "issues": "Задачи и процессы",
       "connections": "Подключения и расширения",
       "device": "Это устройство"

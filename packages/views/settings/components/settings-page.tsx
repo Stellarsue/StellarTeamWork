@@ -7,6 +7,7 @@ import {
   Blocks,
   CreditCard,
   FolderGit2,
+  FolderKanban,
   Keyboard,
   KeyRound,
   ListPlus,
@@ -61,6 +62,7 @@ import { PluginsTab } from "./plugins-tab";
 import { McpTab } from "./mcp-tab";
 import { MulticaMcpTab } from "./multica-mcp-tab";
 import { BillingTab } from "./billing-tab";
+import { ProjectsTab } from "./projects-tab";
 import {
   SETTINGS_ANCHOR_ATTR,
   SettingsHeaderContext,
@@ -234,6 +236,19 @@ export function SettingsPage({ extraDeviceTabs = [] }: SettingsPageProps = {}) {
                   ),
                 ]
               : []),
+          ],
+        },
+        {
+          key: "projects",
+          label: t(($) => $.page.groups.projects),
+          entries: [
+            entry(
+              "projects",
+              t(($) => $.page.tabs.projects),
+              FolderKanban,
+              <ProjectsTab />,
+              { wide: true },
+            ),
           ],
         },
         {

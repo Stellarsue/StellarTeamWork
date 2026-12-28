@@ -703,6 +703,7 @@
   "page": {
     "title": "设置",
     "workspace_fallback": "工作区",
+    "projects_description": "编辑已创建的项目名称及其他信息。",
     "tabs": {
       "profile": "个人资料",
       "preferences": "偏好设置",
@@ -712,6 +713,7 @@
       "notifications": "通知",
       "tokens": "API Token",
       "general": "常规",
+      "projects": "项目",
       "github": "GitHub",
       "labs": "实验室",
       "members": "成员",
@@ -731,6 +733,7 @@
     "groups": {
       "personal": "个人",
       "workspace": "工作区",
+      "projects": "项目管理",
       "issues": "任务与工作流",
       "connections": "连接与扩展",
       "device": "本设备"

@@ -703,6 +703,7 @@
   "page": {
     "title": "설정",
     "workspace_fallback": "워크스페이스",
+    "projects_description": "기존 프로젝트의 이름과 세부 정보를 편집합니다.",
     "tabs": {
       "profile": "프로필",
       "preferences": "환경설정",
@@ -712,6 +713,7 @@
       "notifications": "알림",
       "tokens": "API 토큰",
       "general": "일반",
+      "projects": "프로젝트",
       "github": "GitHub",
       "labs": "실험실",
       "members": "멤버",
@@ -731,6 +733,7 @@
     "groups": {
       "personal": "개인",
       "workspace": "워크스페이스",
+      "projects": "프로젝트 관리",
       "issues": "태스크 및 워크플로",
       "connections": "연결 및 확장",
       "device": "이 기기"
