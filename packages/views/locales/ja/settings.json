@@ -726,14 +726,16 @@
       "channels": "メッセージング",
       "workflows": "ワークフロー",
       "voice_input": "音声入力",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "Multica MCP",
+      "accounts": "アカウント"
     },
     "groups": {
       "personal": "個人",
       "workspace": "ワークスペース",
       "issues": "タスクとワークフロー",
       "connections": "接続と拡張機能",
-      "device": "このデバイス"
+      "device": "このデバイス",
+      "user_management": "アカウント管理"
     },
     "navigate": "設定ページへ移動",
     "search": "設定を検索",
@@ -741,6 +743,20 @@
     "search_empty": "一致する設定はありません",
     "search_results_other": "{{count}} 件の結果",
     "admin_only": "オーナーと管理者のみ変更できます"
+  },
+  "account_management": {
+    "description": "このデスクトップアプリで複数の Multica アカウントにログインし、ブラウザーのログインフローで切り替えます。",
+    "current_section": "現在のアカウント",
+    "current_account": "ログイン中のアカウント",
+    "current_account_description": "現在このデスクトップアプリに接続しているアカウントです。",
+    "add_section": "別のアカウントを追加",
+    "add_account": "別のアカウントでログイン",
+    "add_account_description": "安全なブラウザーウィンドウが開きます。ログイン後、Multica がアカウント切り替えの確認を求めます。",
+    "login_other_account": "ログインを開く",
+    "login_opening": "ログインを開いています...",
+    "login_started": "ブラウザーでログインページを開きました。",
+    "login_open_failed": "ログインページを開けませんでした。もう一度お試しください。",
+    "security_note": "ブラウザーのログインには一度だけ使えるコールバックを使用します。パスワードはサーバーで処理され、このデスクトップページには入力されません。"
   },
   "plugins": {
     "title": "プラグイン",

@@ -732,14 +732,16 @@
       "channels": "Mensageria",
       "workflows": "Fluxos de trabalho",
       "voice_input": "Entrada de voz",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "Multica MCP",
+      "accounts": "Contas"
     },
     "groups": {
       "personal": "Pessoal",
       "workspace": "Espaço de trabalho",
       "issues": "Tarefas e fluxos",
       "connections": "Conexões e extensões",
-      "device": "Este dispositivo"
+      "device": "Este dispositivo",
+      "user_management": "Gerenciamento de contas"
     },
     "navigate": "Ir para a página de configurações",
     "search": "Buscar configurações",
@@ -748,6 +750,20 @@
     "search_results_one": "{{count}} resultado",
     "search_results_other": "{{count}} resultados",
     "admin_only": "Somente proprietários e administradores podem alterar isso"
+  },
+  "account_management": {
+    "description": "Entre em várias contas Multica neste aplicativo para desktop e alterne entre elas pelo fluxo de login do navegador.",
+    "current_section": "Conta atual",
+    "current_account": "Conta conectada",
+    "current_account_description": "A conta atualmente conectada a este aplicativo para desktop.",
+    "add_section": "Adicionar outra conta",
+    "add_account": "Entrar com outra conta",
+    "add_account_description": "Uma janela segura do navegador será aberta. Depois do login, o Multica pedirá que você confirme a troca de conta.",
+    "login_other_account": "Abrir login",
+    "login_opening": "Abrindo login...",
+    "login_started": "A página de login foi aberta no navegador.",
+    "login_open_failed": "Não foi possível abrir a página de login. Tente novamente.",
+    "security_note": "O login do navegador usa um callback de uso único. A senha é processada pelo servidor e nunca é digitada nesta página do aplicativo."
   },
   "plugins": {
     "title": "Plugins",

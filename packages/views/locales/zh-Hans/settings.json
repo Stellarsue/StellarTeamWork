@@ -726,14 +726,16 @@
       "channels": "消息渠道",
       "workflows": "工作流",
       "voice_input": "语音输入",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "Multica MCP",
+      "accounts": "账号管理"
     },
     "groups": {
       "personal": "个人",
       "workspace": "工作区",
       "issues": "任务与工作流",
       "connections": "连接与扩展",
-      "device": "本设备"
+      "device": "本设备",
+      "user_management": "用户管理"
     },
     "navigate": "前往设置页面",
     "search": "搜索设置",
@@ -741,6 +743,20 @@
     "search_empty": "没有匹配的设置",
     "search_results_other": "{{count}} 个结果",
     "admin_only": "只有所有者和管理员可以修改"
+  },
+  "account_management": {
+    "description": "在此桌面端登录多个 Multica 账号，并通过浏览器登录流程切换账号。",
+    "current_section": "当前账号",
+    "current_account": "已登录账号",
+    "current_account_description": "这是当前连接到此桌面端的账号。",
+    "add_section": "添加其他账号",
+    "add_account": "登录其他账号",
+    "add_account_description": "将打开安全的浏览器窗口。完成登录后，Multica 会请求你确认账号切换。",
+    "login_other_account": "打开登录页面",
+    "login_opening": "正在打开登录页面...",
+    "login_started": "已在浏览器中打开登录页面。",
+    "login_open_failed": "无法打开登录页面，请重试。",
+    "security_note": "浏览器登录使用一次性回调。密码由服务端处理，不会输入到此桌面页面。"
   },
   "plugins": {
     "title": "插件",

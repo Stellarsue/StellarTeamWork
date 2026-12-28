@@ -732,14 +732,16 @@
       "code": "Código",
       "workflows": "Flujos de trabajo",
       "voice_input": "Entrada de voz",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "Multica MCP",
+      "accounts": "Cuentas"
     },
     "groups": {
       "personal": "Personal",
       "workspace": "Espacio de trabajo",
       "issues": "Configuración de tareas",
       "connections": "Conexiones y extensiones",
-      "device": "Aplicación de escritorio"
+      "device": "Aplicación de escritorio",
+      "user_management": "Gestión de cuentas"
     },
     "navigate": "Ir a la página de configuración",
     "admin_only": "Solo los propietarios y administradores pueden cambiar esto",
@@ -748,6 +750,20 @@
     "search_empty": "Ningún ajuste coincide",
     "search_results_one": "{{count}} resultado",
     "search_results_other": "{{count}} resultados"
+  },
+  "account_management": {
+    "description": "Inicia sesión con varias cuentas de Multica en esta aplicación de escritorio y cambia de cuenta mediante el flujo de inicio de sesión del navegador.",
+    "current_section": "Cuenta actual",
+    "current_account": "Cuenta con sesión iniciada",
+    "current_account_description": "La cuenta conectada actualmente a esta aplicación de escritorio.",
+    "add_section": "Añadir otra cuenta",
+    "add_account": "Iniciar sesión con otra cuenta",
+    "add_account_description": "Se abrirá una ventana segura del navegador. Después de iniciar sesión, Multica te pedirá confirmar el cambio de cuenta.",
+    "login_other_account": "Abrir inicio de sesión",
+    "login_opening": "Abriendo inicio de sesión...",
+    "login_started": "La página de inicio de sesión se abrió en tu navegador.",
+    "login_open_failed": "No se pudo abrir la página de inicio de sesión. Inténtalo de nuevo.",
+    "security_note": "El inicio de sesión del navegador usa una devolución de llamada de un solo uso. El servidor gestiona la contraseña y nunca se introduce en esta página de escritorio."
   },
   "plugins": {
     "title": "Plugins",

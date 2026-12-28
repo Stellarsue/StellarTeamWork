@@ -494,6 +494,23 @@ describe("SettingsPage information architecture", () => {
     ).toBeInTheDocument();
   });
 
+  it("places desktop account settings in a user management group", () => {
+    renderWithI18n(
+      <SettingsPage
+        extraAccountTabs={[
+          {
+            value: "accounts",
+            label: "Accounts",
+            icon: () => null,
+            content: <div>Accounts settings</div>,
+          },
+        ]}
+      />,
+    );
+    const accounts = screen.getByRole("region", { name: "User management" });
+    expect(within(accounts).getByRole("link", { name: "Accounts" })).toBeInTheDocument();
+  });
+
   it("navigates from the compact selector and clears the old detail", () => {
     navigationState.search = "tab=channels&integration=slack&keep=1";
     renderWithI18n(<SettingsPage />);

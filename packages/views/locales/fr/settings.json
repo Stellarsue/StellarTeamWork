@@ -732,14 +732,16 @@
       "channels": "Messagerie",
       "workflows": "Workflows",
       "voice_input": "Saisie vocale",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "Multica MCP",
+      "accounts": "Comptes"
     },
     "groups": {
       "personal": "Personnel",
       "workspace": "Espace de travail",
       "issues": "Tâches et flux de travail",
       "connections": "Connexions et extensions",
-      "device": "Cet appareil"
+      "device": "Cet appareil",
+      "user_management": "Gestion des comptes"
     },
     "navigate": "Aller aux paramètres",
     "search": "Rechercher un paramètre",
@@ -748,6 +750,20 @@
     "search_results_one": "{{count}} résultat",
     "search_results_other": "{{count}} résultats",
     "admin_only": "Seuls les propriétaires et administrateurs peuvent modifier ceci"
+  },
+  "account_management": {
+    "description": "Connectez plusieurs comptes Multica dans cette application de bureau et changez de compte avec le flux de connexion du navigateur.",
+    "current_section": "Compte actuel",
+    "current_account": "Compte connecté",
+    "current_account_description": "Le compte actuellement connecté à cette application de bureau.",
+    "add_section": "Ajouter un autre compte",
+    "add_account": "Se connecter avec un autre compte",
+    "add_account_description": "Une fenêtre de navigateur sécurisée va s'ouvrir. Après la connexion, Multica vous demandera de confirmer le changement de compte.",
+    "login_other_account": "Ouvrir la connexion",
+    "login_opening": "Ouverture de la connexion...",
+    "login_started": "La page de connexion est ouverte dans votre navigateur.",
+    "login_open_failed": "Impossible d'ouvrir la page de connexion. Réessayez.",
+    "security_note": "La connexion du navigateur utilise un rappel à usage unique. Votre mot de passe est traité par le serveur et n'est jamais saisi dans cette page de bureau."
   },
   "plugins": {
     "title": "Plugins",

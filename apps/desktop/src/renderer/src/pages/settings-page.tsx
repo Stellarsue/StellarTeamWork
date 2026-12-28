@@ -1,9 +1,10 @@
 import { useT } from "@multica/views/i18n";
 import { SettingsPage } from "@multica/views/settings";
-import { Download, HardDrive, Server } from "@multica/ui/icons";
+import { Download, HardDrive, Server, UserRound } from "@multica/ui/icons";
 import { DaemonSettingsTab } from "../components/daemon-settings-tab";
 import { StorageSettingsTab } from "../components/storage-settings-tab";
 import { UpdatesSettingsTab } from "../components/updates-settings-tab";
+import { UserManagementSettingsTab } from "../components/user-management-settings-tab";
 
 /**
  * Wraps `SettingsPage` so the desktop-only extra tabs can pull their labels
@@ -15,6 +16,14 @@ export function DesktopSettingsRoute() {
   const { t } = useT("settings");
   return (
     <SettingsPage
+      extraAccountTabs={[
+        {
+          value: "accounts",
+          label: t(($) => $.page.tabs.accounts),
+          icon: UserRound,
+          content: <UserManagementSettingsTab />,
+        },
+      ]}
       extraDeviceTabs={[
         {
           value: "daemon",

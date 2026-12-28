@@ -732,14 +732,16 @@
       "channels": "Messaging",
       "workflows": "Workflows",
       "voice_input": "Voice input",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "Multica MCP",
+      "accounts": "Accounts"
     },
     "groups": {
       "personal": "Personal",
       "workspace": "Workspace",
       "issues": "Issues & workflow",
       "connections": "Connections & extensions",
-      "device": "This device"
+      "device": "This device",
+      "user_management": "User management"
     },
     "navigate": "Go to settings page",
     "search": "Search settings",
@@ -748,6 +750,20 @@
     "search_results_one": "{{count}} result",
     "search_results_other": "{{count}} results",
     "admin_only": "Only owners and admins can change this"
+  },
+  "account_management": {
+    "description": "Sign in to more than one Multica account on this desktop app and switch accounts from the browser sign-in flow.",
+    "current_section": "Current account",
+    "current_account": "Signed-in account",
+    "current_account_description": "This is the account currently connected to this desktop app.",
+    "add_section": "Add another account",
+    "add_account": "Sign in to another account",
+    "add_account_description": "A secure browser window will open. After signing in, Multica will ask you to confirm the account switch.",
+    "login_other_account": "Open sign-in",
+    "login_opening": "Opening sign-in...",
+    "login_started": "Sign-in page opened in your browser.",
+    "login_open_failed": "Couldn't open the sign-in page. Try again.",
+    "security_note": "The browser sign-in uses a one-time callback. Your password is handled by the server and is never entered into this desktop page."
   },
   "plugins": {
     "title": "Plugins",

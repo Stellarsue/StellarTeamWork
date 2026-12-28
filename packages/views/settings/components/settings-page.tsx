@@ -87,6 +87,8 @@ export interface ExtraSettingsTab {
 interface SettingsPageProps {
   /** Device settings supplied by the desktop platform. */
   extraDeviceTabs?: ExtraSettingsTab[];
+  /** Account settings supplied by the desktop platform. */
+  extraAccountTabs?: ExtraSettingsTab[];
 }
 
 type SettingsEntry = ExtraSettingsTab & {
@@ -102,7 +104,7 @@ interface SettingsSubgroup {
 }
 
 interface SettingsScopeGroup {
-  key: "personal" | "workspace" | "device";
+  key: "personal" | "workspace" | "device" | "account";
   label: string;
   /** Nav heading of the unlabeled first subgroup, when it differs from `label`. */
   navLabel?: string;
@@ -130,7 +132,7 @@ const SETTINGS_HEADER_RAIL = cn(
 const FLASH_MS = 1600;
 const ANCHOR_WAIT_MS = 1500;
 
-export function SettingsPage({ extraDeviceTabs = [] }: SettingsPageProps = {}) {
+export function SettingsPage({ extraDeviceTabs = [], extraAccountTabs = [] }: SettingsPageProps = {}) {
   const { t } = useT("settings");
   const reduceMotion = useReducedMotion();
   const workspace = useCurrentWorkspace();
@@ -295,6 +297,15 @@ export function SettingsPage({ extraDeviceTabs = [] }: SettingsPageProps = {}) {
         },
       ],
     },
+    ...(extraAccountTabs.length
+      ? [
+          {
+            key: "account" as const,
+            label: t(($) => $.page.groups.user_management),
+            subgroups: [{ key: "account", entries: extraAccountTabs as SettingsEntry[] }],
+          },
+        ]
+      : []),
     ...(extraDeviceTabs.length
       ? [
           {
