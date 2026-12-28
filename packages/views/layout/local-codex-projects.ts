@@ -78,15 +78,40 @@ const DEFAULT_LOCAL_CODEX_GATEWAY_URL = "http://127.0.0.1:47362";
 let localCodexGatewayToken: { value: string; expiresAt: number } | null = null;
 let localCodexGatewayTokenRequest: Promise<string> | null = null;
 
-function localCodexGatewayUrl(): string {
-  const configured =
-    typeof process !== "undefined" ? process.env.NEXT_PUBLIC_LOCAL_CODEX_GATEWAY_URL?.trim() : undefined;
+function isLocalWebOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return (
+      url.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
+      (url.port === "" || url.port === "3000")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function resolveLocalCodexGatewayUrl(
+  configured: string | undefined,
+  pageOrigin?: string,
+): string {
+  const explicit = configured?.trim();
   // The local Web app has a same-origin Next.js rewrite for this path. Using
   // it keeps the Gateway request on the page origin and avoids opening a
   // visible loopback bridge window in browsers that enforce Private Network
-  // Access for plain HTTP pages.
-  if (!configured && typeof window !== "undefined") return window.location.origin;
-  return (configured || DEFAULT_LOCAL_CODEX_GATEWAY_URL).replace(/\/+$/, "");
+  // Access for plain HTTP pages. A remote page must keep using the loopback
+  // Gateway, however, because its own origin does not serve local Codex data.
+  if (!explicit && pageOrigin && isLocalWebOrigin(pageOrigin)) return pageOrigin;
+  return (explicit || DEFAULT_LOCAL_CODEX_GATEWAY_URL).replace(/\/+$/, "");
+}
+
+function localCodexGatewayUrl(): string {
+  const configured =
+    typeof process !== "undefined" ? process.env.NEXT_PUBLIC_LOCAL_CODEX_GATEWAY_URL?.trim() : undefined;
+  return resolveLocalCodexGatewayUrl(
+    configured,
+    typeof window !== "undefined" ? window.location.origin : undefined,
+  );
 }
 
 function localCodexRequestUrl(gatewayUrl: string, route: string): string {

@@ -23,10 +23,12 @@ import { IssueSidebarAddRow, useIssueSidebarAddables } from "./issue-sidebar-add
 
 const createFollowUpMock = vi.hoisted(() => vi.fn());
 const listFollowUpMock = vi.hoisted(() => vi.fn());
+const listAutopilotMock = vi.hoisted(() => vi.fn());
 vi.mock("@multica/core/api", () => ({
   api: {
     createIssueFollowUpAutopilot: createFollowUpMock,
     listIssueFollowUpAutopilots: listFollowUpMock,
+    listAutopilots: listAutopilotMock,
   },
 }));
 
@@ -97,7 +99,9 @@ beforeEach(() => {
   useIssueSidebarSectionsStore.setState({ hidden: [] });
   createFollowUpMock.mockReset();
   listFollowUpMock.mockReset();
+  listAutopilotMock.mockReset();
   listFollowUpMock.mockResolvedValue([]);
+  listAutopilotMock.mockResolvedValue({ autopilots: [], total: 0 });
 });
 
 describe("useIssueSidebarAddables", () => {
@@ -177,7 +181,11 @@ describe("IssueSidebarAddRow", () => {
     const { unmount } = renderWithI18n(<IssueSidebarAddRow items={["wakeups", "pull_requests"]} onPick={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Add wakeup or pull request" })).toBeInTheDocument();
     unmount();
-    renderWithI18n(<IssueSidebarAddRow items={["wakeups", "relations", "pull_requests"]} onPick={vi.fn()} issue={unrelated} />);
+    renderWithI18n(
+      <QueryClientProvider client={new QueryClient()}>
+        <IssueSidebarAddRow items={["wakeups", "relations", "pull_requests"]} onPick={vi.fn()} issue={unrelated} />
+      </QueryClientProvider>,
+    );
     expect(screen.getByRole("button", { name: "Add..." })).toBeInTheDocument();
   });
 
@@ -264,5 +272,34 @@ describe("IssueSidebarAddRow", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Follow-up task" }));
     const selected = await screen.findByRole("menuitem", { name: /Next task.*Added/ });
     expect(selected).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("shows selected follow-up automations below the add row", () => {
+    const autopilot = { id: "ap-1", title: "Next task", status: "active", can_write: true } as Autopilot;
+    const followUp = {
+      id: "follow-up-1",
+      workspace_id: "ws-1",
+      issue_id: "issue-1",
+      autopilot_id: "ap-1",
+      created_by_type: "member",
+      created_by_id: "member-1",
+      status: "pending",
+      triggered_at: null,
+      failure_reason: null,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    } as IssueFollowUpAutopilot;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    client.setQueryData(autopilotListOptions("ws-1").queryKey, { autopilots: [autopilot], total: 1 });
+    client.setQueryData(issueFollowUpAutopilotsOptions("ws-1", "issue-1").queryKey, [followUp]);
+
+    renderWithI18n(
+      <QueryClientProvider client={client}>
+        <IssueSidebarAddRow items={["wakeups", "follow_up"]} onPick={vi.fn()} issue={unrelated} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("issue-sidebar-follow-up-list")).toHaveTextContent("Next task");
+    expect(screen.getAllByTestId("issue-sidebar-follow-up-item")).toHaveLength(1);
   });
 });

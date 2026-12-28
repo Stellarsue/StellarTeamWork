@@ -92,6 +92,28 @@ class LocalReaderTests(unittest.TestCase):
         self.assertEqual({t['id']: t['project'] for t in result['threads']},
                          {'one': 'b', 'two': None, 'three': 'a', 'four': None, 'five': 'b'})
 
+    def test_malformed_message_items_do_not_break_transcript(self):
+        db = sqlite3.connect(self.root / HISTORY)
+        db.executemany("INSERT INTO thread_items VALUES(?,?,?,?,?)", [
+            ('one', 'userMessage', 20, '{broken', 2000),
+            ('one', 'userMessage', 21, json.dumps({
+                'type': 'userMessage', 'content': {'text': 'object text'},
+            }), 2001),
+            ('one', 'userMessage', 22, json.dumps({
+                'type': 'userMessage', 'content': 'plain text',
+            }), 2002),
+            ('one', 'userMessage', 23, json.dumps({
+                'type': 'userMessage', 'content': [None, {'type': 'text', 'text': 'safe'}],
+            }), 2003),
+        ])
+        db.commit()
+        db.close()
+
+        rows = self.reader.thread('one')['messages']
+        self.assertEqual(rows[-3]['text'], 'object text')
+        self.assertEqual(rows[-2]['text'], 'plain text')
+        self.assertEqual(rows[-1]['text'], 'safe')
+
     def test_invalid_threads_and_read_only_mode(self):
         for tid in ['child', 'guardian', 'bogus', "' OR 1=1 --"]:
             with self.assertRaises(KeyError):

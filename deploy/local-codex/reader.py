@@ -115,13 +115,31 @@ class Reader:
     @staticmethod
     def messages(db, tid):
         for raw, timestamp in db.execute(MESSAGES, (tid,)):
-            item = json.loads(raw)
+            try:
+                item = json.loads(raw)
+            except (TypeError, ValueError):
+                # A partially-written rollout should not make the whole
+                # conversation unreadable. The next refresh can pick it up
+                # once Codex has finished writing the item.
+                continue
+            if not isinstance(item, dict):
+                continue
             if item.get("type") == "userMessage":
                 role = "user"
-                text = "\n".join(
-                    part["text"] for part in item.get("content", [])
-                    if part.get("type") == "text" and isinstance(part.get("text"), str)
-                )
+                content = item.get("content")
+                if isinstance(content, str):
+                    text = content
+                elif isinstance(content, dict) and isinstance(content.get("text"), str):
+                    text = content["text"]
+                elif isinstance(content, list):
+                    text = "\n".join(
+                        part["text"] for part in content
+                        if isinstance(part, dict)
+                        and part.get("type") == "text"
+                        and isinstance(part.get("text"), str)
+                    )
+                else:
+                    text = ""
             elif item.get("type") == "agentMessage":
                 phase = item.get("phase")
                 if phase not in (None, "final_answer", "commentary"):
