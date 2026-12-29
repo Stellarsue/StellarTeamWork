@@ -324,7 +324,9 @@ export function SettingsPage({ extraDeviceTabs = [], extraAccountTabs = [] }: Se
   const allEntries = groups.flatMap((group) =>
     group.subgroups.flatMap((subgroup) => subgroup.entries),
   );
-  const location = resolveSettingsLocation(navigation.searchParams);
+  const location = resolveSettingsLocation(navigation.searchParams, {
+    accountTabs: extraAccountTabs.map((item) => item.value),
+  });
   // Wakeup defaults moved to the issue wakeups list; old links land there.
   const wakeupsMoved = location.tab === "wakeups";
   const wakeupsTarget = wakeupsHref(paths.autopilots());

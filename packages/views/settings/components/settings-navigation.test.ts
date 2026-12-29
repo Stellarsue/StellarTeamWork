@@ -1,9 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { movedAppsHref, resolveSettingsLocation, settingsHref } from "./settings-navigation";
+import {
+  movedAppsHref,
+  resolveSettingsLocation,
+  settingsHref,
+  type SettingsLocationOptions,
+} from "./settings-navigation";
 
-const resolve = (search: string) =>
-  resolveSettingsLocation(new URLSearchParams(search));
+const resolve = (search: string, options?: SettingsLocationOptions) =>
+  resolveSettingsLocation(new URLSearchParams(search), options);
 
 describe("settings location", () => {
   it.each([
@@ -87,6 +92,14 @@ describe("settings location", () => {
     ["tab=connected-accounts", "accounts"],
   ])("routes %s to the Apps page (tab %s)", (search, section) => {
     expect(resolve(search)).toEqual({ tab: "apps", section, integration: null });
+  });
+
+  it("keeps a host-provided account tab inside Settings", () => {
+    expect(resolve("tab=accounts", { accountTabs: ["accounts"] })).toEqual({
+      tab: "accounts",
+      section: null,
+      integration: null,
+    });
   });
 
   it("keeps only the connect result when a settings link moves to the Apps page", () => {

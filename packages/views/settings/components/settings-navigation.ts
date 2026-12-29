@@ -35,6 +35,11 @@ export interface SettingsLocation {
   integration: string | null;
 }
 
+export interface SettingsLocationOptions {
+  /** Account tabs supplied by the host platform and rendered inside Settings. */
+  accountTabs?: readonly string[];
+}
+
 function isComposioCallback(params: URLSearchParams) {
   return params.has("connected") || params.get("error") === "composio_connect_failed";
 }
@@ -53,11 +58,13 @@ function isPersonalComposioCallback(params: URLSearchParams) {
  *
  * The workspace's apps and accounts left settings for the Apps page: `apps`
  * here means "redirect to it", and section `accounts` its Accounts tab, where
- * a personal connection returns. `accounts` and `connected-accounts` were
- * settings tabs before.
+ * a personal connection returns. A host can still register an `accounts`
+ * tab for platform-level user management, which takes precedence for that
+ * host. `connected-accounts` remains a legacy Apps-page link.
  */
 export function resolveSettingsLocation(
   params: URLSearchParams,
+  options: SettingsLocationOptions = {},
 ): SettingsLocation {
   const tab = params.get("tab") ?? "profile";
   const section = params.get("section");
@@ -83,6 +90,9 @@ export function resolveSettingsLocation(
       return { tab: "channels", section, integration: null };
     case "accounts":
     case "connected-accounts":
+      if (options.accountTabs?.includes(tab)) {
+        return { tab, section, integration };
+      }
       return { tab: "apps", section: "accounts", integration: null };
     case "apps":
       if (isPersonalComposioCallback(params)) {

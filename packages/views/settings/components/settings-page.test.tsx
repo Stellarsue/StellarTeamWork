@@ -511,6 +511,29 @@ describe("SettingsPage information architecture", () => {
     expect(within(accounts).getByRole("link", { name: "Accounts" })).toBeInTheDocument();
   });
 
+  it("mounts a host-provided account tab from its direct URL", () => {
+    navigationState.search = "tab=accounts";
+    renderWithI18n(
+      <SettingsPage
+        extraAccountTabs={[
+          {
+            value: "accounts",
+            label: "Accounts",
+            icon: () => null,
+            content: <div>Accounts settings</div>,
+          },
+        ]}
+      />,
+    );
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText("Accounts settings")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Accounts" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("navigates from the compact selector and clears the old detail", () => {
     navigationState.search = "tab=channels&integration=slack&keep=1";
     renderWithI18n(<SettingsPage />);
