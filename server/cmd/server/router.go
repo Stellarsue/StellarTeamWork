@@ -2187,6 +2187,9 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					// human: an agent run would otherwise manage members with its
 					// runtime owner's authority.
 					r.With(handler.RequireHumanActor).Post("/members", h.CreateInvitation)
+					// Local accounts are provisioned directly by an owner/admin. The
+					// handler stores a pgcrypto hash and creates the membership atomically.
+					r.With(handler.RequireHumanActor).Post("/accounts", h.CreatePasswordAccount)
 					r.Route("/members/{memberId}", func(r chi.Router) {
 						r.Use(handler.RequireHumanActor)
 						r.Patch("/", h.UpdateMember)

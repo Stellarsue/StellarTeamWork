@@ -342,5 +342,22 @@
     },
     "queue_label": "Réveil : {{title}}",
     "queue_fallback": "Réveil"
+  },
+  "research": {
+    "title": "Chaîne de recherche",
+    "searches_one": "{{count}} recherche",
+    "searches_other": "{{count}} recherches",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "zoom_out": "Zoom arrière",
+    "zoom_in": "Zoom avant",
+    "reset_zoom": "Réinitialiser le zoom",
+    "reset_zoom_to": "Réinitialiser le zoom à {{percent}} %",
+    "controls_aria": "Contrôles de zoom de la recherche",
+    "searching": "Recherche en cours...",
+    "waiting": "En attente des résultats...",
+    "no_link_preview": "La recherche n’a renvoyé aucun lien à prévisualiser.",
+    "empty": "Les résultats apparaîtront ici pendant la recherche de l’agent.",
+    "panel_label": "Chaîne de recherche web"
   }
 }

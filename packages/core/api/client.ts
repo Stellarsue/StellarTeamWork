@@ -74,6 +74,7 @@ import type {
   SearchIndexChanges,
   UpdateMeRequest,
   CreateMemberRequest,
+  CreateWorkspaceAccountRequest,
   UpdateMemberRequest,
   ListIssuesParams,
   IssueTableFacetsRequest,
@@ -714,6 +715,7 @@ import {
   ShareLinkListResponseSchema,
   ShareLinkInfoSchema,
   JoinShareLinkResponseSchema,
+  MemberWithUserSchema,
   EMPTY_SHARE_LINK,
   EMPTY_SHARE_LINK_INFO,
   EMPTY_JOIN_SHARE_LINK_RESPONSE,
@@ -4677,6 +4679,31 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(data),
     });
+  }
+
+  async createWorkspaceAccount(
+    workspaceId: string,
+    data: CreateWorkspaceAccountRequest,
+  ): Promise<MemberWithUser> {
+    const raw = await this.fetch<unknown>(`/api/workspaces/${workspaceId}/accounts`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(
+      raw,
+      MemberWithUserSchema,
+      {
+        id: "",
+        workspace_id: workspaceId,
+        user_id: "",
+        role: "member",
+        created_at: "",
+        name: data.display_name ?? "",
+        email: data.username,
+        avatar_url: null,
+      },
+      { endpoint: "POST /api/workspaces/{id}/accounts" },
+    );
   }
 
   async updateMember(workspaceId: string, memberId: string, data: UpdateMemberRequest): Promise<MemberWithUser> {

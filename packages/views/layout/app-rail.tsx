@@ -30,7 +30,13 @@ import {
 import { useMarkAllInboxRead } from "@multica/core/inbox/mutations";
 import { useInboxSnoozeWake } from "@multica/core/inbox/use-snooze-wake";
 import { useSidebarTreeStore } from "@multica/core/issues/stores/sidebar-tree-store";
-import { resolveRailOrder, useRailOrderStore } from "@multica/core/navigation";
+import {
+  accountMenuConfigFromSettings,
+  isRailSpaceEnabled,
+  resolveRailOrder,
+  useRailOrderStore,
+} from "@multica/core/navigation";
+import { useOptionalAuthUserId } from "@multica/core/auth";
 import { useIsGuest } from "@multica/core/permissions";
 import {
   RAIL_SPACES,
@@ -398,7 +404,9 @@ export function AppRail({
   const { t } = useT("layout");
   const p = useWorkspacePaths();
   const shell = useAppShell();
-  const wsId = useCurrentWorkspace()?.id;
+  const workspace = useCurrentWorkspace();
+  const wsId = workspace?.id;
+  const userId = useOptionalAuthUserId();
   // A guest (MUL-9420) has only the Work space and cannot create issues.
   const guest = useIsGuest(wsId);
   const badges = useRailBadges(guest);
@@ -407,7 +415,14 @@ export function AppRail({
   const settingsPeek = usePeekHandlers("settings", space === "settings");
   const savedOrder = useRailOrderStore((s) => s.order);
   const setOrder = useRailOrderStore((s) => s.setOrder);
-  const order = useMemo(() => resolveRailOrder(savedOrder), [savedOrder]);
+  const menuConfig = useMemo(
+    () => accountMenuConfigFromSettings(workspace?.settings, userId),
+    [userId, workspace?.settings],
+  );
+  const order = useMemo(
+    () => resolveRailOrder(savedOrder).filter((id) => isRailSpaceEnabled(menuConfig, id)),
+    [menuConfig, savedOrder],
+  );
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const { arm: armClickGuard, release: releaseClickGuard } = useDragClickGuard();
 

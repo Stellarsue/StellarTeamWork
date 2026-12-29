@@ -134,6 +134,17 @@ type AppConfig struct {
 // sign-in button and signup UI. Only add fields here that are safe to expose
 // to anonymous callers — never user- or tenant-scoped data.
 func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
+	hasPasswordUsers := false
+	if h.Queries != nil {
+		var err error
+		hasPasswordUsers, err = h.Queries.HasPasswordUsers(r.Context())
+		if err != nil {
+			// Keep the public config endpoint available during a rolling migration
+			// or when a read replica is unavailable. The login endpoint still returns
+			// a useful error if the credential query itself cannot run.
+			hasPasswordUsers = false
+		}
+	}
 	config := AppConfig{
 		// A property of this build, not of the deployment: if this code is
 		// running, the save gate is running with it.
@@ -146,7 +157,7 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 		IssueBatchOpsSupported:             true,
 		AllowSignup:                        os.Getenv("ALLOW_SIGNUP") != "false",
 		GoogleClientID:                     os.Getenv("GOOGLE_CLIENT_ID"),
-		PasswordLoginEnabled:               h.cfg.SelfHostLoginUsername != "" && h.cfg.SelfHostLoginPassword != "" && h.cfg.SelfHostLoginEmail != "",
+		PasswordLoginEnabled:               hasPasswordUsers || (h.cfg.SelfHostLoginUsername != "" && h.cfg.SelfHostLoginPassword != "" && h.cfg.SelfHostLoginEmail != ""),
 		AllowPrivateCliCallback:            os.Getenv("ALLOW_PRIVATE_CLI_CALLBACK") == "true",
 		WorkspaceCreationDisabled:          os.Getenv("DISABLE_WORKSPACE_CREATION") == "true",
 	}

@@ -12,6 +12,8 @@ Multica는 기본적으로 이메일 인증 코드로 로그인하며 Google OAu
 
 A self-hosted instance can use one operator account with a password. Set `SELF_HOST_LOGIN_USERNAME`, `SELF_HOST_LOGIN_EMAIL`, and `SELF_HOST_LOGIN_PASSWORD` to show only the account/password form on the sign-in page and disable email-code and Google sign-in endpoints. The password is checked on the server and is never returned to the browser. Restart the backend after changing these values.
 
+워크스페이스의 owner와 admin은 **설정 → 계정 관리 → 계정**에서 사용자 이름과 비밀번호를 사용하는 추가 계정을 만들 수도 있습니다. 이 계정은 해시된 비밀번호로 데이터베이스에 저장되며 즉시 로그인할 수 있습니다. 이 페이지는 owner와 admin만 열 수 있습니다.
+
 ## 이메일 인증 코드
 
 사용자가 이메일을 입력하면 Multica가 6자리 인증 코드를 보냅니다(이메일당 60초에 최대 1회, 새 코드를 요청하면 이전 미사용 코드는 무효화됨). 코드는 10분 동안 유효하며 최대 5회 검증을 시도할 수 있고, 여러 코드에 걸쳐 연속 10회 실패하면 해당 이메일의 검증이 15분 동안 잠깁니다. 코드는 이메일에 바인딩된 HMAC-SHA256 다이제스트로 저장됩니다(`MULTICA_VERIFICATION_CODE_SECRET`, 비어 있으면 `JWT_SECRET`에서 파생). 인증에 성공하면 브라우저에 로그인 cookie가 발급됩니다.

@@ -35,6 +35,12 @@ Funções também não abrem projetos privados. Um `owner` (Proprietário) ou `a
 
 `owner` (Proprietário) e `admin` (Administrador) abrem **Configurações → Membros**, clicam em **Convidar membro**, informam um e-mail, escolhem uma função e enviam. A atribuição de contas e a alteração de funções também estão disponíveis em **Configurações → Gerenciamento de contas → Contas**, uma página visível apenas para proprietários e administradores. Os convites podem conceder acesso de `admin` (Administrador), `member` (Membro) ou [convidado](#guests); um `owner` (Proprietário) precisa entrar primeiro no espaço de trabalho e depois ser promovido por um `owner` existente.
 
+Proprietários e administradores também podem criar diretamente uma conta do espaço de trabalho em **Configurações → Gerenciamento de contas → Contas**. Informe um nome de usuário, uma senha, um nome de exibição opcional e uma função. A conta é salva imediatamente e pode entrar com essas credenciais. Somente proprietários e administradores podem abrir essa página.
+
+## Gerenciar menus por conta
+
+Proprietários e administradores podem abrir **Configurações → Gerenciamento de contas → Gerenciamento de menus** para escolher quais espaços da barra lateral e grupos de configurações ficam visíveis para cada conta do espaço de trabalho. Selecione uma conta, ajuste os interruptores e salve. Essa configuração altera apenas a navegação da conta e não concede nem remove permissões. Proprietários e administradores sempre mantêm o grupo de configurações de gerenciamento de contas visível para poder restaurar um menu oculto.
+
 ![Gestão de membros: formulário de convite e lista com funções](/images/docs/members-roster.webp)
 
 O convidado aceita entrando com aquele e-mail — não é necessário cadastro prévio. Os convites valem por 7 dias; reenvie após expirarem. Em instâncias self-hosted que restringem o cadastro, um convite pendente ativo permite que aquele e-mail crie uma conta sem uma entrada separada na lista de permissão — veja [Login e cadastro](/auth-setup#invitations-and-signup-restrictions).

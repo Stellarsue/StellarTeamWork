@@ -199,6 +199,109 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const createPasswordUser = `-- name: CreatePasswordUser :one
+INSERT INTO "user" (name, email, password_hash)
+VALUES ($1, lower(trim($2)), crypt($3, gen_salt('bf', 12)))
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+`
+
+type CreatePasswordUserParams struct {
+	Name     string `json:"name"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// CreatePasswordUser provisions a local account. PostgreSQL hashes the
+// password with pgcrypto before writing it, and the hash is never returned.
+func (q *Queries) CreatePasswordUser(ctx context.Context, arg CreatePasswordUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createPasswordUser, arg.Name, arg.Username, arg.Password)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OnboardedAt,
+		&i.OnboardingQuestionnaire,
+		&i.CloudWaitlistEmail,
+		&i.CloudWaitlistReason,
+		&i.StarterContentState,
+		&i.Language,
+		&i.ProfileDescription,
+		&i.Timezone,
+		&i.WhatsNewSeenVersion,
+		&i.StarPromptShownCount,
+		&i.StarPromptLastShownAt,
+		&i.StarPromptStarredAt,
+		&i.DeletedAt,
+		&i.GithubUserID,
+		&i.GithubLogin,
+		&i.GitName,
+		&i.GitEmail,
+	)
+	return i, err
+}
+
+const authenticatePasswordUser = `-- name: AuthenticatePasswordUser :one
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+WHERE lower(email) = lower(trim($1))
+  AND password_hash IS NOT NULL
+  AND password_hash = crypt($2, password_hash)
+  AND deleted_at IS NULL
+`
+
+type AuthenticatePasswordUserParams struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+func (q *Queries) AuthenticatePasswordUser(ctx context.Context, arg AuthenticatePasswordUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, authenticatePasswordUser, arg.Username, arg.Password)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OnboardedAt,
+		&i.OnboardingQuestionnaire,
+		&i.CloudWaitlistEmail,
+		&i.CloudWaitlistReason,
+		&i.StarterContentState,
+		&i.Language,
+		&i.ProfileDescription,
+		&i.Timezone,
+		&i.WhatsNewSeenVersion,
+		&i.StarPromptShownCount,
+		&i.StarPromptLastShownAt,
+		&i.StarPromptStarredAt,
+		&i.DeletedAt,
+		&i.GithubUserID,
+		&i.GithubLogin,
+		&i.GitName,
+		&i.GitEmail,
+	)
+	return i, err
+}
+
+const hasPasswordUsers = `-- name: HasPasswordUsers :one
+SELECT EXISTS (
+    SELECT 1 FROM "user"
+    WHERE password_hash IS NOT NULL AND deleted_at IS NULL
+)
+`
+
+func (q *Queries) HasPasswordUsers(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPasswordUsers)
+	var has bool
+	err := row.Scan(&has)
+	return has, err
+}
+
 const dismissStarPrompt = `-- name: DismissStarPrompt :one
 UPDATE "user" SET
     star_prompt_shown_count = GREATEST(star_prompt_shown_count, $1::int),
@@ -614,6 +717,7 @@ UPDATE "user" SET
     github_login = NULL,
     git_name = NULL,
     git_email = NULL,
+    password_hash = NULL,
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL

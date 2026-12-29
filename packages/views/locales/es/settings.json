@@ -735,7 +735,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "Cuentas",
       "rag_debug": "Depuración de RAG",
-      "news_engine": "News engine"
+      "news_engine": "News engine",
+      "menu_management": "Gestión de menús"
     },
     "groups": {
       "personal": "Personal",
@@ -797,7 +798,20 @@
     "login_opening": "Abriendo inicio de sesión...",
     "login_started": "La página de inicio de sesión se abrió en tu navegador.",
     "login_open_failed": "No se pudo abrir la página de inicio de sesión. Inténtalo de nuevo.",
-    "security_note": "El inicio de sesión del navegador usa una devolución de llamada de un solo uso. El servidor gestiona la contraseña y nunca se introduce en esta página de escritorio.",
+    "security_note": "Las credenciales de las cuentas del espacio de trabajo se envían por la conexión autenticada y se almacenan como hashes. El cambio de cuenta personal sigue usando una devolución de llamada del navegador de un solo uso y las contraseñas no se guardan en este dispositivo.",
+    "workspace_accounts": {
+      "section_title": "Cuentas del espacio de trabajo",
+      "section_description": "Crea cuentas de acceso para las personas que necesitan acceder a este espacio de trabajo.",
+      "add_account": "Añadir cuenta",
+      "add_account_description": "Crea un nombre de usuario y una contraseña. La cuenta podrá iniciar sesión de inmediato.",
+      "create_account": "Crear cuenta",
+      "creating_account": "Creando...",
+      "account_created": "Cuenta creada",
+      "account_create_failed": "No se pudo crear la cuenta",
+      "username_label": "Nombre de usuario",
+      "display_name_label": "Nombre para mostrar",
+      "password_label": "Contraseña"
+    },
     "web": {
       "description": "Administra la cuenta de Multica conectada a este navegador y cambia a otra cuando lo necesites.",
       "current_account_description": "Esta es la cuenta conectada actualmente a este navegador.",
@@ -806,8 +820,27 @@
       "add_account_description": "Primero se cerrará la sesión actual y después podrás iniciar sesión con otra cuenta de Multica.",
       "login_other_account": "Cambiar de cuenta",
       "login_opening": "Cerrando sesión...",
-      "security_note": "Tu sesión actual del navegador se borra antes de iniciar otra cuenta. El servidor gestiona tu contraseña."
+      "security_note": "Las credenciales de las cuentas del espacio de trabajo se envían al servidor y se almacenan como hashes. Cambiar la cuenta actual del navegador borra su sesión y las contraseñas no se guardan en este dispositivo."
     }
+  },
+  "menu_management": {
+    "title": "Gestión de menús",
+    "description": "Elige los menús disponibles para cada cuenta.",
+    "account_section": "Cuenta",
+    "account_description": "Selecciona la cuenta cuyos menús quieres configurar.",
+    "account_label": "Cuenta del espacio de trabajo",
+    "no_accounts": "No hay cuentas",
+    "rail_section": "Funciones de la barra lateral",
+    "rail_description": "Elige las funciones visibles en la barra lateral de esta cuenta.",
+    "settings_section": "Grupos de ajustes",
+    "settings_description": "Elige los grupos de ajustes que esta cuenta puede abrir.",
+    "available_description": "Disponible para esta cuenta",
+    "reset": "Restablecer",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "saved": "Ajustes de menú guardados",
+    "save_failed": "No se pudieron guardar los ajustes de menú",
+    "workspace_note": "Estos ajustes se aplican a esta cuenta en el espacio de trabajo actual."
   },
   "plugins": {
     "title": "Plugins",

@@ -342,5 +342,22 @@
     },
     "queue_label": "Wakeup: {{title}}",
     "queue_fallback": "Wakeup"
+  },
+  "research": {
+    "title": "Research chain",
+    "searches_one": "{{count}} search",
+    "searches_other": "{{count}} searches",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "zoom_out": "Zoom out",
+    "zoom_in": "Zoom in",
+    "reset_zoom": "Reset zoom",
+    "reset_zoom_to": "Reset zoom to {{percent}}%",
+    "controls_aria": "Research zoom controls",
+    "searching": "Searching...",
+    "waiting": "Waiting for search results...",
+    "no_link_preview": "The search returned no link previews.",
+    "empty": "Search results will appear here as the agent researches.",
+    "panel_label": "Web research chain"
   }
 }

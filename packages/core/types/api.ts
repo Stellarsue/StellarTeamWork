@@ -673,6 +673,14 @@ export interface CreateMemberRequest {
   project_ids?: string[];
 }
 
+/** Credentials for an administrator-created workspace account. */
+export interface CreateWorkspaceAccountRequest {
+  username: string;
+  password: string;
+  display_name?: string;
+  role?: Extract<MemberRole, "admin" | "member">;
+}
+
 export interface UpdateMemberRequest {
   role: MemberRole;
   /** Required when the member becomes a guest. */

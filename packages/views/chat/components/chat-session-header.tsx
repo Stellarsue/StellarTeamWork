@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useEffect, useRef, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, MoreHorizontal, PanelRight, Pencil, Settings2, Trash2 } from "@multica/ui/icons";
+import { Archive, ArchiveRestore, MoreHorizontal, PanelRight, Pencil, Search, Settings2, Trash2 } from "@multica/ui/icons";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import {
   DropdownMenu,
@@ -49,6 +49,7 @@ export function ChatSessionHeader({
   agent,
   onArchive,
   leading,
+  researchSidebar,
 }: {
   session: ChatSession;
   agent: Agent | null;
@@ -61,6 +62,8 @@ export function ChatSessionHeader({
    * back to the list at compact widths. Nothing renders there without one.
    */
   leading?: ReactNode;
+  /** Optional desktop research-chain toggle owned by the chat page. */
+  researchSidebar?: { open: boolean; onToggle: () => void };
 }) {
   const { t } = useT("chat");
   const { t: tCommon } = useT("common");
@@ -246,6 +249,9 @@ export function ChatSessionHeader({
         actions={
           <div className="flex items-center gap-0.5">
           <ChatWakeupHeaderButton sessionId={session.id} wakeups={wakeups} />
+          {researchSidebar ? (
+            <ResearchSidebarButton open={researchSidebar.open} onToggle={researchSidebar.onToggle} />
+          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -323,6 +329,21 @@ function ChatSidebarToggle() {
   return dock && (dock.active || dock.hasDetails) ? (
     <SidebarButton collapsed={dock.collapsed} onToggle={dock.toggle} />
   ) : null;
+}
+
+function ResearchSidebarButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const { t } = useT("chat");
+  return (
+    <IconButton
+      label={t(($) => $.research.title)}
+      tooltipSide="bottom"
+      variant={open ? "secondary" : "ghost"}
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      <Search />
+    </IconButton>
+  );
 }
 
 function SidebarButton({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {

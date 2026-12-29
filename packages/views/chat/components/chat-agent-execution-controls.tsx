@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { SlidersHorizontal } from "@multica/ui/icons";
+import { RotateCcw, SlidersHorizontal, Sparkles } from "@multica/ui/icons";
 import { Slider } from "@multica/ui/components/ui/slider";
+import { IconButton } from "@multica/ui/components/common/icon-button";
+import { cn } from "@multica/ui/lib/utils";
 import {
   Popover,
   PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
   PopoverTrigger,
 } from "@multica/ui/components/ui/popover";
 import { toast } from "sonner";
@@ -27,14 +27,22 @@ import {
   workspaceKeys,
 } from "@multica/core/workspace/queries";
 import { ModelPicker } from "../../agents/components/inspector/model-picker";
-import { ThinkingSettingField } from "../../agents/components/inspector/thinking-prop-row";
+import { ThinkingPicker } from "../../agents/components/inspector/thinking-picker";
 import {
   findModelCapabilityEntry,
   thinkingLevelRequiredForProvider,
 } from "../../agents/components/inspector/model-capability";
+import { runtimeModelOptions } from "../../agents/components/runtime-model-options";
 import { useExecutionControls } from "../../agents/components/inspector/use-execution-controls";
 import { useT } from "../../i18n";
-import { COMPOSER_PILL_CLASS } from "../../common/composer-styles";
+
+const REASONING_ACCENT =
+  "color-mix(in oklab, var(--brand) 45%, var(--destructive) 55%)";
+const REASONING_TRACK = [
+  "radial-gradient(circle, color-mix(in srgb, var(--brand-foreground) 78%, transparent) 0 1px, transparent 1.5px)",
+  "radial-gradient(circle, color-mix(in srgb, var(--brand-foreground) 55%, transparent) 0 1px, transparent 1.5px)",
+  `linear-gradient(90deg, var(--brand) 0%, ${REASONING_ACCENT} 100%)`,
+].join(", ");
 
 /**
  * Compact execution settings for the chat composer. The values are agent
@@ -97,6 +105,28 @@ function ChatAgentExecutionControlsInner({
   const modelLabel = t(($) => $.inspector.prop_model);
   const thinkingLabel = t(($) => $.inspector.prop_thinking);
   const settingsLabel = `${modelLabel} / ${thinkingLabel}`;
+  const models = modelsResult?.models ?? [];
+  const configuredModel = runtimeDefaultModel?.trim() || "";
+  const selectedModelId = agent.model || configuredModel;
+  const selectedModelLabel =
+    runtimeModelOptions(configuredModel, modelsResult?.models).find(
+      (model) => model.id === selectedModelId,
+    )?.label ||
+    selectedModelId ||
+    t(($) => $.pickers.model_default);
+  const modelEntry = pickModelEntry(models, agent.model ?? "", runtime.provider);
+  const thinkingLevels = modelEntry?.thinking?.supported_levels ?? [];
+  const thinkingRequired = thinkingLevelRequiredForProvider(runtime.provider);
+  const thinkingValue = agent.thinking_level ?? "";
+  const defaultThinkingLabel = t(($) => $.pickers.thinking_default);
+  const selectedThinkingLabel = thinkingValue
+    ? thinkingLevels.find((level) => level.value === thinkingValue)?.label ?? thinkingValue
+    : thinkingRequired
+      ? thinkingLevels.find((level) => level.value === modelEntry?.thinking?.default_level)?.label ??
+        defaultThinkingLabel
+      : defaultThinkingLabel;
+  const canResetThinking =
+    canEdit.allowed && !!thinkingValue && (!thinkingRequired || thinkingLevels.length === 0);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -104,21 +134,68 @@ function ChatAgentExecutionControlsInner({
         render={
           <button
             type="button"
-            className={`${COMPOSER_PILL_CLASS} flex shrink-0 items-center justify-center gap-1 bg-muted/70 px-2 transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid aria-expanded:bg-muted`}
+            // eslint-disable-next-line no-restricted-syntax -- circular compact chat model trigger
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid aria-expanded:bg-muted motion-reduce:transition-none @min-[34rem]/chat-composer:h-9 @min-[34rem]/chat-composer:w-auto @min-[34rem]/chat-composer:justify-start @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
             aria-label={settingsLabel}
             title={settingsLabel}
           />
         }
       >
-        <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <SlidersHorizontal
+          className="size-4 text-muted-foreground @min-[34rem]/chat-composer:hidden"
+          aria-hidden="true"
+        />
+        <span className="hidden min-w-0 items-center gap-1.5 @min-[34rem]/chat-composer:inline-flex">
+          <span className="max-w-36 truncate text-body font-normal text-foreground">
+            {selectedModelLabel}
+          </span>
+          {thinkingValue && (
+            <span
+              className="shrink-0 text-body font-medium"
+              style={{ color: REASONING_ACCENT }}
+            >
+              {selectedThinkingLabel}
+            </span>
+          )}
+        </span>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" sideOffset={6} className="w-80 gap-3 p-3">
-        <PopoverHeader>
-          <PopoverTitle className="text-label">{settingsLabel}</PopoverTitle>
-        </PopoverHeader>
-        <div className="space-y-3">
+      <PopoverContent
+        side="top"
+        align="end"
+        sideOffset={8}
+        aria-label={settingsLabel}
+        className="w-[19.5rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-3xl border border-surface-border bg-surface-raised p-0 shadow-floating"
+      >
+        <div className="relative flex min-w-0 flex-col items-center gap-1 px-12 pb-3 pt-3.5">
+          <Sparkles
+            className="absolute left-4 top-4 size-4"
+            style={{ color: REASONING_ACCENT }}
+            aria-hidden="true"
+          />
+          <IconButton
+            label={t(($) => $.pickers.thinking_clear_title)}
+            disabled={!canResetThinking}
+            onClick={() => {
+              void updateAgent(queryClient, wsId, agent.id, {
+                thinking_level: "",
+              }, updateFailureMessage);
+            }}
+            className="absolute right-2.5 top-2.5 size-8 text-muted-foreground"
+          >
+            <RotateCcw className="size-4" />
+          </IconButton>
+          <span
+            className={cn(
+              "max-w-full truncate text-title-sm font-semibold leading-6",
+              !thinkingValue && "text-muted-foreground",
+            )}
+            style={thinkingValue ? { color: REASONING_ACCENT } : undefined}
+          >
+            {selectedThinkingLabel}
+          </span>
           <ModelPicker
-            variant="field"
+            variant="compact"
+            showLabel={false}
             runtimeId={agent.runtime_id}
             runtimeDefaultModel={runtimeDefaultModel}
             runtimeOnline={canDiscoverRuntimeModels}
@@ -126,15 +203,15 @@ function ChatAgentExecutionControlsInner({
             canEdit={canEdit.allowed}
             onChange={changeModel}
           />
+        </div>
+        <div className="px-4 pb-5 pt-1">
           <ChatThinkingSlider
             label={thinkingLabel}
-            runtimeId={agent.runtime_id}
-            runtimeOnline={canDiscoverRuntimeModels}
             provider={runtime.provider}
             model={agent.model ?? ""}
-            value={agent.thinking_level ?? ""}
+            value={thinkingValue}
             canEdit={canEdit.allowed}
-            models={modelsResult?.models ?? []}
+            models={models}
             onChange={(thinkingLevel) =>
               void updateAgent(queryClient, wsId, agent.id, {
                 thinking_level: thinkingLevel,
@@ -149,8 +226,6 @@ function ChatAgentExecutionControlsInner({
 
 function ChatThinkingSlider({
   label,
-  runtimeId,
-  runtimeOnline,
   provider,
   model,
   value,
@@ -159,8 +234,6 @@ function ChatThinkingSlider({
   onChange,
 }: {
   label: string;
-  runtimeId: string | null;
-  runtimeOnline: boolean;
   provider: string;
   model: string;
   value: string;
@@ -177,16 +250,16 @@ function ChatThinkingSlider({
 
   // Keep the existing picker for an unknown or undiscovered capability so a
   // stale saved token can still be inspected and cleared safely.
+  if (levels.length === 0 && !value) return null;
   if (levels.length < 2 || unknownValue) {
     return (
-      <ThinkingSettingField
-        label={label}
-        runtimeId={runtimeId}
-        runtimeOnline={runtimeOnline}
-        provider={provider}
-        model={model}
+      <ThinkingPicker
+        variant="field"
+        showLabel={false}
         value={value}
+        levels={levels}
         canEdit={canEdit}
+        allowClear={!required || levels.length === 0}
         onChange={onChange}
       />
     );
@@ -238,13 +311,16 @@ function ThinkingSliderField({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-label font-medium">{label}</span>
-        <span className="truncate text-caption text-muted-foreground">
-          {options[draftIndex]?.label ?? options[selectedIndex]?.label}
-        </span>
-      </div>
+    <div className={cn("relative py-2", !canEdit && "opacity-60")}>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 rounded-full"
+        style={{
+          backgroundImage: REASONING_TRACK,
+          backgroundSize: "34px 100%, 53px 100%, 100% 100%",
+          backgroundPosition: "0 0, 13px 0, 0 0",
+        }}
+      />
       <Slider
         aria-label={label}
         min={0}
@@ -257,11 +333,13 @@ function ThinkingSliderField({
           const nextIndex = readIndex(next);
           if (nextIndex !== selectedIndex) onChange(nextIndex);
         }}
+        className={cn(
+          "relative",
+          "[&_[data-slot=slider-track]]:h-4 [&_[data-slot=slider-track]]:bg-transparent",
+          "[&_[data-slot=slider-range]]:bg-transparent",
+          "[&_[data-slot=slider-thumb]]:size-6 [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-surface [&_[data-slot=slider-thumb]]:shadow-menu",
+        )}
       />
-      <div className="flex items-start justify-between gap-2 text-micro text-muted-foreground">
-        <span>{options[0]?.label}</span>
-        <span className="text-right">{options[options.length - 1]?.label}</span>
-      </div>
     </div>
   );
 }

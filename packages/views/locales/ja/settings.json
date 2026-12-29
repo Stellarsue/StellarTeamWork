@@ -729,7 +729,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "アカウント",
       "rag_debug": "RAG デバッグ",
-      "news_engine": "News engine"
+      "news_engine": "News engine",
+      "menu_management": "メニュー管理"
     },
     "groups": {
       "personal": "個人",
@@ -790,7 +791,20 @@
     "login_opening": "ログインを開いています...",
     "login_started": "ブラウザーでログインページを開きました。",
     "login_open_failed": "ログインページを開けませんでした。もう一度お試しください。",
-    "security_note": "ブラウザーのログインには一度だけ使えるコールバックを使用します。パスワードはサーバーで処理され、このデスクトップページには入力されません。",
+    "security_note": "ワークスペースアカウントの認証情報は認証済みの接続で送信され、ハッシュとして保存されます。個人アカウントの切り替えには引き続き一度だけ使えるブラウザーコールバックを使用し、パスワードはこの端末に保存されません。",
+    "workspace_accounts": {
+      "section_title": "ワークスペースアカウント",
+      "section_description": "このワークスペースにアクセスする人のログインアカウントを作成します。",
+      "add_account": "アカウントを追加",
+      "add_account_description": "ユーザー名とパスワードを作成します。作成後すぐにログインできます。",
+      "create_account": "アカウントを作成",
+      "creating_account": "作成中...",
+      "account_created": "アカウントを作成しました",
+      "account_create_failed": "アカウントを作成できません",
+      "username_label": "ユーザー名",
+      "display_name_label": "表示名",
+      "password_label": "パスワード"
+    },
     "web": {
       "description": "このブラウザーでログインしている Multica アカウントを管理し、必要に応じて別のアカウントに切り替えます。",
       "current_account_description": "現在このブラウザーに接続しているアカウントです。",
@@ -799,8 +813,27 @@
       "add_account_description": "現在のアカウントからログアウトしてから、別の Multica アカウントでログインします。",
       "login_other_account": "アカウントを切り替える",
       "login_opening": "ログアウトしています...",
-      "security_note": "切り替え前に現在のブラウザーセッションを消去します。パスワードはサーバーで処理されます。"
+      "security_note": "ワークスペースアカウントの認証情報はサーバーに送信され、ハッシュとして保存されます。現在のブラウザーアカウントを切り替えるとセッションが消去され、パスワードはこの端末に保存されません。"
     }
+  },
+  "menu_management": {
+    "title": "メニュー管理",
+    "description": "アカウントごとに利用できるワークスペースメニューを選択します。",
+    "account_section": "アカウント",
+    "account_description": "メニュー表示を設定するワークスペースアカウントを選択してください。",
+    "account_label": "ワークスペースアカウント",
+    "no_accounts": "ワークスペースアカウントがありません",
+    "rail_section": "左サイドバーの機能",
+    "rail_description": "このアカウントの左サイドバーに表示する機能を選択します。",
+    "settings_section": "設定グループメニュー",
+    "settings_description": "このアカウントが開ける設定グループを選択します。",
+    "available_description": "このアカウントで利用可能",
+    "reset": "初期設定に戻す",
+    "save": "変更を保存",
+    "saving": "保存中…",
+    "saved": "メニュー設定を保存しました",
+    "save_failed": "メニュー設定を保存できませんでした",
+    "workspace_note": "この設定は現在のワークスペースにいるこのアカウントに適用されます。"
   },
   "plugins": {
     "title": "プラグイン",

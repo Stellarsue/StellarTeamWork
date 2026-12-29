@@ -42,7 +42,7 @@ import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
 import type { AgentSkillSummary, Attachment, Project } from "@multica/core/types";
 import { ProjectPicker } from "../../projects/components/project-picker";
 import { ClearablePillButton } from "../../common/pill-button";
-import { COMPOSER_CONTROL_CLASS, COMPOSER_SEND_CLASS } from "../../common/composer-styles";
+import { COMPOSER_SEND_CLASS } from "../../common/composer-styles";
 import { StorageLimitNotice } from "../../billing/storage-limit-notice";
 import { useT } from "../../i18n";
 import {
@@ -64,6 +64,12 @@ const logger = createLogger("chat.ui");
 const EMPTY_UPLOADS: DraftUpload[] = [];
 /** Editor identity for the chat composer — see the editorKey note below. */
 const CHAT_COMPOSER_EDITOR_KEY = "chat-composer";
+const CHAT_COMPOSER_CONTROL_CLASS =
+  "size-8 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground @min-[34rem]/chat-composer:size-9";
+const CHAT_COMPOSER_SEND_CLASS = cn(
+  COMPOSER_SEND_CLASS,
+  "size-8 @min-[34rem]/chat-composer:size-9",
+);
 
 function attachmentReferenceUrls(attachment: Attachment): string[] {
   const withUploadFields = attachment as Attachment & {
@@ -903,6 +909,201 @@ export function ChatInput({
     hidden,
     disabled: !!disabled || !!noAgent,
   });
+  const runModeControl = showRunModeControl ? (
+    canChooseRunMode ? (
+      <div
+        role="radiogroup"
+        aria-label={t(($) => $.input.run_mode_aria)}
+        className="inline-flex min-w-0 shrink items-center overflow-hidden rounded-full bg-muted/75 p-0.5"
+      >
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                role="radio"
+                aria-checked={willSteer}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => selectRunMode("steer")}
+                className={cn(
+                  "inline-flex h-5.5 min-w-0 shrink cursor-pointer items-center overflow-hidden rounded-sm px-2 text-caption font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                  willSteer
+                    ? "bg-background text-brand shadow-surface dark:bg-brand/16 dark:text-brand"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="truncate">{t(($) => $.input.run_mode_steer)}</span>
+              </button>
+            }
+          />
+          <TooltipContent side="top" className="max-w-64">
+            <div className="flex items-center justify-between gap-2 font-medium">
+              <span>{tIssues(($) => $.comment.recipient_steer)}</span>
+              {(willSteer ? sendShortcut : altSendShortcut) && (
+                <ShortcutKeycaps shortcut={(willSteer ? sendShortcut : altSendShortcut)!} decorative />
+              )}
+            </div>
+            <p className="mt-0.5 text-micro opacity-80">
+              {t(($) => $.input.run_mode_steer_desc)}
+            </p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!willSteer}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => selectRunMode("after_run")}
+                className={cn(
+                  "inline-flex h-5.5 min-w-0 shrink cursor-pointer items-center overflow-hidden rounded-sm px-2 text-caption font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                  !willSteer
+                    ? "bg-background text-foreground shadow-surface dark:bg-surface-raised"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="truncate">{t(($) => $.input.run_mode_queue)}</span>
+              </button>
+            }
+          />
+          <TooltipContent side="top" className="max-w-64">
+            <div className="flex items-center justify-between gap-2 font-medium">
+              <span>{tIssues(($) => $.comment.recipient_after_run)}</span>
+              {(!willSteer ? sendShortcut : altSendShortcut) && (
+                <ShortcutKeycaps shortcut={(!willSteer ? sendShortcut : altSendShortcut)!} decorative />
+              )}
+            </div>
+            <p className="mt-0.5 text-micro opacity-80">
+              {tIssues(($) => $.comment.recipient_after_run_desc)}
+            </p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    ) : (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              role="status"
+              className="inline-flex h-6 min-w-0 shrink cursor-default items-center overflow-hidden rounded-full px-2 text-caption text-muted-foreground"
+            >
+              <span className="truncate">{t(($) => $.input.run_mode_queue)}</span>
+            </span>
+          }
+        />
+        <TooltipContent side="top" className="max-w-64">
+          <div className="font-medium">{tIssues(($) => $.comment.recipient_after_run)}</div>
+          <p className="mt-0.5 text-micro opacity-80">
+            {hasSkillRef
+              ? t(($) => $.input.run_mode_queue_reason_skill)
+              : t(($) => $.input.run_mode_queue_reason_unsupported)}
+          </p>
+        </TooltipContent>
+      </Tooltip>
+    )
+  ) : null;
+  const editorElement = (
+    <div
+      ref={editorAreaRef}
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain py-1.5"
+    >
+      <ContentEditor
+        // See the editorKey / draftKey split note above — editor identity
+        // intentionally tracks neither the session nor the agent.
+        key={editorKey}
+        ref={editorRef}
+        value={inputDraft}
+        placeholder={placeholder}
+        className="text-body-lg [--content-leading:1.5] [--content-leading-cjk:1.5]"
+        onUpdate={(md) => {
+          setIsEmpty(!md.trim());
+          // The LOADED key, not the selected one: while an upload pins the
+          // document this fires for the source draft's body — including the
+          // upload's own completion dispatch.
+          commitDraft(editorDraftKeyRef.current, md);
+        }}
+        onSubmit={submit}
+        submitShortcut={sendShortcut}
+        onAlternateSubmit={canChooseRunMode ? submitAlternate : undefined}
+        onUploadFile={uploadEnabled ? handleUpload : undefined}
+        pasteAsFileThreshold={PASTE_AS_FILE_THRESHOLD}
+        onUploadingChange={uploadGate.onUploadingChange}
+        onUploadPlaceholdersChange={(uploadIds) => {
+          const key = editorDraftKeyRef.current;
+          const seen = uploadPlaceholdersRef.current.get(key)?.seen ?? new Set<string>();
+          for (const id of uploadIds) seen.add(id);
+          uploadPlaceholdersRef.current.set(key, { seen, present: new Set(uploadIds) });
+        }}
+        attachments={draftAttachments}
+        fileCardLayout="card"
+        debounceMs={100}
+        mentionMode={contextItems ? "context" : "default"}
+        mentionContextItems={contextItems}
+        enableSlashCommands={slashSkills !== undefined}
+        slashCommandMode="blocks"
+        disableSkills={slashSkills === undefined}
+        skillPickerMode="execute"
+        slashSkills={slashSkills}
+        // The bubble menu carries the only affordance that can strip
+        // formatting — "Normal text" (setParagraph) plus the mark/list
+        // toggles. Once a `# ` input rule or a Markdown/HTML paste turns a
+        // line into a heading, chat has no other way to remove it, so
+        // without the bubble menu formatting can be created but never
+        // undone (MUL-5106).
+        showBubbleMenu
+      />
+    </div>
+  );
+  const submitControl = (
+    <SubmitButton
+      className={CHAT_COMPOSER_SEND_CLASS}
+      onClick={submit}
+      disabled={hasNothingToSend || submitting || !!disabled || !!noAgent}
+      loading={submitting}
+      busy={gate.uploading}
+      variant={showRunModeControl && willSteer ? "brand" : "default"}
+      sendIcon={showRunModeControl && !willSteer ? <ListEnd /> : undefined}
+      // Queue-capable runs reuse this one action slot: an empty composer
+      // offers Stop, while live content swaps it to Send. Older
+      // servers cannot accept follow-ups, so they remain stop-only. An
+      // upload blocks submit, so it also falls back to Stop rather than
+      // removing chat's only cancellation path; the attachment node
+      // remains the visible upload-progress surface in the editor.
+      running={
+        !!isRunning &&
+        (!allowSubmitWhileRunning || hasNothingToSend || gate.uploading)
+      }
+      onStop={onStop}
+      // While blocked, the placeholder copy is exactly the reason.
+      disabledReason={gate.uploading
+        ? tEditor(($) => $.upload.in_progress)
+        : disabled || noAgent
+          ? placeholder
+          : undefined}
+      tooltip={(() => {
+        const label = showRunModeControl
+          ? (willSteer
+              ? tIssues(($) => $.comment.recipient_steer)
+              : tIssues(($) => $.comment.recipient_after_run))
+          : t(($) => $.input.send_tooltip);
+        return sendShortcut ? (
+          <>
+            {label}
+            <ShortcutKeycaps shortcut={sendShortcut} decorative />
+          </>
+        ) : label;
+      })()}
+      ariaLabel={gate.uploading
+        ? tEditor(($) => $.upload.in_progress)
+        : showRunModeControl && !willSteer
+          ? t(($) => $.input.queue_send_tooltip)
+          : t(($) => $.input.send_tooltip)}
+      stopTooltip={t(($) => $.input.stop_tooltip)}
+      stopAriaLabel={t(($) => $.input.stop_tooltip)}
+    />
+  );
 
   return (
     <>
@@ -945,7 +1146,7 @@ export function ChatInput({
           // composer without a definite height (percentage max-height would
           // then resolve to none).
           CHAT_COLUMN,
-          "relative flex min-h-14 max-h-96 flex-col rounded-4xl border border-surface-border bg-surface shadow-surface transition-[border-color,box-shadow] focus-within:border-foreground/25 focus-within:ring-2 focus-within:ring-ring/20",
+          "@container/chat-composer relative flex min-h-14 max-h-96 flex-col rounded-4xl border border-surface-border bg-surface shadow-surface transition-[border-color,box-shadow] focus-within:border-foreground/25 focus-within:ring-2 focus-within:ring-ring/20",
           // Visual + interaction lock when there's no agent. We don't
           // toggle ContentEditor's editable mode (Tiptap can't switch
           // cleanly post-mount, and the prop has been removed); instead
@@ -1030,52 +1231,18 @@ export function ChatInput({
             )}
           </div>
         )}
-        <div ref={editorAreaRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-2">
-          <ContentEditor
-            // See the editorKey / draftKey split note above — editor identity
-            // intentionally tracks neither the session nor the agent.
-            key={editorKey}
-            ref={editorRef}
-            value={inputDraft}
-            placeholder={placeholder}
-            onUpdate={(md) => {
-              setIsEmpty(!md.trim());
-              // The LOADED key, not the selected one: while an upload pins the
-              // document this fires for the source draft's body — including the
-              // upload's own completion dispatch.
-              commitDraft(editorDraftKeyRef.current, md);
-            }}
-            onSubmit={submit}
-            submitShortcut={sendShortcut}
-            onAlternateSubmit={canChooseRunMode ? submitAlternate : undefined}
-            onUploadFile={uploadEnabled ? handleUpload : undefined}
-            pasteAsFileThreshold={PASTE_AS_FILE_THRESHOLD}
-            onUploadingChange={uploadGate.onUploadingChange}
-            onUploadPlaceholdersChange={(uploadIds) => {
-              const key = editorDraftKeyRef.current;
-              const seen = uploadPlaceholdersRef.current.get(key)?.seen ?? new Set<string>();
-              for (const id of uploadIds) seen.add(id);
-              uploadPlaceholdersRef.current.set(key, { seen, present: new Set(uploadIds) });
-            }}
-            attachments={draftAttachments}
-            fileCardLayout="card"
-            debounceMs={100}
-            mentionMode={contextItems ? "context" : "default"}
-            mentionContextItems={contextItems}
-            enableSlashCommands={slashSkills !== undefined}
-            slashCommandMode="blocks"
-            disableSkills={slashSkills === undefined}
-            skillPickerMode="execute"
-            slashSkills={slashSkills}
-            // The bubble menu carries the only affordance that can strip
-            // formatting — "Normal text" (setParagraph) plus the mark/list
-            // toggles. Once a `# ` input rule or a Markdown/HTML paste turns a
-            // line into a heading, chat has no other way to remove it, so
-            // without the bubble menu formatting can be created but never
-            // undone (MUL-5106).
-            showBubbleMenu
-          />
-        </div>
+        {runModeControl && (
+          <div
+            aria-hidden={voice.showStrip || undefined}
+            inert={voice.showStrip}
+            className={cn(
+              "flex min-w-0 items-center overflow-hidden px-3 pt-2 transition-opacity duration-150 motion-reduce:transition-none",
+              voice.showStrip && "pointer-events-none opacity-0",
+            )}
+          >
+            {runModeControl}
+          </div>
+        )}
         <VoiceHud voice={voice} />
         <VoiceSetupDialog voice={voice} />
         <VoiceErrorRow voice={voice} className="mx-2 mb-1" />
@@ -1086,18 +1253,21 @@ export function ChatInput({
             className="mx-2 mb-1"
           />
         )}
-        <div className="relative flex items-center justify-between gap-1.5 px-2 pb-2 pt-0.5">
+        <div className="relative">
           <ChatInputVoiceOverlay voice={voice} />
           <div
-            aria-hidden={voice.showStrip || undefined}
-            inert={voice.showStrip}
-            className={cn(
-              "flex min-w-0 flex-1 items-center gap-1 overflow-hidden transition-opacity duration-150 motion-reduce:transition-none",
-              voice.showStrip && "pointer-events-none opacity-0",
-            )}
+            data-slot="chat-input-row"
+            className="flex min-h-14 items-stretch gap-1 px-2 py-2.5 @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
           >
-            {(uploadEnabled || projectSelectionEnabled) && (
-              <div className="shrink-0">
+            <div
+              aria-hidden={voice.showStrip || undefined}
+              inert={voice.showStrip}
+              className={cn(
+                "flex min-w-0 shrink-0 items-end gap-1 transition-opacity duration-150 motion-reduce:transition-none",
+                voice.showStrip && "pointer-events-none opacity-0",
+              )}
+            >
+              {(uploadEnabled || projectSelectionEnabled) && (
                 <ChatAddMenu
                   onSelectFile={uploadEnabled
                     ? (file) => editorRef.current?.uploadFile(file)
@@ -1107,181 +1277,45 @@ export function ChatInput({
                   onSelectProject={projectSelectionEnabled ? onProjectChange : undefined}
                   projectContextUnsupported={projectContextUnsupported}
                 />
-              </div>
-            )}
-            {leftAdornment && (
-              <div className="flex min-w-12 max-w-max basis-12 grow shrink-0 items-center overflow-hidden">
-                {leftAdornment}
-              </div>
-            )}
-            {showRunModeControl && (
-              canChooseRunMode ? (
-                <div
-                  role="radiogroup"
-                  aria-label={t(($) => $.input.run_mode_aria)}
-                  className="inline-flex min-w-0 shrink items-center overflow-hidden rounded-md bg-muted/75 p-0.5"
-                >
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={willSteer}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => selectRunMode("steer")}
-                          className={cn(
-                            "inline-flex h-5.5 min-w-0 shrink cursor-pointer items-center overflow-hidden rounded-sm px-1.5 text-caption font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                            willSteer
-                              ? "bg-background text-brand shadow-surface dark:bg-brand/16 dark:text-brand"
-                              : "text-muted-foreground hover:text-foreground",
-                          )}
-                        >
-                          <span className="truncate">{t(($) => $.input.run_mode_steer)}</span>
-                        </button>
-                      }
-                    />
-                    <TooltipContent side="top" className="max-w-64">
-                      <div className="flex items-center justify-between gap-2 font-medium">
-                        <span>{tIssues(($) => $.comment.recipient_steer)}</span>
-                        {(willSteer ? sendShortcut : altSendShortcut) && (
-                          <ShortcutKeycaps shortcut={(willSteer ? sendShortcut : altSendShortcut)!} decorative />
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-micro opacity-80">
-                        {t(($) => $.input.run_mode_steer_desc)}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={!willSteer}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => selectRunMode("after_run")}
-                          className={cn(
-                            "inline-flex h-5.5 min-w-0 shrink cursor-pointer items-center overflow-hidden rounded-sm px-1.5 text-caption font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                            !willSteer
-                              ? "bg-background text-foreground shadow-surface dark:bg-surface-raised"
-                              : "text-muted-foreground hover:text-foreground",
-                          )}
-                        >
-                          <span className="truncate">{t(($) => $.input.run_mode_queue)}</span>
-                        </button>
-                      }
-                    />
-                    <TooltipContent side="top" className="max-w-64">
-                      <div className="flex items-center justify-between gap-2 font-medium">
-                        <span>{tIssues(($) => $.comment.recipient_after_run)}</span>
-                        {(!willSteer ? sendShortcut : altSendShortcut) && (
-                          <ShortcutKeycaps shortcut={(!willSteer ? sendShortcut : altSendShortcut)!} decorative />
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-micro opacity-80">
-                        {tIssues(($) => $.comment.recipient_after_run_desc)}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+              )}
+              {leftAdornment && (
+                <div className="flex min-w-12 max-w-max basis-12 grow shrink-0 items-center overflow-hidden">
+                  {leftAdornment}
                 </div>
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <span
-                        role="status"
-                        className="inline-flex h-6 min-w-0 shrink cursor-default items-center overflow-hidden rounded-md px-1.5 text-caption text-muted-foreground"
-                      >
-                        <span className="truncate">{t(($) => $.input.run_mode_queue)}</span>
-                      </span>
-                    }
-                  />
-                  <TooltipContent side="top" className="max-w-64">
-                    <div className="font-medium">{tIssues(($) => $.comment.recipient_after_run)}</div>
-                    <p className="mt-0.5 text-micro opacity-80">
-                      {hasSkillRef
-                        ? t(($) => $.input.run_mode_queue_reason_skill)
-                        : t(($) => $.input.run_mode_queue_reason_unsupported)}
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              )
-            )}
-          </div>
-          <div
-            aria-hidden={voice.showStrip || undefined}
-            inert={voice.showStrip}
-            className={cn(
-              "flex min-w-0 shrink-0 items-center gap-1.5 transition-opacity duration-150 motion-reduce:transition-none",
-              voice.showStrip && "pointer-events-none opacity-0",
-            )}
-          >
-            {rightAdornment && (
-              <div className="min-w-0 max-w-48 shrink">
-                {rightAdornment}
-              </div>
-            )}
-            <VoiceMicButton voice={voice} className={COMPOSER_CONTROL_CLASS} />
-            {pageContext && (
-              <IconButton
-                type="button"
-                aria-pressed={!!attachedPage}
-                onClick={togglePageContext}
-                label={t(($) => $.input.page_context_add)}
-                shortcut={<ShortcutKeycaps shortcut={PAGE_CONTEXT_SHORTCUT} decorative />}
-                className="text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
-              >
-                <Scan />
-              </IconButton>
-            )}
-            <SubmitButton
-              className={COMPOSER_SEND_CLASS}
-              onClick={submit}
-              disabled={hasNothingToSend || submitting || !!disabled || !!noAgent}
-              loading={submitting}
-              busy={gate.uploading}
-              variant={showRunModeControl && willSteer ? "brand" : "default"}
-              sendIcon={showRunModeControl && !willSteer ? <ListEnd /> : undefined}
-              // Queue-capable runs reuse this one action slot: an empty composer
-              // offers Stop, while live content swaps it to Send. Older
-              // servers cannot accept follow-ups, so they remain stop-only. An
-              // upload blocks submit, so it also falls back to Stop rather than
-              // removing chat's only cancellation path; the attachment node
-              // remains the visible upload-progress surface in the editor.
-              running={
-                !!isRunning &&
-                (!allowSubmitWhileRunning || hasNothingToSend || gate.uploading)
-              }
-              onStop={onStop}
-              // While blocked, the placeholder copy is exactly the reason.
-              disabledReason={gate.uploading
-                ? tEditor(($) => $.upload.in_progress)
-                : disabled || noAgent
-                  ? placeholder
-                  : undefined}
-              tooltip={(() => {
-                const label = showRunModeControl
-                  ? (willSteer
-                      ? tIssues(($) => $.comment.recipient_steer)
-                      : tIssues(($) => $.comment.recipient_after_run))
-                  : t(($) => $.input.send_tooltip);
-                return sendShortcut ? (
-                  <>
-                    {label}
-                    <ShortcutKeycaps shortcut={sendShortcut} decorative />
-                  </>
-                ) : label;
-              })()}
-              ariaLabel={gate.uploading
-                ? tEditor(($) => $.upload.in_progress)
-                : showRunModeControl && !willSteer
-                  ? t(($) => $.input.queue_send_tooltip)
-                  : t(($) => $.input.send_tooltip)}
-              stopTooltip={t(($) => $.input.stop_tooltip)}
-              stopAriaLabel={t(($) => $.input.stop_tooltip)}
-            />
+              )}
+            </div>
+            {editorElement}
+            <div
+              aria-hidden={voice.showStrip || undefined}
+              inert={voice.showStrip}
+              className={cn(
+                "flex min-w-0 shrink-0 items-end gap-1 transition-opacity duration-150 motion-reduce:transition-none @min-[34rem]/chat-composer:gap-1.5",
+                voice.showStrip && "pointer-events-none opacity-0",
+              )}
+            >
+              {rightAdornment && (
+                <div className="min-w-0 max-w-72 shrink">
+                  {rightAdornment}
+                </div>
+              )}
+              <VoiceMicButton voice={voice} className={CHAT_COMPOSER_CONTROL_CLASS} />
+              {pageContext && (
+                <IconButton
+                  type="button"
+                  aria-pressed={!!attachedPage}
+                  onClick={togglePageContext}
+                  label={t(($) => $.input.page_context_add)}
+                  shortcut={<ShortcutKeycaps shortcut={PAGE_CONTEXT_SHORTCUT} decorative />}
+                  className={cn(
+                    CHAT_COMPOSER_CONTROL_CLASS,
+                    "aria-pressed:bg-accent aria-pressed:text-foreground",
+                  )}
+                >
+                  <Scan />
+                </IconButton>
+              )}
+              {submitControl}
+            </div>
           </div>
         </div>
         {uploadEnabled && isDragOver && <FileDropOverlay />}
@@ -1307,7 +1341,7 @@ function ChatInputVoiceOverlay({ voice }: { voice: ComposerVoice }) {
             opacity: 0,
             transition: { duration: reduceMotion ? 0 : UI_MOTION_DURATION.micro, ease: UI_EASE_IN },
           }}
-          className="absolute inset-x-1.5 inset-y-0 z-10 flex items-center pb-1.5 pt-0.5"
+          className="absolute inset-0 z-10 flex items-center rounded-4xl bg-surface px-2.5"
         >
           <VoiceStrip voice={voice} />
         </motion.div>

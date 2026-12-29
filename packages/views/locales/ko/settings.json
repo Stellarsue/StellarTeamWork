@@ -729,7 +729,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "계정",
       "rag_debug": "RAG 디버그",
-      "news_engine": "News engine"
+      "news_engine": "News engine",
+      "menu_management": "메뉴 관리"
     },
     "groups": {
       "personal": "개인",
@@ -790,7 +791,20 @@
     "login_opening": "로그인 여는 중...",
     "login_started": "브라우저에서 로그인 페이지를 열었습니다.",
     "login_open_failed": "로그인 페이지를 열 수 없습니다. 다시 시도하세요.",
-    "security_note": "브라우저 로그인은 한 번만 사용할 수 있는 콜백을 사용합니다. 비밀번호는 서버에서 처리하며 이 데스크톱 페이지에 입력되지 않습니다.",
+    "security_note": "워크스페이스 계정 인증 정보는 인증된 연결을 통해 전송되고 해시로 저장됩니다. 개인 계정 전환에는 계속 일회성 브라우저 콜백을 사용하며 비밀번호는 이 기기에 저장되지 않습니다.",
+    "workspace_accounts": {
+      "section_title": "워크스페이스 계정",
+      "section_description": "이 워크스페이스에 접근할 사람의 로그인 계정을 만듭니다.",
+      "add_account": "계정 추가",
+      "add_account_description": "사용자 이름과 비밀번호를 만듭니다. 계정이 생성되면 바로 로그인할 수 있습니다.",
+      "create_account": "계정 만들기",
+      "creating_account": "만드는 중...",
+      "account_created": "계정을 만들었습니다",
+      "account_create_failed": "계정을 만들 수 없습니다",
+      "username_label": "사용자 이름",
+      "display_name_label": "표시 이름",
+      "password_label": "비밀번호"
+    },
     "web": {
       "description": "이 브라우저에서 로그인한 Multica 계정을 관리하고 필요할 때 다른 계정으로 전환합니다.",
       "current_account_description": "현재 이 브라우저에 연결된 계정입니다.",
@@ -799,8 +813,27 @@
       "add_account_description": "현재 계정에서 먼저 로그아웃한 다음 다른 Multica 계정으로 로그인합니다.",
       "login_other_account": "계정 전환",
       "login_opening": "로그아웃하는 중...",
-      "security_note": "전환하기 전에 현재 브라우저 세션이 삭제됩니다. 비밀번호는 서버에서 처리됩니다."
+      "security_note": "워크스페이스 계정 인증 정보는 서버로 전송되고 해시로 저장됩니다. 현재 브라우저 계정을 전환하면 세션이 지워지며 비밀번호는 이 기기에 저장되지 않습니다."
     }
+  },
+  "menu_management": {
+    "title": "메뉴 관리",
+    "description": "계정별로 사용할 수 있는 워크스페이스 메뉴를 선택합니다.",
+    "account_section": "계정",
+    "account_description": "메뉴 표시를 설정할 워크스페이스 계정을 선택하세요.",
+    "account_label": "워크스페이스 계정",
+    "no_accounts": "워크스페이스 계정 없음",
+    "rail_section": "왼쪽 사이드바 기능",
+    "rail_description": "이 계정의 왼쪽 사이드바에 표시할 기능을 선택합니다.",
+    "settings_section": "설정 그룹 메뉴",
+    "settings_description": "이 계정이 열 수 있는 설정 그룹을 선택합니다.",
+    "available_description": "이 계정에서 사용 가능",
+    "reset": "기본값으로 재설정",
+    "save": "변경 사항 저장",
+    "saving": "저장 중…",
+    "saved": "메뉴 설정이 저장되었습니다",
+    "save_failed": "메뉴 설정을 저장하지 못했습니다",
+    "workspace_note": "이 설정은 현재 워크스페이스의 이 계정에 적용됩니다."
   },
   "plugins": {
     "title": "플러그인",

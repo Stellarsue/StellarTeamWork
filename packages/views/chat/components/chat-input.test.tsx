@@ -1124,7 +1124,7 @@ describe("ChatInput project context", () => {
 
     const runModeGroup = screen.getByRole("radiogroup");
     expect(runModeGroup).toHaveClass("min-w-0", "shrink", "overflow-hidden");
-    expect(runModeGroup.parentElement).toHaveClass("min-w-0", "flex-1", "overflow-hidden");
+    expect(runModeGroup.parentElement).toHaveClass("min-w-0", "overflow-hidden");
 
     const queueRadio = screen.getByRole("radio", { name: "Queue" });
     expect(queueRadio).toHaveClass("min-w-0", "shrink", "overflow-hidden");

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Plus, Shield, User, Users } from "@multica/ui/icons";
+import { Loader2, Plus, Shield, User } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { Label } from "@multica/ui/components/ui/label";
@@ -10,11 +10,7 @@ import { useAuthStore } from "@multica/core/auth";
 import { api } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
 import type { MemberRole, MemberWithUser } from "@multica/core/types";
-import {
-  invitationListOptions,
-  memberListOptions,
-  workspaceKeys,
-} from "@multica/core/workspace/queries";
+import { memberListOptions, workspaceKeys } from "@multica/core/workspace/queries";
 import { useT } from "../../i18n";
 import { resolvePublicFileUrl } from "@multica/core/workspace/avatar-url";
 import { ActorAvatar } from "../../common/actor-avatar";
@@ -28,6 +24,7 @@ import {
 import { SettingsCard, SettingsRow, SettingsSection } from "./settings-layout";
 
 const MANAGEABLE_ROLES: MemberRole[] = ["member", "admin"];
+type AccountRole = Extract<MemberRole, "member" | "admin">;
 
 function roleIcon(role: MemberRole) {
   return role === "admin" ? Shield : User;
@@ -36,10 +33,9 @@ function roleIcon(role: MemberRole) {
 /**
  * Workspace account assignment for the host-level account settings page.
  *
- * The server already treats workspace membership as the account assignment
- * boundary. This section deliberately uses those APIs instead of creating a
- * second account table, so invitations and role changes stay subject to the
- * same owner/admin checks and seat limits as the Members page.
+ * Administrators create credentials directly for workspace members. Role
+ * changes continue to use the member API so the same permission checks apply
+ * to both actions.
  */
 export function WorkspaceAccountAssignment() {
   const { t } = useT("settings");
@@ -54,39 +50,51 @@ export function WorkspaceAccountAssignment() {
   const { role: currentRole } = useCurrentMember(wsId);
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
   const membersQuery = useQuery(memberListOptions(wsId));
-  const invitationsQuery = useQuery(invitationListOptions(wsId));
   const members = membersQuery.data ?? [];
-  const invitations = invitationsQuery.data ?? [];
   const canManage = currentRole === "owner" || currentRole === "admin";
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<MemberRole>("member");
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [accountRole, setAccountRole] = useState<AccountRole>("member");
   const [saving, setSaving] = useState(false);
   const [busyMember, setBusyMember] = useState<string | null>(null);
 
   if (!canManage) return null;
 
-  const invalidate = async () => {
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: workspaceKeys.members(wsId) }),
-      qc.invalidateQueries({ queryKey: workspaceKeys.invitations(wsId) }),
-    ]);
+  const closeAccountDialog = () => {
+    setAccountOpen(false);
+    setUsername("");
+    setPassword("");
+    setDisplayName("");
+    setAccountRole("member");
   };
 
-  const invite = async (event: FormEvent<HTMLFormElement>) => {
+  const invalidate = async () => {
+    await qc.invalidateQueries({ queryKey: workspaceKeys.members(wsId) });
+  };
+
+  const createAccount = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || saving) return;
+    const normalizedUsername = username.trim();
+    if (!normalizedUsername || !password || saving) return;
     setSaving(true);
     try {
-      await api.createMember(wsId, { email: normalizedEmail, role: inviteRole });
+      await api.createWorkspaceAccount(wsId, {
+        username: normalizedUsername,
+        password,
+        display_name: displayName.trim() || undefined,
+        role: accountRole,
+      });
       await invalidate();
-      setInviteOpen(false);
-      setEmail("");
-      setInviteRole("member");
-      toast.success(t(($) => $.members.toast_invitation_sent));
+      closeAccountDialog();
+      toast.success(t(($) => $.account_management.workspace_accounts.account_created));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t(($) => $.members.toast_invitation_failed));
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t(($) => $.account_management.workspace_accounts.account_create_failed),
+      );
     } finally {
       setSaving(false);
     }
@@ -108,16 +116,18 @@ export function WorkspaceAccountAssignment() {
 
   return (
     <SettingsSection
-      title={t(($) => $.members.members_label)}
+      title={t(($) => $.account_management.workspace_accounts.section_title)}
+      description={t(($) => $.account_management.workspace_accounts.section_description)}
     >
       <SettingsCard>
         <SettingsRow
-          label={t(($) => $.members.invite_title)}
+          label={t(($) => $.account_management.workspace_accounts.add_account)}
+          description={t(($) => $.account_management.workspace_accounts.add_account_description)}
           size="none"
         >
-          <Button type="button" variant="outline" onClick={() => setInviteOpen(true)}>
+          <Button type="button" variant="outline" onClick={() => setAccountOpen(true)}>
             <Plus className="size-4" aria-hidden="true" />
-            {t(($) => $.members.invite_title)}
+            {t(($) => $.account_management.workspace_accounts.add_account)}
           </Button>
         </SettingsRow>
         {members.length === 0 && !membersQuery.isLoading ? (
@@ -178,43 +188,61 @@ export function WorkspaceAccountAssignment() {
             );
           })
         )}
-        {invitations.map((invitation) => (
-          <div key={invitation.id} className="flex items-center gap-3 px-4 py-3 text-muted-foreground">
-            <Users className="size-4 shrink-0" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-body">{invitation.invitee_email}</p>
-              <p className="text-caption">{t(($) => $.members.pending_label)}</p>
-            </div>
-            <span className="text-body">{roleLabels[invitation.role]}</span>
-          </div>
-        ))}
       </SettingsCard>
 
-      <Dialog open={inviteOpen} onOpenChange={(open) => !saving && setInviteOpen(open)}>
+      <Dialog open={accountOpen} onOpenChange={(open) => !saving && (open ? setAccountOpen(true) : closeAccountDialog())}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t(($) => $.members.invite_title)}</DialogTitle>
+            <DialogTitle>{t(($) => $.account_management.workspace_accounts.add_account)}</DialogTitle>
           </DialogHeader>
-          <form className="space-y-4" onSubmit={(event) => void invite(event)}>
+          <form className="space-y-4" onSubmit={(event) => void createAccount(event)}>
             <div className="space-y-1.5">
-              <Label htmlFor="account-invite-email">{t(($) => $.members.email_label)}</Label>
+              <Label htmlFor="workspace-account-username">
+                {t(($) => $.account_management.workspace_accounts.username_label)}
+              </Label>
               <Input
-                id="account-invite-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder={t(($) => $.members.invite_email_placeholder)}
+                id="workspace-account-username"
+                type="text"
+                autoComplete="username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
                 required
                 autoFocus
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="account-invite-role">{t(($) => $.members.role_label)}</Label>
+              <Label htmlFor="workspace-account-password">
+                {t(($) => $.account_management.workspace_accounts.password_label)}
+              </Label>
+              <Input
+                id="workspace-account-password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="workspace-account-display-name">
+                {t(($) => $.account_management.workspace_accounts.display_name_label)}
+              </Label>
+              <Input
+                id="workspace-account-display-name"
+                type="text"
+                autoComplete="name"
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="workspace-account-role">
+                {t(($) => $.members.role_label)}
+              </Label>
               <select
-                id="account-invite-role"
-                value={inviteRole}
-                onChange={(event) => setInviteRole(event.target.value as MemberRole)}
+                id="workspace-account-role"
+                value={accountRole}
+                onChange={(event) => setAccountRole(event.target.value as AccountRole)}
                 className="h-9 w-full rounded-input border border-input bg-transparent px-2.5 text-body outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {MANAGEABLE_ROLES.map((option: MemberRole) => (
@@ -225,12 +253,14 @@ export function WorkspaceAccountAssignment() {
               </select>
             </div>
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setInviteOpen(false)} disabled={saving}>
+              <Button type="button" variant="ghost" onClick={closeAccountDialog} disabled={saving}>
                 {t(($) => $.members.confirm_cancel)}
               </Button>
-              <Button type="submit" disabled={saving || !email.trim()}>
+              <Button type="submit" disabled={saving || !username.trim() || !password}>
                 {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                {saving ? t(($) => $.members.inviting) : t(($) => $.members.invite_button)}
+                {saving
+                  ? t(($) => $.account_management.workspace_accounts.creating_account)
+                  : t(($) => $.account_management.workspace_accounts.create_account)}
               </Button>
             </DialogFooter>
           </form>

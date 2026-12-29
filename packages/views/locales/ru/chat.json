@@ -352,5 +352,26 @@
     },
     "queue_label": "Напоминание: {{title}}",
     "queue_fallback": "Напоминание"
+  },
+  "research": {
+    "title": "Цепочка исследования",
+    "searches_one": "{{count}} поиск",
+    "searches_few": "{{count}} поиска",
+    "searches_many": "{{count}} поисков",
+    "searches_other": "{{count}} поисков",
+    "sources_one": "{{count}} источник",
+    "sources_few": "{{count}} источника",
+    "sources_many": "{{count}} источников",
+    "sources_other": "{{count}} источников",
+    "zoom_out": "Уменьшить",
+    "zoom_in": "Увеличить",
+    "reset_zoom": "Сбросить масштаб",
+    "reset_zoom_to": "Сбросить масштаб до {{percent}}%",
+    "controls_aria": "Управление масштабом исследования",
+    "searching": "Поиск...",
+    "waiting": "Ожидание результатов поиска...",
+    "no_link_preview": "Поиск не вернул ссылок для предпросмотра.",
+    "empty": "Результаты появятся здесь, пока агент проводит исследование.",
+    "panel_label": "Цепочка веб-исследования"
   }
 }

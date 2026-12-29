@@ -31,6 +31,11 @@ import { prefersReducedMotion, useReducedMotion } from "@multica/core/appearance
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { useFeatureEnabled } from "@multica/core/config";
 import { useCurrentMember } from "@multica/core/permissions";
+import { useAuthStore } from "@multica/core/auth";
+import {
+  accountMenuConfigFromSettings,
+  isSettingsGroupEnabled,
+} from "@multica/core/navigation";
 import { isImeComposing } from "@multica/core/utils";
 import {
   BILLING_WORKSPACE_SUBSCRIPTIONS_FLAG,
@@ -151,6 +156,7 @@ export function SettingsPage({
   const reduceMotion = useReducedMotion();
   const workspace = useCurrentWorkspace();
   const workspaceName = workspace?.name ?? t(($) => $.page.workspace_fallback);
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const { role, isLoading: roleLoading } = useCurrentMember(workspace?.id ?? "");
   const isAdmin = role === "owner" || role === "admin";
   const isMember = role === "member";
@@ -357,9 +363,22 @@ export function SettingsPage({
   ];
   // Workspace pages wait for the role below: until it is known a guest would
   // mount them and read data the server refuses guests.
-  const groups = isGuest
+  const menuConfig = accountMenuConfigFromSettings(workspace?.settings, userId);
+  const configuredGroups = (isGuest
     ? scopeGroups.filter((group) => group.key !== "workspace")
-    : scopeGroups;
+    : scopeGroups
+  ).filter(
+    (group) =>
+      // Owners and admins always retain the management group so a menu
+      // configuration cannot hide the only place that can repair itself.
+      (isAdmin && group.key === "account") ||
+      isSettingsGroupEnabled(menuConfig, group.key),
+  );
+  // Keep Settings usable if a malformed or over-restrictive configuration
+  // disables every group. Profile is the safe recovery page.
+  const groups = configuredGroups.length
+    ? configuredGroups
+    : scopeGroups.filter((group) => group.key === "personal");
   const allEntries = groups.flatMap((group) =>
     group.subgroups.flatMap((subgroup) => subgroup.entries),
   );

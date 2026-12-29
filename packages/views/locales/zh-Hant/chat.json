@@ -337,5 +337,20 @@
     },
     "queue_label": "喚醒：{{title}}",
     "queue_fallback": "喚醒"
+  },
+  "research": {
+    "title": "研究鏈",
+    "searches_other": "{{count}} 次搜尋",
+    "sources_other": "{{count}} 個來源",
+    "zoom_out": "縮小",
+    "zoom_in": "放大",
+    "reset_zoom": "重設縮放",
+    "reset_zoom_to": "重設縮放至 {{percent}}%",
+    "controls_aria": "研究鏈縮放控制",
+    "searching": "搜尋中...",
+    "waiting": "等待搜尋結果...",
+    "no_link_preview": "這次搜尋沒有可預覽的連結。",
+    "empty": "智能體的搜尋結果會顯示在這裡。",
+    "panel_label": "網頁研究鏈"
   }
 }

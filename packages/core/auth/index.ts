@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 export { createAuthStore } from "./store";
 export type { AuthStoreOptions, AuthState, AuthStatus } from "./store";
 export { sanitizeNextUrl } from "./utils";
@@ -38,3 +40,20 @@ export const useAuthStore: AuthStoreInstance = new Proxy(
     },
   },
 );
+
+const emptySubscribe = () => () => {};
+
+/**
+ * Returns the signed-in user id when auth has been registered, and null while
+ * an isolated surface is booting without an auth store. Unlike reading
+ * `useAuthStore.getState()` directly, this stays in sync when accounts switch
+ * without remounting the app shell.
+ */
+export function useOptionalAuthUserId(): string | null {
+  const store = _store;
+  return useSyncExternalStore(
+    store?.subscribe ?? emptySubscribe,
+    () => store?.getState().user?.id ?? null,
+    () => null,
+  );
+}

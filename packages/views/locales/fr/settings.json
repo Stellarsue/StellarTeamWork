@@ -735,7 +735,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "Comptes",
       "rag_debug": "Débogage RAG",
-      "news_engine": "News engine"
+      "news_engine": "News engine",
+      "menu_management": "Gestion des menus"
     },
     "groups": {
       "personal": "Personnel",
@@ -797,7 +798,20 @@
     "login_opening": "Ouverture de la connexion...",
     "login_started": "La page de connexion est ouverte dans votre navigateur.",
     "login_open_failed": "Impossible d'ouvrir la page de connexion. Réessayez.",
-    "security_note": "La connexion du navigateur utilise un rappel à usage unique. Votre mot de passe est traité par le serveur et n'est jamais saisi dans cette page de bureau.",
+    "security_note": "Les identifiants des comptes de l’espace de travail sont envoyés via la connexion authentifiée et enregistrés sous forme de hachages. Le changement de compte personnel utilise toujours un rappel de navigateur à usage unique et les mots de passe ne sont pas enregistrés sur cet appareil.",
+    "workspace_accounts": {
+      "section_title": "Comptes de l’espace de travail",
+      "section_description": "Créez des comptes de connexion pour les personnes qui doivent accéder à cet espace de travail.",
+      "add_account": "Ajouter un compte",
+      "add_account_description": "Créez un nom d’utilisateur et un mot de passe. Le compte pourra se connecter immédiatement.",
+      "create_account": "Créer le compte",
+      "creating_account": "Création…",
+      "account_created": "Compte créé",
+      "account_create_failed": "Impossible de créer le compte",
+      "username_label": "Nom d’utilisateur",
+      "display_name_label": "Nom affiché",
+      "password_label": "Mot de passe"
+    },
     "web": {
       "description": "Gérez le compte Multica connecté à ce navigateur et passez à un autre compte si nécessaire.",
       "current_account_description": "Il s'agit du compte actuellement connecté à ce navigateur.",
@@ -806,8 +820,27 @@
       "add_account_description": "Vous serez d'abord déconnecté, puis pourrez vous connecter avec un autre compte Multica.",
       "login_other_account": "Changer de compte",
       "login_opening": "Déconnexion...",
-      "security_note": "Votre session de navigateur actuelle est effacée avant une nouvelle connexion. Votre mot de passe est traité par le serveur."
+      "security_note": "Les identifiants des comptes de l’espace de travail sont envoyés au serveur et enregistrés sous forme de hachages. Le changement du compte actuel efface sa session et les mots de passe ne sont pas enregistrés sur cet appareil."
     }
+  },
+  "menu_management": {
+    "title": "Gestion des menus",
+    "description": "Choisissez les menus disponibles pour chaque compte.",
+    "account_section": "Compte",
+    "account_description": "Sélectionnez le compte dont vous voulez configurer les menus.",
+    "account_label": "Compte de l’espace de travail",
+    "no_accounts": "Aucun compte",
+    "rail_section": "Fonctions de la barre latérale",
+    "rail_description": "Choisissez les fonctions visibles dans la barre latérale de ce compte.",
+    "settings_section": "Groupes de réglages",
+    "settings_description": "Choisissez les groupes de réglages que ce compte peut ouvrir.",
+    "available_description": "Disponible pour ce compte",
+    "reset": "Réinitialiser",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Réglages des menus enregistrés",
+    "save_failed": "Impossible d’enregistrer les réglages des menus",
+    "workspace_note": "Ces réglages s’appliquent à ce compte dans l’espace de travail actuel."
   },
   "plugins": {
     "title": "Plugins",

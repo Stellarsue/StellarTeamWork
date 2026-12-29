@@ -729,7 +729,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "帳號管理",
       "rag_debug": "RAG 偵錯",
-      "news_engine": "新聞引擎"
+      "news_engine": "新聞引擎",
+      "menu_management": "選單管理"
     },
     "groups": {
       "personal": "個人",
@@ -790,7 +791,20 @@
     "login_opening": "正在開啟登入頁面...",
     "login_started": "已在瀏覽器中開啟登入頁面。",
     "login_open_failed": "無法開啟登入頁面，請重試。",
-    "security_note": "瀏覽器登入使用一次性回呼。密碼由伺服器處理，不會輸入到此桌面頁面。",
+    "security_note": "工作區帳號憑證會透過已驗證的連線傳送，並以雜湊形式儲存。切換個人帳號仍使用一次性瀏覽器回呼，密碼不會儲存在此裝置上。",
+    "workspace_accounts": {
+      "section_title": "工作區帳號",
+      "section_description": "為需要存取此工作區的人員建立登入帳號。",
+      "add_account": "新增帳號",
+      "add_account_description": "建立使用者名稱和密碼。帳號建立後即可登入。",
+      "create_account": "建立帳號",
+      "creating_account": "建立中...",
+      "account_created": "帳號已建立",
+      "account_create_failed": "無法建立帳號",
+      "username_label": "使用者名稱",
+      "display_name_label": "顯示名稱",
+      "password_label": "密碼"
+    },
     "web": {
       "description": "管理目前在此瀏覽器登入的 Multica 帳號，需要時可切換到其他帳號。",
       "current_account_description": "這是目前連線到此瀏覽器的帳號。",
@@ -799,8 +813,27 @@
       "add_account_description": "系統會先登出目前帳號，然後你可以使用其他 Multica 帳號登入。",
       "login_other_account": "切換帳號",
       "login_opening": "正在登出...",
-      "security_note": "切換前會清除目前的瀏覽器工作階段。密碼由伺服器處理，不會輸入到此頁面。"
+      "security_note": "工作區帳號憑證會傳送到伺服器，並以雜湊形式儲存。切換目前瀏覽器帳號會清除工作階段，密碼不會儲存在此裝置上。"
     }
+  },
+  "menu_management": {
+    "title": "選單管理",
+    "description": "為每個帳號選擇可用的工作區選單。",
+    "account_section": "帳號",
+    "account_description": "選擇要設定選單可見性的工作區帳號。",
+    "account_label": "工作區帳號",
+    "no_accounts": "沒有工作區帳號",
+    "rail_section": "左側邊欄功能",
+    "rail_description": "選擇此帳號左側邊欄顯示哪些頂層功能。",
+    "settings_section": "設定分組選單",
+    "settings_description": "選擇此帳號可以開啟哪些設定分組。",
+    "available_description": "對此帳號可用",
+    "reset": "恢復預設",
+    "save": "儲存變更",
+    "saving": "儲存中…",
+    "saved": "選單設定已儲存",
+    "save_failed": "選單設定儲存失敗",
+    "workspace_note": "這些設定僅對目前工作區中的此帳號生效。"
   },
   "plugins": {
     "title": "外掛",

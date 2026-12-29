@@ -735,7 +735,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "Accounts",
       "rag_debug": "RAG debug",
-      "news_engine": "News engine"
+      "news_engine": "News engine",
+      "menu_management": "Menu management"
     },
     "groups": {
       "personal": "Personal",
@@ -797,7 +798,20 @@
     "login_opening": "Opening sign-in...",
     "login_started": "Sign-in page opened in your browser.",
     "login_open_failed": "Couldn't open the sign-in page. Try again.",
-    "security_note": "The browser sign-in uses a one-time callback. Your password is handled by the server and is never entered into this desktop page.",
+    "security_note": "Workspace account credentials are sent over the authenticated connection and stored as hashes. Personal account switching still uses a one-time browser callback, and passwords are not stored on this device.",
+    "workspace_accounts": {
+      "section_title": "Workspace accounts",
+      "section_description": "Create login accounts for people who need access to this workspace.",
+      "add_account": "Add account",
+      "add_account_description": "Create a username and password. The account can sign in immediately.",
+      "create_account": "Create account",
+      "creating_account": "Creating...",
+      "account_created": "Account created",
+      "account_create_failed": "Couldn't create the account",
+      "username_label": "Username",
+      "display_name_label": "Display name",
+      "password_label": "Password"
+    },
     "web": {
       "description": "Manage the Multica account signed in to this browser and switch to another account when needed.",
       "current_account_description": "This is the account currently connected to this browser.",
@@ -806,8 +820,27 @@
       "add_account_description": "You will be signed out first, then you can sign in with another Multica account.",
       "login_other_account": "Switch account",
       "login_opening": "Signing out...",
-      "security_note": "Your current browser session is cleared before you sign in with another account. Your password is handled by the server."
+      "security_note": "Workspace account credentials are sent to the server and stored as hashes. Switching the current browser account clears its session, and passwords are not stored on this device."
     }
+  },
+  "menu_management": {
+    "title": "Menu management",
+    "description": "Choose which workspace menus are available for each account.",
+    "account_section": "Account",
+    "account_description": "Select the workspace account whose menu visibility you want to configure.",
+    "account_label": "Workspace account",
+    "no_accounts": "No workspace accounts",
+    "rail_section": "Left sidebar features",
+    "rail_description": "Choose which top-level features appear in this account’s left sidebar.",
+    "settings_section": "Settings groups",
+    "settings_description": "Choose which settings groups this account can open.",
+    "available_description": "Available to this account",
+    "reset": "Reset",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Menu settings saved",
+    "save_failed": "Could not save menu settings",
+    "workspace_note": "These settings apply to this account in the current workspace."
   },
   "plugins": {
     "title": "Plugins",

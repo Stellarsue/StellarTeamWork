@@ -342,5 +342,22 @@
     },
     "queue_label": "Retomada: {{title}}",
     "queue_fallback": "Retomada"
+  },
+  "research": {
+    "title": "Cadeia de pesquisa",
+    "searches_one": "{{count}} pesquisa",
+    "searches_other": "{{count}} pesquisas",
+    "sources_one": "{{count}} fonte",
+    "sources_other": "{{count}} fontes",
+    "zoom_out": "Diminuir zoom",
+    "zoom_in": "Aumentar zoom",
+    "reset_zoom": "Redefinir zoom",
+    "reset_zoom_to": "Redefinir zoom para {{percent}}%",
+    "controls_aria": "Controles de zoom da pesquisa",
+    "searching": "Pesquisando...",
+    "waiting": "Aguardando resultados da pesquisa...",
+    "no_link_preview": "A pesquisa não retornou links para visualizar.",
+    "empty": "Os resultados aparecerão aqui enquanto o agente pesquisa.",
+    "panel_label": "Cadeia de pesquisa na web"
   }
 }

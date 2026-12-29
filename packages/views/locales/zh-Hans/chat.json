@@ -337,5 +337,20 @@
     },
     "queue_label": "唤醒：{{title}}",
     "queue_fallback": "唤醒"
+  },
+  "research": {
+    "title": "研究链",
+    "searches_other": "{{count}} 次搜索",
+    "sources_other": "{{count}} 个来源",
+    "zoom_out": "缩小",
+    "zoom_in": "放大",
+    "reset_zoom": "重置缩放",
+    "reset_zoom_to": "重置缩放至 {{percent}}%",
+    "controls_aria": "研究链缩放控制",
+    "searching": "搜索中...",
+    "waiting": "等待搜索结果...",
+    "no_link_preview": "这次搜索没有可预览的链接。",
+    "empty": "智能体的搜索结果会显示在这里。",
+    "panel_label": "网页研究链"
   }
 }

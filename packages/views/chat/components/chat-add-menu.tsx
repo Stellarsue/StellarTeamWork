@@ -16,7 +16,6 @@ import {
 import type { Project } from "@multica/core/types";
 import { ProjectIcon } from "../../projects/components/project-icon";
 import { useT } from "../../i18n";
-import { COMPOSER_CONTROL_CLASS } from "../../common/composer-styles";
 
 interface ChatAddMenuProps {
   /** Called with each selected file — the caller routes it through the
@@ -33,7 +32,7 @@ interface ChatAddMenuProps {
 }
 
 /**
- * The "+" affordance at the bottom-left of the chat composer. Replaces the
+ * The "+" affordance on the left of the chat composer action row. Replaces the
  * standalone paperclip button: file upload now lives here as a submenu entry,
  * leaving room for future add-actions (agents, skills, tools) under one entry
  * point without crowding the input bar.
@@ -67,7 +66,8 @@ export function ChatAddMenu({
               size="icon-sm"
               disabled={disabled}
               label={t(($) => $.input.add_tooltip)}
-              className={`${COMPOSER_CONTROL_CLASS} rounded-4xl bg-muted/70 text-foreground hover:bg-muted`}
+              // eslint-disable-next-line no-restricted-syntax -- circular chat composer action button
+              className="size-8 rounded-full text-foreground hover:bg-muted @min-[34rem]/chat-composer:size-9"
             >
               <Plus />
             </IconButton>

@@ -729,7 +729,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "账号管理",
       "rag_debug": "RAG 调试",
-      "news_engine": "新闻引擎"
+      "news_engine": "新闻引擎",
+      "menu_management": "菜单管理"
     },
     "groups": {
       "personal": "个人",
@@ -790,7 +791,20 @@
     "login_opening": "正在打开登录页面...",
     "login_started": "已在浏览器中打开登录页面。",
     "login_open_failed": "无法打开登录页面，请重试。",
-    "security_note": "浏览器登录使用一次性回调。密码由服务端处理，不会输入到此桌面页面。",
+    "security_note": "工作区账号凭据会通过已认证的连接发送，并以哈希形式保存。切换个人账号仍使用一次性浏览器回调，密码不会保存在此设备上。",
+    "workspace_accounts": {
+      "section_title": "工作区账号",
+      "section_description": "为需要访问此工作区的人员创建登录账号。",
+      "add_account": "添加账号",
+      "add_account_description": "创建用户名和密码。账号创建后即可登录。",
+      "create_account": "创建账号",
+      "creating_account": "创建中...",
+      "account_created": "账号已创建",
+      "account_create_failed": "无法创建账号",
+      "username_label": "用户名",
+      "display_name_label": "显示名称",
+      "password_label": "密码"
+    },
     "web": {
       "description": "管理当前在此浏览器中登录的 Multica 账号，需要时可以切换到其他账号。",
       "current_account_description": "这是当前连接到此浏览器的账号。",
@@ -799,8 +813,27 @@
       "add_account_description": "系统会先退出当前账号，然后你可以使用其他 Multica 账号登录。",
       "login_other_account": "切换账号",
       "login_opening": "正在退出登录...",
-      "security_note": "切换前会清除当前浏览器会话。密码由服务端处理，不会输入到此页面。"
+      "security_note": "工作区账号凭据会发送到服务端，并以哈希形式保存。切换当前浏览器账号会清除会话，密码不会保存在此设备上。"
     }
+  },
+  "menu_management": {
+    "title": "菜单管理",
+    "description": "为每个账号选择可用的工作区菜单。",
+    "account_section": "账号",
+    "account_description": "选择要配置菜单可见性的工作区账号。",
+    "account_label": "工作区账号",
+    "no_accounts": "没有工作区账号",
+    "rail_section": "左侧边栏功能",
+    "rail_description": "选择此账号左侧边栏显示哪些顶层功能。",
+    "settings_section": "设置分组菜单",
+    "settings_description": "选择此账号可以打开哪些设置分组。",
+    "available_description": "对此账号可用",
+    "reset": "恢复默认",
+    "save": "保存更改",
+    "saving": "保存中…",
+    "saved": "菜单设置已保存",
+    "save_failed": "菜单设置保存失败",
+    "workspace_note": "这些设置仅对当前工作区中的此账号生效。"
   },
   "plugins": {
     "title": "插件",

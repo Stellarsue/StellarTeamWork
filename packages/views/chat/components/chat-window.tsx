@@ -464,7 +464,6 @@ export function ChatWindow() {
         agentArchived={c.isAgentArchived}
         agentAccessRevoked={c.isAgentAccessRevoked}
         agentRuntimeRequired={!c.isAgentRuntimeBound}
-        agentName={activeAgent?.name}
         slashSkills={c.slashSkills}
         projects={c.projects}
         projectId={c.activeProjectId}
@@ -554,7 +553,12 @@ export function AgentDropdown({
       triggerRender={
         <button
           type="button"
-          className={`${COMPOSER_PILL_CLASS} flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 bg-muted/70 px-3 outline-none transition-colors aria-expanded:bg-muted`}
+          className={cn(
+            COMPOSER_PILL_CLASS,
+            // eslint-disable-next-line no-restricted-syntax -- circular compact chat agent trigger
+            "flex h-8 w-8 min-w-0 max-w-full cursor-pointer items-center justify-center gap-1.5 rounded-full p-0 outline-none transition-colors hover:bg-muted aria-expanded:bg-muted @min-[34rem]/chat-composer:h-9 @min-[34rem]/chat-composer:w-auto @min-[34rem]/chat-composer:justify-start @min-[34rem]/chat-composer:px-1.5",
+          )}
+          aria-label={activeAgent.name}
         />
       }
       trigger={
@@ -568,8 +572,10 @@ export function AgentDropdown({
               showStatusDot
             />
           </span>
-          <span className="min-w-0 text-caption font-medium max-w-28 truncate">{activeAgent.name}</span>
-          <ChevronDown className="size-3 text-muted-foreground shrink-0" />
+          <span className="min-w-0 max-w-28 truncate text-caption font-medium @max-[30rem]/chat-composer:hidden">
+            {activeAgent.name}
+          </span>
+          <ChevronDown className="size-3 shrink-0 text-muted-foreground @max-[30rem]/chat-composer:hidden" />
         </>
       }
     >

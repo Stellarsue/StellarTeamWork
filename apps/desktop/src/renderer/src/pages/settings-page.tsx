@@ -1,6 +1,6 @@
 import { useT } from "@multica/views/i18n";
-import { RagDebugTab, SettingsPage } from "@multica/views/settings";
-import { Download, HardDrive, Search, Server, UserRound } from "@multica/ui/icons";
+import { MenuManagementTab, RagDebugTab, SettingsPage } from "@multica/views/settings";
+import { Download, HardDrive, ListTree, Search, Server, UserRound } from "@multica/ui/icons";
 import { DaemonSettingsTab } from "../components/daemon-settings-tab";
 import { StorageSettingsTab } from "../components/storage-settings-tab";
 import { UpdatesSettingsTab } from "../components/updates-settings-tab";
@@ -23,6 +23,13 @@ export function DesktopSettingsRoute() {
           icon: UserRound,
           adminOnly: true,
           content: <UserManagementSettingsTab />,
+        },
+        {
+          value: "menu-management",
+          label: t(($) => $.page.tabs.menu_management),
+          icon: ListTree,
+          adminOnly: true,
+          content: <MenuManagementTab />,
         },
       ]}
       extraDeviceTabs={[

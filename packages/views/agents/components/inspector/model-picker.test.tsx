@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { I18nProvider } from "@multica/core/i18n/react";
 import type { RuntimeModelsResult } from "@multica/core/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +45,11 @@ vi.mock("@multica/core/runtimes", () => ({
     mockRefreshRuntimeModels(...args),
 }));
 
-function renderPicker(runtimeDefaultModel?: string, value = "") {
+function renderPicker(
+  runtimeDefaultModel?: string,
+  value = "",
+  variant: "chip" | "field" | "compact" = "chip",
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -58,6 +62,7 @@ function renderPicker(runtimeDefaultModel?: string, value = "") {
           runtimeOnline
           runtimeDefaultModel={runtimeDefaultModel}
           value={value}
+          variant={variant}
           onChange={onChange}
         />
       </QueryClientProvider>
@@ -95,6 +100,17 @@ describe("ModelPicker (inspector)", () => {
 
     fireEvent.click(await screen.findByText("Fable"));
     expect(onChange).toHaveBeenCalledWith("claude-fable-5");
+  });
+
+  it("shows the catalog label in a compact trigger", async () => {
+    const { container } = renderPicker(undefined, "claude-fable-5", "compact");
+    await waitFor(() =>
+      expect(container.querySelector("button")).toHaveTextContent("Fable"),
+    );
+
+    openPicker(container);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Fable")).toBeTruthy();
   });
 
   it("shows the discovery failure and keeps manual model selection available", async () => {

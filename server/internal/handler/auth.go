@@ -661,9 +661,9 @@ func (h *Handler) VerifyCode(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// PasswordLogin authenticates the single operator account configured through
+// PasswordLogin authenticates an administrator-provisioned database account,
+// falling back to the legacy single operator account configured through
 // SELF_HOST_LOGIN_USERNAME, SELF_HOST_LOGIN_EMAIL and SELF_HOST_LOGIN_PASSWORD.
-// It is deliberately disabled when any of those values is missing.
 func (h *Handler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 	var req PasswordLoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -671,9 +671,41 @@ func (h *Handler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := strings.TrimSpace(req.Username)
+	if username == "" || req.Password == "" {
+		writeError(w, http.StatusUnauthorized, "invalid username or password")
+		return
+	}
+
+	// Database credentials are available even when the legacy self-host
+	// environment variables are unset. The query verifies the bcrypt hash in
+	// PostgreSQL and only returns the public user columns.
+	user, err := h.Queries.AuthenticatePasswordUser(r.Context(), db.AuthenticatePasswordUserParams{
+		Username: username,
+		Password: req.Password,
+	})
+	if err == nil {
+		h.finishPasswordLogin(w, r, user, false)
+		return
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		// Keep the legacy operator login usable while an older node is still
+		// serving traffic before migration 984 has been applied. A deployment
+		// with no legacy credential still fails closed on the database error.
+		if !h.passwordLoginConfigured() {
+			slog.Warn("password login credential lookup failed", append(logger.RequestAttrs(r), "error", err)...)
+			writeError(w, http.StatusInternalServerError, "failed to authenticate user")
+			return
+		}
+		slog.Warn("password login database credential lookup failed; trying legacy credential", append(logger.RequestAttrs(r), "error", err)...)
+	}
+
 	configuredUsername := strings.TrimSpace(h.cfg.SelfHostLoginUsername)
 	configuredPassword := h.cfg.SelfHostLoginPassword
 	if !h.passwordLoginConfigured() {
+		if hasUsers, hasErr := h.Queries.HasPasswordUsers(r.Context()); hasErr == nil && hasUsers {
+			writeError(w, http.StatusUnauthorized, "invalid username or password")
+			return
+		}
 		writeError(w, http.StatusNotFound, "password login is not configured")
 		return
 	}
@@ -694,10 +726,13 @@ func (h *Handler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to create user")
 		return
 	}
+	h.finishPasswordLogin(w, r, user, isNew)
+}
+
+func (h *Handler) finishPasswordLogin(w http.ResponseWriter, r *http.Request, user db.User, isNew bool) {
 	if isNew {
 		obsmetrics.RecordEvent(h.Analytics, h.Metrics, analytics.Signup(uuidToString(user.ID), user.Email, signupSourceFromRequest(r)))
 	}
-
 	tokenString, err := h.issueJWT(user)
 	if err != nil {
 		if errors.Is(err, auth.ErrTemporarilyDisabledUser) {

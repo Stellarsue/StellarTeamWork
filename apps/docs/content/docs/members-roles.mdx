@@ -35,6 +35,12 @@ Roles do not open private projects either. An `owner` or `admin` sees a private 
 
 `owner` and `admin` open **Settings → Members**, click **Invite member**, enter an email, pick a role, and send. Account assignment and role controls are also available under **Settings → User management → Accounts**, which only owners and admins can see. Invitations can grant `admin`, `member`, or [guest](#guests) access; an `owner` must join the workspace first and then be promoted by an existing `owner`.
 
+Owners and admins can also create a workspace account directly under **Settings → User management → Accounts**. Enter a username, password, optional display name, and role. The account is stored immediately and can sign in with those credentials. Only owners and admins can open this page.
+
+## Manage menus per account
+
+Owners and admins can open **Settings → User management → Menu management** to choose which sidebar spaces and settings groups are visible for each workspace account. Select an account, adjust the switches, and save. This changes that account's navigation only and does not grant or revoke permissions. Owners and admins always keep the account management settings group visible so they can restore a hidden menu.
+
 ![Member management: the invite form and the roster with roles](/images/docs/members-roster.webp)
 
 The invitee accepts by logging in with that email — no prior signup is needed. Invitations are valid for 7 days; resend after they expire. On self-hosted instances that restrict signup, a live pending invitation allows that email to create an account without a separate allowlist entry — see [Auth setup](/auth-setup#invitations-and-signup-restrictions).

@@ -49,7 +49,7 @@ export function ModelPicker({
   value: string;
   /** When false, render a static read-only display and skip the popover. */
   canEdit?: boolean;
-  variant?: "chip" | "field";
+  variant?: "chip" | "field" | "compact";
   showLabel?: boolean;
   onChange: (next: string) => Promise<void> | void;
 }) {
@@ -57,6 +57,7 @@ export function ModelPicker({
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const isCompact = variant === "compact";
 
   const configuredModel = runtimeDefaultModel?.trim() || "";
   const modelsQuery = useQuery(
@@ -94,8 +95,12 @@ export function ModelPicker({
   );
   const canCreate = trimmedSearch.length > 0 && !exactMatch;
 
-  const triggerLabel =
-    value || configuredModel || t(($) => $.pickers.model_default);
+  const selectedModelLabel = selectableModels.find(
+    (model) => model.id === (value || configuredModel),
+  )?.label;
+  const triggerLabel = isCompact
+    ? selectedModelLabel || value || configuredModel || t(($) => $.pickers.model_default)
+    : value || configuredModel || t(($) => $.pickers.model_default);
   const triggerTitle = t(($) => $.pickers.model_tooltip, { value: triggerLabel });
 
   const select = async (id: string) => {
@@ -155,7 +160,11 @@ export function ModelPicker({
     }
     return (
       <span
-        className="min-w-0 truncate px-1.5 py-0.5 font-mono text-micro text-muted-foreground"
+        className={
+          isCompact
+            ? "min-w-0 truncate px-1.5 py-0.5 text-label text-muted-foreground"
+            : "min-w-0 truncate px-1.5 py-0.5 font-mono text-micro text-muted-foreground"
+        }
         title={triggerTitle}
       >
         {triggerLabel}
@@ -170,6 +179,8 @@ export function ModelPicker({
       width={
         variant === "field"
           ? "w-[var(--anchor-width)] min-w-[16rem] max-w-md"
+          : isCompact
+            ? "w-72 min-w-[16rem] max-w-md"
           : "w-auto min-w-[16rem] max-w-md"
       }
       align="start"
@@ -180,7 +191,9 @@ export function ModelPicker({
           className={
             variant === "field"
               ? `${showLabel ? "mt-1.5 " : ""}flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-left text-body transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50`
-              : CHIP_CLASS
+              : isCompact
+                ? "flex min-w-0 max-w-full items-center gap-0.5 rounded-md px-1.5 py-0.5 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted"
+                : CHIP_CLASS
           }
           aria-label={triggerTitle}
         />
@@ -197,14 +210,16 @@ export function ModelPicker({
             className={
               variant === "field"
                 ? "min-w-0 flex-1 truncate font-mono"
-                : "min-w-0 truncate font-mono text-micro"
+                : isCompact
+                  ? "min-w-0 truncate"
+                  : "min-w-0 truncate font-mono text-micro"
             }
           >
             {triggerLabel}
           </span>
-          {variant === "field" ? (
+          {variant === "field" || isCompact ? (
             <ChevronDown
-              className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
+              className={`${isCompact ? "h-3 w-3" : "h-4 w-4"} shrink-0 text-muted-foreground transition-transform ${
                 open ? "rotate-180" : ""
               }`}
               aria-hidden="true"

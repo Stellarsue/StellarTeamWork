@@ -337,5 +337,20 @@
     },
     "queue_label": "ウェイクアップ：{{title}}",
     "queue_fallback": "ウェイクアップ"
+  },
+  "research": {
+    "title": "調査チェーン",
+    "searches_other": "{{count}} 件の検索",
+    "sources_other": "{{count}} 件のソース",
+    "zoom_out": "縮小",
+    "zoom_in": "拡大",
+    "reset_zoom": "ズームをリセット",
+    "reset_zoom_to": "ズームを {{percent}}% にリセット",
+    "controls_aria": "調査ズーム操作",
+    "searching": "検索中...",
+    "waiting": "検索結果を待っています...",
+    "no_link_preview": "プレビューできるリンクはありません。",
+    "empty": "エージェントの調査結果がここに表示されます。",
+    "panel_label": "ウェブ調査チェーン"
   }
 }

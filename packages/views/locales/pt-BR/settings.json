@@ -735,7 +735,8 @@
       "multica_mcp": "Multica MCP",
       "accounts": "Contas",
       "rag_debug": "Depuração de RAG",
-      "news_engine": "News engine"
+      "news_engine": "News engine",
+      "menu_management": "Gerenciamento de menus"
     },
     "groups": {
       "personal": "Pessoal",
@@ -797,7 +798,20 @@
     "login_opening": "Abrindo login...",
     "login_started": "A página de login foi aberta no navegador.",
     "login_open_failed": "Não foi possível abrir a página de login. Tente novamente.",
-    "security_note": "O login do navegador usa um callback de uso único. A senha é processada pelo servidor e nunca é digitada nesta página do aplicativo.",
+    "security_note": "As credenciais das contas do espaço de trabalho são enviadas pela conexão autenticada e armazenadas como hashes. A troca da conta pessoal continua usando um callback de navegador de uso único, e as senhas não são armazenadas neste dispositivo.",
+    "workspace_accounts": {
+      "section_title": "Contas do espaço de trabalho",
+      "section_description": "Crie contas de acesso para as pessoas que precisam acessar este espaço de trabalho.",
+      "add_account": "Adicionar conta",
+      "add_account_description": "Crie um nome de usuário e uma senha. A conta poderá entrar imediatamente.",
+      "create_account": "Criar conta",
+      "creating_account": "Criando...",
+      "account_created": "Conta criada",
+      "account_create_failed": "Não foi possível criar a conta",
+      "username_label": "Nome de usuário",
+      "display_name_label": "Nome de exibição",
+      "password_label": "Senha"
+    },
     "web": {
       "description": "Gerencie a conta Multica conectada a este navegador e alterne para outra quando precisar.",
       "current_account_description": "Esta é a conta atualmente conectada a este navegador.",
@@ -806,8 +820,27 @@
       "add_account_description": "Você sairá da conta atual primeiro e poderá entrar com outra conta Multica.",
       "login_other_account": "Trocar de conta",
       "login_opening": "Saindo...",
-      "security_note": "A sessão atual do navegador é limpa antes de entrar em outra conta. A senha é processada pelo servidor."
+      "security_note": "As credenciais das contas do espaço de trabalho são enviadas ao servidor e armazenadas como hashes. Trocar a conta atual do navegador limpa a sessão, e as senhas não são armazenadas neste dispositivo."
     }
+  },
+  "menu_management": {
+    "title": "Gerenciamento de menus",
+    "description": "Escolha os menus disponíveis para cada conta.",
+    "account_section": "Conta",
+    "account_description": "Selecione a conta cujos menus você quer configurar.",
+    "account_label": "Conta do espaço de trabalho",
+    "no_accounts": "Nenhuma conta",
+    "rail_section": "Recursos da barra lateral",
+    "rail_description": "Escolha os recursos visíveis na barra lateral desta conta.",
+    "settings_section": "Grupos de configurações",
+    "settings_description": "Escolha os grupos de configurações que esta conta pode abrir.",
+    "available_description": "Disponível para esta conta",
+    "reset": "Restaurar padrão",
+    "save": "Salvar alterações",
+    "saving": "Salvando…",
+    "saved": "Configurações de menu salvas",
+    "save_failed": "Não foi possível salvar as configurações de menu",
+    "workspace_note": "Estas configurações se aplicam a esta conta no espaço de trabalho atual."
   },
   "plugins": {
     "title": "Plugins",

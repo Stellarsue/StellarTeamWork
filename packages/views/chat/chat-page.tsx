@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { ArrowLeft, Bot, MessageSquare, Plus } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { Button } from "@multica/ui/components/ui/button";
@@ -11,7 +12,11 @@ import { useReducedMotion } from "@multica/core/appearance";
 import { useRequiredWorkspaceSlug, useWorkspacePaths } from "@multica/core/paths";
 import { getCurrentSlug } from "@multica/core/platform";
 import { useChatStore } from "@multica/core/chat";
-import { chatQuickActionsPendingOptions } from "@multica/core/chat/queries";
+import {
+  chatQuickActionsPendingOptions,
+  isTaskMessageTaskId,
+  taskMessagesOptions,
+} from "@multica/core/chat/queries";
 import { useRegenerateChatQuickActions } from "@multica/core/chat/mutations";
 import { useQuickActionsPendingTimeout } from "@multica/core/chat/use-quick-actions-pending-timeout";
 import { useQuickActionsFailureToast } from "./components/use-quick-actions-failure-toast";
@@ -52,6 +57,19 @@ import { ImageReplyContext, ReplyComposer, useImageReply } from "../editor/image
 import { IssuePeekHost } from "../issues/components/issue-peek";
 import { ChatPeekScope } from "./components/chat-peek-scope";
 import { CreateChatFolderDialog } from "./components/create-chat-folder-dialog";
+import { buildTimeline } from "../common/task-transcript";
+import { WebResearchSidebar, collectWebResearch } from "./components/web-research-sidebar";
+import {
+  AnimatedRightSidebar,
+  getAnimatedRightSidebarInitialOpen,
+  rightSidebarPanelMotionProps,
+  useAnimatedRightSidebarState,
+} from "../layout/animated-right-sidebar";
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@multica/ui/components/ui/resizable";
 
 /**
  * Chat tab — the first-class two-pane surface (thread list on the left,
@@ -161,6 +179,75 @@ export function ChatPage() {
   }, [isCurrentChatRoute, workspaceSlug, c.activeSessionId]);
 
   const listCollapsed = useListColumnCollapsed();
+
+  // The newest task owns the research chain. While it is running, the
+  // pending task id is authoritative. After it settles, keep the latest
+  // assistant task available for rereading.
+  const researchTaskId = useMemo(
+    () =>
+      c.pendingTaskId ??
+      [...c.messages]
+        .reverse()
+        .find(
+          (message) =>
+            message.chat_session_id === c.activeSessionId &&
+            message.role === "assistant" &&
+            message.task_id,
+        )?.task_id ??
+      null,
+    [c.activeSessionId, c.messages, c.pendingTaskId],
+  );
+  const { data: researchTaskMessages = [] } = useQuery({
+    ...taskMessagesOptions(researchTaskId ?? ""),
+    enabled: isTaskMessageTaskId(researchTaskId),
+  });
+  const researchSteps = useMemo(
+    () => collectWebResearch(buildTimeline(researchTaskMessages)),
+    [researchTaskMessages],
+  );
+  const { defaultLayout: researchDefaultLayout, onLayoutChanged: onResearchLayoutChanged } =
+    useDefaultLayout({ id: "chat-research-sidebar" });
+  const researchPanelRef = usePanelRef();
+  const researchInitialOpen = getAnimatedRightSidebarInitialOpen(
+    false,
+    researchDefaultLayout,
+    "research",
+  );
+  const {
+    visualOpen: researchVisualOpen,
+    motionEnabled: researchMotionEnabled,
+    beginToggle: beginResearchToggle,
+    handleResize: handleResearchResize,
+  } = useAnimatedRightSidebarState(researchInitialOpen);
+  const previousResearchChain = useRef<{ taskId: string | null; count: number }>({
+    taskId: null,
+    count: 0,
+  });
+  useEffect(() => {
+    // Open when a new chain arrives. A manual close is respected until a
+    // later step is appended or a different run becomes active.
+    const previous = previousResearchChain.current;
+    const chainChanged = previous.taskId !== researchTaskId;
+    if (
+      researchSteps.length > 0 &&
+      (chainChanged || researchSteps.length !== previous.count) &&
+      researchPanelRef.current?.isCollapsed()
+    ) {
+      beginResearchToggle(true);
+      window.requestAnimationFrame(() => researchPanelRef.current?.expand());
+    }
+    previousResearchChain.current = { taskId: researchTaskId, count: researchSteps.length };
+  }, [beginResearchToggle, researchPanelRef, researchSteps.length, researchTaskId]);
+  const toggleResearchSidebar = useCallback(() => {
+    const panel = researchPanelRef.current;
+    if (!panel) return;
+    const nextOpen = panel.isCollapsed();
+    beginResearchToggle(nextOpen);
+    window.requestAnimationFrame(() => {
+      if (nextOpen) panel.expand();
+      else panel.collapse();
+    });
+  }, [beginResearchToggle, researchPanelRef]);
 
   // `?agent=` intent bookkeeping. The ref holds the param value already
   // consumed (or superseded) so the effect below fires at most once per deep
@@ -321,13 +408,15 @@ export function ChatPage() {
   );
 
   const listHeader = (
-    <PanelHeader as="h1" title={t(($) => $.page.title)} leading={<CollapsedNavTrigger />}>
-      {newChatButton}
-    </PanelHeader>
+    <div className="bg-sidebar">
+      <PanelHeader as="h1" title={t(($) => $.page.title)} leading={<CollapsedNavTrigger />}>
+        {newChatButton}
+      </PanelHeader>
+    </div>
   );
 
   const listBody = (
-    <div className="min-h-0 flex-1 px-2 py-1">
+    <div className="min-h-0 flex-1 bg-sidebar px-2.5 py-2">
       <ChatThreadList
         sessions={c.sessions}
         agents={c.agents}
@@ -421,6 +510,11 @@ export function ChatPage() {
           session={c.currentSession}
           agent={c.activeAgent}
           onArchive={handleArchive}
+          researchSidebar={
+            !isCompact
+              ? { open: researchVisualOpen, onToggle: toggleResearchSidebar }
+              : undefined
+          }
         />
       ) : !isCompact && !listCollapsed && c.activeSessionId ? (
         // Keep the 48px header band reserved while the active session row
@@ -606,27 +700,64 @@ export function ChatPage() {
   const hasTarget = !!c.activeSessionId || composingNew;
   return (
     <div className="flex min-h-0 flex-1">
-      <ListColumn collapsed={listCollapsed} width="list">
+      <ListColumn
+        collapsed={listCollapsed}
+        width="list"
+        innerClassName="border-sidebar-border/70 bg-sidebar"
+      >
         {listHeader}
         <div className="flex min-h-0 flex-1 flex-col">{listBody}</div>
       </ListColumn>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         {listCollapsed && !c.currentSession && <PageHeader>{newChatButton}</PageHeader>}
-        {hasTarget ? (
-          conversationWithPeek
-        ) : noAgentPage ? (
-          noAgentState
-        ) : (
-          <div
-            className={cn(
-              "flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-muted-foreground",
-              activeTransition && !reduceMotion && "animate-chat-enter-fade",
-            )}
+        <ResizablePanelGroup
+          orientation="horizontal"
+          className="min-h-0 flex-1"
+          defaultLayout={researchDefaultLayout}
+          onLayoutChanged={onResearchLayoutChanged}
+        >
+          <ResizablePanel id="conversation" minSize="45%">
+            <div className="flex h-full min-h-0 flex-col">
+              {hasTarget ? (
+                conversationWithPeek
+              ) : noAgentPage ? (
+                noAgentState
+              ) : (
+                <div
+                  className={cn(
+                    "flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-muted-foreground",
+                    activeTransition && !reduceMotion && "animate-chat-enter-fade",
+                  )}
+                >
+                  <MessageSquare className="h-10 w-10 text-faint-foreground" />
+                  <p className="text-body">{t(($) => $.page.select_prompt)}</p>
+                </div>
+              )}
+            </div>
+          </ResizablePanel>
+          <ResizableHandle />
+          <ResizablePanel
+            id="research"
+            {...rightSidebarPanelMotionProps}
+            data-right-sidebar-motion={researchMotionEnabled ? "enabled" : undefined}
+            defaultSize={researchInitialOpen ? 320 : 0}
+            minSize={240}
+            maxSize={440}
+            collapsible
+            collapsedSize={0}
+            groupResizeBehavior="preserve-pixel-size"
+            panelRef={researchPanelRef}
+            onResize={handleResearchResize}
           >
-            <MessageSquare className="h-10 w-10 text-faint-foreground" />
-            <p className="text-body">{t(($) => $.page.select_prompt)}</p>
-          </div>
-        )}
+            <AnimatedRightSidebar
+              open={researchVisualOpen}
+              motionEnabled={researchMotionEnabled}
+              contentClassName="h-full p-0"
+            >
+              <WebResearchSidebar steps={researchSteps} taskId={researchTaskId} />
+            </AnimatedRightSidebar>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       </div>
     </div>
   );

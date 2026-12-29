@@ -337,5 +337,20 @@
     },
     "queue_label": "웨이크업: {{title}}",
     "queue_fallback": "웨이크업"
+  },
+  "research": {
+    "title": "리서치 체인",
+    "searches_other": "{{count}}회 검색",
+    "sources_other": "{{count}}개 출처",
+    "zoom_out": "축소",
+    "zoom_in": "확대",
+    "reset_zoom": "확대/축소 재설정",
+    "reset_zoom_to": "{{percent}}%로 확대/축소 재설정",
+    "controls_aria": "리서치 확대/축소 컨트롤",
+    "searching": "검색 중...",
+    "waiting": "검색 결과를 기다리는 중...",
+    "no_link_preview": "미리 볼 링크가 없습니다.",
+    "empty": "에이전트가 조사하는 동안 검색 결과가 여기에 표시됩니다.",
+    "panel_label": "웹 리서치 체인"
   }
 }

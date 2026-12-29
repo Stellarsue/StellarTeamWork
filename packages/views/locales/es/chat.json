@@ -342,5 +342,22 @@
     },
     "queue_label": "Recordatorio: {{title}}",
     "queue_fallback": "Recordatorio"
+  },
+  "research": {
+    "title": "Cadena de investigación",
+    "searches_one": "{{count}} búsqueda",
+    "searches_other": "{{count}} búsquedas",
+    "sources_one": "{{count}} fuente",
+    "sources_other": "{{count}} fuentes",
+    "zoom_out": "Alejar",
+    "zoom_in": "Acercar",
+    "reset_zoom": "Restablecer zoom",
+    "reset_zoom_to": "Restablecer zoom al {{percent}}%",
+    "controls_aria": "Controles de zoom de investigación",
+    "searching": "Buscando...",
+    "waiting": "Esperando resultados de búsqueda...",
+    "no_link_preview": "La búsqueda no devolvió enlaces para previsualizar.",
+    "empty": "Los resultados aparecerán aquí mientras el agente investiga.",
+    "panel_label": "Cadena de investigación web"
   }
 }

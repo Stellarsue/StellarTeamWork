@@ -479,8 +479,10 @@ export function ChatThreadList({
         className={cn(
           // Fixed height so nothing (hover actions, confirm prompts) can change
           // the row size and make the list jump. Content is vertically centered.
-          "group/row relative flex h-11 min-w-0 cursor-default items-center rounded-md px-2 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
-          isCurrent ? "bg-accent" : "hover:bg-accent/50",
+          "group/row relative flex h-11 min-w-0 cursor-default items-center rounded-lg px-3 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-ring",
+          isCurrent
+            ? "bg-surface-selected text-surface-selected-foreground"
+            : "hover:bg-surface-hover",
           isConfirmingAction && "bg-destructive/5 hover:bg-destructive/5",
         )}
       >
@@ -695,15 +697,15 @@ export function ChatThreadList({
       <div
         key={folder.id}
         className={cn(
-          "flex min-h-9 items-center gap-1 rounded-md px-1",
-          isActive && "bg-accent/60",
+          "flex min-h-9 items-center gap-1 rounded-lg px-1",
+          isActive && "bg-surface-selected",
         )}
       >
         <button
           type="button"
           aria-expanded={!collapsed}
           onClick={() => toggleFolder(folder.id)}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-caption font-medium text-foreground outline-none transition-colors hover:bg-accent/60 focus-visible:ring-1 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-caption font-medium text-foreground outline-none transition-colors hover:bg-surface-hover focus-visible:ring-1 focus-visible:ring-ring"
         >
           {collapsed ? (
             <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -723,7 +725,7 @@ export function ChatThreadList({
             type="button"
             aria-label={t(($) => $.window.new_chat_tooltip)}
             onClick={() => onStartNewChatInFolder(folder.id)}
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
           >
             <Plus aria-hidden className="size-3.5" />
           </button>
@@ -749,7 +751,7 @@ export function ChatThreadList({
               item.kind === "folder" ? (
                 renderFolderHeader(item.folder)
               ) : (
-                <div className="ml-3 border-l border-surface-border/70 pl-2">
+                <div className="ml-1 pl-1">
                   {renderRow(item.session)}
                 </div>
               )
@@ -802,7 +804,7 @@ export function ChatThreadList({
     <button
       type="button"
       onClick={() => setView("archived")}
-      className="mt-1 flex h-10 w-full items-center gap-2 rounded-md px-2 text-left text-caption text-muted-foreground outline-none transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+      className="mt-1 flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-caption text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
     >
       <span className="flex size-9 shrink-0 items-center justify-center">
         <Archive className="size-4" />
@@ -831,7 +833,7 @@ export function ChatThreadList({
     <>
       {folderTreeEnabled ? (
         <div className="flex h-full min-h-0 flex-col">
-          <div className="mb-1 flex shrink-0 items-center gap-2 px-2 py-1 text-caption font-medium text-muted-foreground">
+          <div className="mb-2 flex shrink-0 items-center gap-2 px-2 py-1 text-caption font-medium text-muted-foreground">
             <Folder aria-hidden className="size-3.5" />
             <span className="min-w-0 flex-1 truncate">{t(($) => $.folders.title)}</span>
             {onCreateFolder && (
@@ -839,7 +841,7 @@ export function ChatThreadList({
                 type="button"
                 aria-label={t(($) => $.folders.new_folder)}
                 onClick={onCreateFolder}
-                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <FolderPlus aria-hidden className="size-3.5" />
               </button>

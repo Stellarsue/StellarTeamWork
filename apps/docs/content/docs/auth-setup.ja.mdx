@@ -12,6 +12,8 @@ Multica はデフォルトでメール認証コードによるログインを使
 
 A self-hosted instance can use one operator account with a password. Set `SELF_HOST_LOGIN_USERNAME`, `SELF_HOST_LOGIN_EMAIL`, and `SELF_HOST_LOGIN_PASSWORD` to show only the account/password form on the sign-in page and disable email-code and Google sign-in endpoints. The password is checked on the server and is never returned to the browser. Restart the backend after changing these values.
 
+ワークスペースの owner と admin は、**設定 → アカウント管理 → アカウント**からユーザー名とパスワードを使う追加アカウントを作成することもできます。これらのアカウントはハッシュ化したパスワードとともにデータベースへ保存され、すぐにログインできます。このページを開けるのは owner と admin だけです。
+
 ## メール認証コード
 
 ユーザーがメールアドレスを入力すると、Multica は 6 桁の認証コードを送信します（メールアドレスごとに 60 秒につき最大 1 回。新しいコードを発行すると未使用の古いコードは無効になります）。コードは 10 分間有効で最大 5 回まで検証でき、複数のコードをまたいで 10 回連続して失敗するとそのメールアドレスの検証が 15 分間ロックされます。コードはメールアドレスに紐付いた HMAC-SHA256 ダイジェストとして保存されます（`MULTICA_VERIFICATION_CODE_SECRET`、未設定時は `JWT_SECRET` から導出）。検証に成功するとブラウザにログイン cookie が発行されます。
