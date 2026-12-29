@@ -226,7 +226,14 @@ export function ProjectResourcesSection({
   // This computer's folder first: it is the one that applies to runs here.
   const orderedFolders = [...folders.filter(isCurrent), ...folders.filter((f) => !isCurrent(f))];
   const hasCurrentFolder = orderedFolders.some(isCurrent);
-  const gitResource = orderedFolders.find(isCurrent) ?? repos[0] ?? orderedFolders[0];
+  // On the web, prefer a local folder that already has a desktop snapshot so
+  // the Git history section remains useful even when the project also has a
+  // GitHub resource. Desktop still prefers the folder on the current machine.
+  const gitResource =
+    orderedFolders.find(isCurrent) ??
+    orderedFolders.find((folder) => Array.isArray(folder.resource_ref.git_history)) ??
+    repos[0] ??
+    orderedFolders[0];
 
   return (
     <>

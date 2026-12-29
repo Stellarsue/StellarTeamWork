@@ -784,11 +784,12 @@ func (h *Handler) UpdateProjectResource(w http.ResponseWriter, r *http.Request) 
 		existing.ResourceType == "local_directory" &&
 		localDirectoryRefDiffersOnlyByLabelOrGitHistory(nextRef, existing.ResourceRef)
 
-	// Gate only when the caller is actually changing what would run: a label or
-	// position update — including an old client's rename, which carries the ref
-	// along — must not start failing because the daemon's registration drifted
-	// after the mode was legitimately saved. The row already says worktree; the
-	// claim gate is what stops it from running somewhere that cannot.
+	// Gate only when the caller is actually changing what would run. Label and
+	// position updates, including an old client's rename that carries the ref
+	// along, and git history snapshot refreshes must not start failing because
+	// the daemon's registration drifted after the mode was legitimately saved.
+	// The row already says worktree; the claim gate is what stops it from running
+	// somewhere that cannot.
 	if refProvided && !refMetadataOnly {
 		if !requireWorktreeCapableDaemon(w, r, qtx, project.WorkspaceID, existing.ResourceType, nextRef) {
 			return

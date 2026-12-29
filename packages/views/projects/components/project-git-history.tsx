@@ -301,8 +301,11 @@ export function ProjectGitHistorySection({
   const wsId = useWorkspaceId();
   const updateResource = useUpdateProjectResource(wsId, resource.project_id);
   const syncKey = useRef<string | null>(null);
+  const cachedHistory = isGithubResource(resource)
+    ? undefined
+    : resource.resource_ref.git_history;
   const query = useQuery({
-    queryKey: ["project-git-history", resourceKey(resource)],
+    queryKey: ["project-git-history", resourceKey(resource), cachedHistory],
     queryFn: () => loadHistory(resource),
     staleTime: 60_000,
     retry: false,
