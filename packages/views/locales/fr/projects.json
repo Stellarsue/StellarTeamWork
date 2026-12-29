@@ -74,6 +74,8 @@
     "unsubscribe_action": "Se désabonner du projet",
     "toast_subscribed": "Abonné au projet",
     "toast_subscription_failed": "Échec de la mise à jour de l'abonnement",
+    "toast_project_updated": "Projet mis à jour",
+    "toast_project_update_failed": "Échec de la mise à jour du projet",
     "sidebar_tooltip": "Afficher ou masquer la barre latérale droite",
     "edit_action": "Modifier le projet",
     "rename_action": "Renommer le projet",

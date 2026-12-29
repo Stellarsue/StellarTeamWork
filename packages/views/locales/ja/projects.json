@@ -74,6 +74,8 @@
     "unsubscribe_action": "プロジェクトの購読を解除",
     "toast_subscribed": "プロジェクトを購読しました",
     "toast_subscription_failed": "購読を更新できませんでした",
+    "toast_project_updated": "プロジェクトを更新しました",
+    "toast_project_update_failed": "プロジェクトの更新に失敗しました",
     "sidebar_tooltip": "右サイドバーの開閉",
     "edit_action": "プロジェクトを編集",
     "rename_action": "プロジェクト名を変更",

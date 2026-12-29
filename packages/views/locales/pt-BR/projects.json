@@ -74,6 +74,8 @@
     "unsubscribe_action": "Deixar de acompanhar o projeto",
     "toast_subscribed": "Inscrito no projeto",
     "toast_subscription_failed": "Falha ao atualizar a inscrição",
+    "toast_project_updated": "Projeto atualizado",
+    "toast_project_update_failed": "Falha ao atualizar o projeto",
     "sidebar_tooltip": "Alternar barra lateral direita",
     "edit_action": "Editar projeto",
     "rename_action": "Renomear projeto",

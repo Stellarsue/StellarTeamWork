@@ -74,6 +74,8 @@
     "unsubscribe_action": "取消订阅项目",
     "toast_subscribed": "已订阅此项目",
     "toast_subscription_failed": "更新订阅失败",
+    "toast_project_updated": "项目已更新",
+    "toast_project_update_failed": "项目更新失败",
     "sidebar_tooltip": "切换右侧边栏",
     "edit_action": "编辑项目",
     "rename_action": "重命名项目",

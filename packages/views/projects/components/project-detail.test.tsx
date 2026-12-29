@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   copyText: vi.fn(),
   copyTextAndHtml: vi.fn(),
   deleteProject: vi.fn(),
+  updateProject: vi.fn(),
   getProject: vi.fn(),
   getProjectMembers: vi.fn(),
   getProjectSubscription: vi.fn(),
@@ -359,12 +360,14 @@ beforeEach(() => {
   mocks.copyText.mockReset().mockResolvedValue(true);
   mocks.copyTextAndHtml.mockReset().mockResolvedValue(true);
   mocks.deleteProject.mockReset().mockReturnValue(pending.promise);
+  mocks.updateProject.mockReset().mockResolvedValue(PROJECT);
   mocks.getProject.mockReset().mockResolvedValue(PROJECT);
   mocks.getProjectMembers.mockReset().mockResolvedValue({ members: [], manager_id: null });
   mocks.getProjectSubscription.mockReset().mockResolvedValue(false);
   mocks.setProjectSubscription.mockReset().mockImplementation(async (_id: string, subscribed: boolean) => subscribed);
   setApiInstance({
     deleteProject: mocks.deleteProject,
+    updateProject: mocks.updateProject,
     getProject: mocks.getProject,
     getProjectMembers: mocks.getProjectMembers,
     getProjectSubscription: mocks.getProjectSubscription,
@@ -417,12 +420,35 @@ describe("ProjectDetail tabs", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the properties panel available from the edit action when it is already open", async () => {
+  it("opens the project edit dialog from the header action", async () => {
     renderProjectDetail();
 
     await userEvent.click(screen.getByRole("button", { name: "Edit project" }));
 
-    await waitFor(() => expect(mocks.panelExpand).toHaveBeenCalled());
+    const dialog = await screen.findByRole("dialog", { name: "Edit project" });
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Launch Plan");
+    expect(within(dialog).getByLabelText("Description")).toBeInTheDocument();
+  });
+
+  it("saves the edited project information from the dialog", async () => {
+    const user = userEvent.setup();
+    renderProjectDetail();
+
+    await user.click(screen.getByRole("button", { name: "Edit project" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit project" });
+    const title = within(dialog).getByLabelText("Name");
+    await user.clear(title);
+    await user.type(title, "Updated plan");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(mocks.updateProject).toHaveBeenCalledWith("project-1", {
+        title: "Updated plan",
+        description: null,
+        icon: null,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit project" })).not.toBeInTheDocument());
   });
 
   it("shows the activity feed for ?tab=activity", async () => {

@@ -72,6 +72,8 @@
     "unsubscribe_action": "Отписаться от проекта",
     "toast_subscribed": "Подписка на проект оформлена",
     "toast_subscription_failed": "Не удалось обновить подписку",
+    "toast_project_updated": "Проект обновлен",
+    "toast_project_update_failed": "Не удалось обновить проект",
     "sidebar_tooltip": "Показать/скрыть правую панель",
     "edit_action": "Редактировать проект",
     "rename_action": "Переименовать проект",

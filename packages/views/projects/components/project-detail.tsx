@@ -25,6 +25,7 @@ import { useWorkspacePaths } from "@multica/core/paths";
 import type { BreakdownFilter } from "./project-progress-section";
 import { ProjectInsights } from "./project-insights";
 import { ProjectPropertiesPanel } from "./project-properties";
+import { ProjectEditDialog } from "./project-edit-dialog";
 import { ProjectActivityPage } from "./project-activity";
 import { getIssueSurfaceViewStore } from "@multica/core/issues/stores";
 import { issueScopeKey } from "@multica/core/issues/surface/scope";
@@ -256,7 +257,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         projectStatus: project.status,
       });
     }
-  }, [project?.id, project?.title, project?.description, project?.icon, project?.status, recordRecentContext, wsId]);
+  }, [project, recordRecentContext, wsId]);
   const issueScope = useMemo(
     () => ({ type: "project" as const, projectId }),
     [projectId],
@@ -351,6 +352,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   } = useAnimatedRightSidebarState(desktopSidebarInitialOpen);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const sidebarOpen = !breakpointReady ? false : isMobile ? mobileSidebarOpen : desktopSidebarOpen;
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [workflowSheetOpen, setWorkflowSheetOpen] = useState(false);
   // The flow panel is its own modal sheet; it can't stack over the mobile sidebar sheet.
   const openWorkflowSheet = useCallback(() => {
@@ -382,17 +384,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }, [beginDesktopSidebarToggle, breakpointReady, isMobile, sidebarRef]);
 
   const handleEditProject = useCallback(() => {
-    if (!breakpointReady) return;
-    if (isMobile) {
-      setMobileSidebarOpen(true);
-      return;
-    }
-
-    const panel = sidebarRef.current;
-    if (!panel) return;
-    if (panel.isCollapsed()) beginDesktopSidebarToggle(true);
-    window.requestAnimationFrame(() => panel.expand());
-  }, [beginDesktopSidebarToggle, breakpointReady, isMobile, sidebarRef]);
+    setEditDialogOpen(true);
+  }, []);
 
   useRightSidebarShortcut(rightSidebarShortcutTargetRef, handleToggleSidebar);
 
@@ -744,6 +737,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     {projectPage}
 
       <ProjectWorkflowSheet project={project} open={workflowSheetOpen} onOpenChange={setWorkflowSheetOpen} />
+      <ProjectEditDialog project={project} open={editDialogOpen} onOpenChange={setEditDialogOpen} />
       {archiveDialog}
 
       {/* Delete confirmation */}

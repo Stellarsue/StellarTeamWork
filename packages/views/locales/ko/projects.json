@@ -74,6 +74,8 @@
     "unsubscribe_action": "프로젝트 구독 취소",
     "toast_subscribed": "프로젝트 구독됨",
     "toast_subscription_failed": "구독을 업데이트하지 못했습니다",
+    "toast_project_updated": "프로젝트가 업데이트되었습니다",
+    "toast_project_update_failed": "프로젝트를 업데이트하지 못했습니다",
     "sidebar_tooltip": "오른쪽 사이드바 열기/닫기",
     "edit_action": "프로젝트 편집",
     "rename_action": "프로젝트 이름 변경",
