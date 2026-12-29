@@ -42,6 +42,7 @@ import { useCommentUploads } from "./use-comment-uploads";
 import { useIsGuest } from "@multica/core/permissions";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import { useQuickActionMenu } from "../hooks/use-quick-action-menu";
+import { COMPOSER_SEND_CLASS } from "../../common/composer-styles";
 
 // Types
 
@@ -361,7 +362,10 @@ function ReplyInput({
         {...dropZoneProps}
         {...focusProps}
         ref={bindComposer}
-        className="relative flex min-w-0 flex-1 flex-col"
+        className={cn(
+          "relative flex min-w-0 flex-1 flex-col rounded-4xl border border-surface-border bg-surface shadow-surface transition-[border-color,box-shadow]",
+          focused ? "border-foreground/25 ring-2 ring-ring/20" : "ring-0",
+        )}
         onFocusCapture={voice.onFocusCapture}
       >
         {draftKey && annotations.length > 0 && <>
@@ -453,14 +457,14 @@ function ReplyInput({
               size="sm"
               variant="destructive"
               // eslint-disable-next-line no-restricted-syntax -- composer send button, the one round button
-              className="rounded-full px-3"
+              className="h-[var(--button-height-lg)] rounded-full px-3"
               onClick={submit}
               disabled={!canSend || submitting || gate.uploading}
             >
               {t(($) => $.comment.restart_send)}
             </Button>
           ) : <SubmitButton
-            className={QUIET_SEND_CLASS}
+            className={cn(COMPOSER_SEND_CLASS, QUIET_SEND_CLASS)}
             onClick={submit}
             disabled={!canSend}
             loading={submitting}

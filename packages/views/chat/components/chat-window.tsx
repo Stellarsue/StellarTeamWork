@@ -72,6 +72,7 @@ import { useChatController } from "./use-chat-controller";
 import { createLogger } from "@multica/core/logger";
 import type { Agent, ChatSession, PendingChatTasksResponse } from "@multica/core/types";
 import { useT } from "../../i18n";
+import { COMPOSER_PILL_CLASS } from "../../common/composer-styles";
 
 const uiLogger = createLogger("chat.ui");
 const apiLogger = createLogger("chat.api");
@@ -469,7 +470,7 @@ export function ChatWindow() {
         onProjectChange={c.handleProjectChange}
         projectContextUnsupported={c.projectContextUnsupported}
         isProjectUpdating={c.isProjectUpdating}
-        leftAdornment={
+        rightAdornment={
           <AgentDropdown
             agents={c.availableAgents}
             activeAgent={activeAgent}
@@ -545,7 +546,7 @@ export function AgentDropdown({
       triggerRender={
         <button
           type="button"
-          className="flex min-w-0 max-w-full items-center gap-1 rounded-md px-1 py-1 cursor-pointer outline-none transition-colors hover:bg-accent aria-expanded:bg-accent"
+          className={`${COMPOSER_PILL_CLASS} flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 bg-muted/70 px-3 outline-none transition-colors aria-expanded:bg-muted`}
         />
       }
       trigger={
@@ -554,7 +555,7 @@ export function AgentDropdown({
             <ActorAvatar
               actorType="agent"
               actorId={activeAgent.id}
-              size="md"
+              size="sm"
               enableHoverCard
               showStatusDot
             />

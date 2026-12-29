@@ -16,6 +16,7 @@ import {
 import type { Project } from "@multica/core/types";
 import { ProjectIcon } from "../../projects/components/project-icon";
 import { useT } from "../../i18n";
+import { COMPOSER_CONTROL_CLASS } from "../../common/composer-styles";
 
 interface ChatAddMenuProps {
   /** Called with each selected file — the caller routes it through the
@@ -66,7 +67,7 @@ export function ChatAddMenu({
               size="icon-sm"
               disabled={disabled}
               label={t(($) => $.input.add_tooltip)}
-              className="text-muted-foreground"
+              className={`${COMPOSER_CONTROL_CLASS} rounded-4xl bg-muted/70 text-foreground hover:bg-muted`}
             >
               <Plus />
             </IconButton>

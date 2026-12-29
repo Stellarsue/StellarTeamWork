@@ -42,6 +42,7 @@ import { escapeMarkdownLabel } from "../../editor/utils/escape-markdown-label";
 import type { AgentSkillSummary, Attachment, Project } from "@multica/core/types";
 import { ProjectPicker } from "../../projects/components/project-picker";
 import { ClearablePillButton } from "../../common/pill-button";
+import { COMPOSER_CONTROL_CLASS, COMPOSER_SEND_CLASS } from "../../common/composer-styles";
 import { StorageLimitNotice } from "../../billing/storage-limit-notice";
 import { useT } from "../../i18n";
 import {
@@ -161,8 +162,10 @@ interface ChatInputProps {
   /** Skills the `/` picker lists. Omitted for composers that are not talking
    *  to a workspace agent (Agent Builder), which then have no `/` picker. */
   slashSkills?: AgentSkillSummary[];
-  /** Rendered at the bottom-left of the input bar — typically the agent picker. */
+  /** Rendered in the left action group for embedded surfaces that need one. */
   leftAdornment?: ReactNode;
+  /** Rendered beside the microphone and send controls — typically the agent picker. */
+  rightAdornment?: ReactNode;
   /** Chat @ suggestions: current/recent issue/project entries. */
   contextItems?: MentionItem[];
   /** The issue or project the page behind the composer shows. When set, the
@@ -222,6 +225,7 @@ export function ChatInput({
   agentName,
   slashSkills,
   leftAdornment,
+  rightAdornment,
   contextItems,
   pageContext,
   projects = [],
@@ -941,7 +945,7 @@ export function ChatInput({
           // composer without a definite height (percentage max-height would
           // then resolve to none).
           CHAT_COLUMN,
-          "relative flex min-h-16 max-h-96 flex-col rounded-lg border border-surface-border bg-surface transition-[border-color,box-shadow] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring/20",
+          "relative flex min-h-14 max-h-96 flex-col rounded-4xl border border-surface-border bg-surface shadow-surface transition-[border-color,box-shadow] focus-within:border-foreground/25 focus-within:ring-2 focus-within:ring-ring/20",
           // Visual + interaction lock when there's no agent. We don't
           // toggle ContentEditor's editable mode (Tiptap can't switch
           // cleanly post-mount, and the prop has been removed); instead
@@ -1026,7 +1030,7 @@ export function ChatInput({
             )}
           </div>
         )}
-        <div ref={editorAreaRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-2">
+        <div ref={editorAreaRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-2">
           <ContentEditor
             // See the editorKey / draftKey split note above — editor identity
             // intentionally tracks neither the session nor the agent.
@@ -1082,7 +1086,7 @@ export function ChatInput({
             className="mx-2 mb-1"
           />
         )}
-        <div className="relative flex items-center justify-between gap-1 px-1.5 pb-1.5 pt-0.5">
+        <div className="relative flex items-center justify-between gap-1.5 px-2 pb-2 pt-0.5">
           <ChatInputVoiceOverlay voice={voice} />
           <div
             aria-hidden={voice.showStrip || undefined}
@@ -1210,11 +1214,16 @@ export function ChatInput({
             aria-hidden={voice.showStrip || undefined}
             inert={voice.showStrip}
             className={cn(
-              "flex shrink-0 items-center gap-1 transition-opacity duration-150 motion-reduce:transition-none",
+              "flex min-w-0 shrink-0 items-center gap-1.5 transition-opacity duration-150 motion-reduce:transition-none",
               voice.showStrip && "pointer-events-none opacity-0",
             )}
           >
-            <VoiceMicButton voice={voice} />
+            {rightAdornment && (
+              <div className="min-w-0 max-w-48 shrink">
+                {rightAdornment}
+              </div>
+            )}
+            <VoiceMicButton voice={voice} className={COMPOSER_CONTROL_CLASS} />
             {pageContext && (
               <IconButton
                 type="button"
@@ -1228,6 +1237,7 @@ export function ChatInput({
               </IconButton>
             )}
             <SubmitButton
+              className={COMPOSER_SEND_CLASS}
               onClick={submit}
               disabled={hasNothingToSend || submitting || !!disabled || !!noAgent}
               loading={submitting}

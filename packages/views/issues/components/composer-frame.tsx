@@ -4,6 +4,7 @@ import { useState, type FocusEvent, type MouseEvent, type ReactNode } from "reac
 import { FileUploadButton } from "@multica/ui/components/common/file-upload-button";
 import { cn } from "@multica/ui/lib/utils";
 import { VoiceMicButton, VoiceStrip, type ComposerVoice } from "../../voice";
+import { COMPOSER_CONTROL_CLASS } from "../../common/composer-styles";
 
 /**
  * Shared by the issue comment box and thread replies: one line with attach
@@ -64,9 +65,9 @@ export function ComposerTools({ voice, onAttach }: { voice: ComposerVoice; onAtt
   return (
     <>
       <span className="contents" onMouseDown={(event) => event.preventDefault()}>
-        <FileUploadButton multiple onSelect={onAttach} />
+        <FileUploadButton multiple onSelect={onAttach} className={COMPOSER_CONTROL_CLASS} />
       </span>
-      <VoiceMicButton voice={voice} />
+      <VoiceMicButton voice={voice} className={COMPOSER_CONTROL_CLASS} />
     </>
   );
 }
