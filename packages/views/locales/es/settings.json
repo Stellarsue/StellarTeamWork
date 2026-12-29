@@ -736,7 +736,8 @@
       "accounts": "Cuentas",
       "rag_debug": "Depuración de RAG",
       "news_engine": "News engine",
-      "menu_management": "Gestión de menús"
+      "menu_management": "Gestión de menús",
+      "runtime_access": "Acceso a runtimes"
     },
     "groups": {
       "personal": "Personal",
@@ -746,7 +747,8 @@
       "rag": "RAG",
       "device": "Aplicación de escritorio",
       "user_management": "Gestión de cuentas",
-      "tools": "Tools"
+      "tools": "Tools",
+      "runtime_access": "Acceso a runtimes"
     },
     "navigate": "Ir a la página de configuración",
     "admin_only": "Solo los propietarios y administradores pueden cambiar esto",
@@ -755,6 +757,18 @@
     "search_empty": "Ningún ajuste coincide",
     "search_results_one": "{{count}} resultado",
     "search_results_other": "{{count}} resultados"
+  },
+  "runtime_access": {
+    "title": "Acceso a runtimes",
+    "description": "Elige qué miembros del espacio de trabajo pueden ver y usar cada runtime.",
+    "section_title": "Runtimes conectados",
+    "section_description": "Los miembros con acceso pueden vincular agentes a estos runtimes y ejecutar trabajo en ellos.",
+    "loading": "Cargando runtimes...",
+    "empty": "No hay runtimes conectados a este espacio de trabajo.",
+    "owner": "Propietario: {{name}}",
+    "owner_unknown": "Propietario no disponible",
+    "owner_only": "Solo el propietario del runtime puede cambiar el acceso.",
+    "usage_note": "El acceso al runtime controla la máquina. Los miembros también necesitan permiso para invocar un agente."
   },
   "rag_debug": {
   "title": "RAG debug",

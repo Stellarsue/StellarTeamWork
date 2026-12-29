@@ -383,6 +383,7 @@ describe("SettingsPage information architecture", () => {
       "Workspace",
       "Issues & workflow",
       "Connections & extensions",
+      "Runtime access",
       "Tools",
     ]);
     const personal = within(nav()).getByRole("region", { name: "Personal" });
@@ -397,6 +398,8 @@ describe("SettingsPage information architecture", () => {
     for (const name of ["Code", "Messaging", "MCP servers", "Multica MCP"]) {
       expect(within(connections).getByRole("link", { name })).toBeInTheDocument();
     }
+    const runtimeAccess = within(nav()).getByRole("region", { name: "Runtime access" });
+    expect(within(runtimeAccess).getByRole("link", { name: "Runtime access" })).toBeInTheDocument();
   });
 
   it("keeps retired pages out of navigation", () => {

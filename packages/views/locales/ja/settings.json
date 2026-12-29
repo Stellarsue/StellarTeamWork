@@ -730,7 +730,8 @@
       "accounts": "アカウント",
       "rag_debug": "RAG デバッグ",
       "news_engine": "News engine",
-      "menu_management": "メニュー管理"
+      "menu_management": "メニュー管理",
+      "runtime_access": "ランタイムアクセス"
     },
     "groups": {
       "personal": "個人",
@@ -740,7 +741,8 @@
       "rag": "RAG",
       "device": "このデバイス",
       "user_management": "アカウント管理",
-      "tools": "Tools"
+      "tools": "Tools",
+      "runtime_access": "ランタイムアクセス"
     },
     "navigate": "設定ページへ移動",
     "search": "設定を検索",
@@ -748,6 +750,18 @@
     "search_empty": "一致する設定はありません",
     "search_results_other": "{{count}} 件の結果",
     "admin_only": "オーナーと管理者のみ変更できます"
+  },
+  "runtime_access": {
+    "title": "ランタイムアクセス",
+    "description": "各ランタイムを表示して使用できるワークスペースメンバーを選択します。",
+    "section_title": "接続済みランタイム",
+    "section_description": "アクセスできるメンバーは、これらのランタイムにエージェントを割り当てて実行できます。",
+    "loading": "ランタイムを読み込み中...",
+    "empty": "このワークスペースには接続済みランタイムがありません。",
+    "owner": "所有者: {{name}}",
+    "owner_unknown": "所有者を取得できません",
+    "owner_only": "アクセスを変更できるのはランタイム所有者だけです。",
+    "usage_note": "ランタイムアクセスはマシンの使用権を制御します。実行するにはエージェントの呼び出し権限も必要です。"
   },
   "rag_debug": {
   "title": "RAG debug",

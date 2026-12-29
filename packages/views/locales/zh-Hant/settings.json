@@ -730,7 +730,8 @@
       "accounts": "帳號管理",
       "rag_debug": "RAG 偵錯",
       "news_engine": "新聞引擎",
-      "menu_management": "選單管理"
+      "menu_management": "選單管理",
+      "runtime_access": "執行環境存取"
     },
     "groups": {
       "personal": "個人",
@@ -740,7 +741,8 @@
       "rag": "RAG",
       "device": "本裝置",
       "user_management": "使用者管理",
-      "tools": "工具"
+      "tools": "工具",
+      "runtime_access": "執行環境存取"
     },
     "navigate": "前往設定頁面",
     "search": "搜尋設定",
@@ -748,6 +750,18 @@
     "search_empty": "沒有匹配的設定",
     "search_results_other": "{{count}} 個結果",
     "admin_only": "只有所有者和管理員可以修改"
+  },
+  "runtime_access": {
+    "title": "執行環境存取",
+    "description": "選擇工作區成員可以檢視和使用的執行環境。",
+    "section_title": "已連線的執行環境",
+    "section_description": "取得存取權的成員可以將 AI 代理繫結到這些執行環境並在其中執行工作。",
+    "loading": "正在載入執行環境...",
+    "empty": "此工作區尚未連線任何執行環境。",
+    "owner": "擁有者：{{name}}",
+    "owner_unknown": "無法取得擁有者",
+    "owner_only": "只有執行環境擁有者可以修改存取權限。",
+    "usage_note": "執行環境存取權限控制機器使用權。成員還需要具備 AI 代理呼叫權限，才能執行 AI 代理。"
   },
   "rag_debug": {
   "title": "RAG debug",

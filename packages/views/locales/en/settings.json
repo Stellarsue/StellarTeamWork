@@ -736,7 +736,8 @@
       "accounts": "Accounts",
       "rag_debug": "RAG debug",
       "news_engine": "News engine",
-      "menu_management": "Menu management"
+      "menu_management": "Menu management",
+      "runtime_access": "Runtime access"
     },
     "groups": {
       "personal": "Personal",
@@ -746,7 +747,8 @@
       "rag": "RAG",
       "device": "This device",
       "user_management": "User management",
-      "tools": "Tools"
+      "tools": "Tools",
+      "runtime_access": "Runtime access"
     },
     "navigate": "Go to settings page",
     "search": "Search settings",
@@ -755,6 +757,18 @@
     "search_results_one": "{{count}} result",
     "search_results_other": "{{count}} results",
     "admin_only": "Only owners and admins can change this"
+  },
+  "runtime_access": {
+    "title": "Runtime access",
+    "description": "Choose which workspace members can see and use each runtime.",
+    "section_title": "Connected runtimes",
+    "section_description": "Members with access can bind agents to these runtimes and run work on them.",
+    "loading": "Loading runtimes...",
+    "empty": "No runtimes are connected to this workspace.",
+    "owner": "Owner: {{name}}",
+    "owner_unknown": "Owner unavailable",
+    "owner_only": "Only the runtime owner can change access.",
+    "usage_note": "Runtime access controls the machine. Members also need permission to invoke an agent before they can run it."
   },
   "rag_debug": {
   "title": "RAG debug",

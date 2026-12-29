@@ -730,7 +730,8 @@
       "accounts": "账号管理",
       "rag_debug": "RAG 调试",
       "news_engine": "新闻引擎",
-      "menu_management": "菜单管理"
+      "menu_management": "菜单管理",
+      "runtime_access": "运行时访问"
     },
     "groups": {
       "personal": "个人",
@@ -740,7 +741,8 @@
       "rag": "RAG",
       "device": "本设备",
       "user_management": "用户管理",
-      "tools": "工具"
+      "tools": "工具",
+      "runtime_access": "运行时访问"
     },
     "navigate": "前往设置页面",
     "search": "搜索设置",
@@ -748,6 +750,18 @@
     "search_empty": "没有匹配的设置",
     "search_results_other": "{{count}} 个结果",
     "admin_only": "只有所有者和管理员可以修改"
+  },
+  "runtime_access": {
+    "title": "运行时访问",
+    "description": "选择工作区成员可以查看和使用的运行时。",
+    "section_title": "已连接的运行时",
+    "section_description": "获得访问权限的成员可以将智能体绑定到这些运行时并在上面运行任务。",
+    "loading": "正在加载运行时...",
+    "empty": "此工作区还没有已连接的运行时。",
+    "owner": "所有者：{{name}}",
+    "owner_unknown": "无法获取所有者",
+    "owner_only": "只有运行时所有者可以修改访问权限。",
+    "usage_note": "运行时访问权限控制机器使用权。成员还需要拥有智能体调用权限，才能运行智能体。"
   },
   "rag_debug": {
   "title": "RAG debug",

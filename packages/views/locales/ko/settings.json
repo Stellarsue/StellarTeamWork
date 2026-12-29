@@ -730,7 +730,8 @@
       "accounts": "계정",
       "rag_debug": "RAG 디버그",
       "news_engine": "News engine",
-      "menu_management": "메뉴 관리"
+      "menu_management": "메뉴 관리",
+      "runtime_access": "런타임 액세스"
     },
     "groups": {
       "personal": "개인",
@@ -740,7 +741,8 @@
       "rag": "RAG",
       "device": "이 기기",
       "user_management": "계정 관리",
-      "tools": "Tools"
+      "tools": "Tools",
+      "runtime_access": "런타임 액세스"
     },
     "navigate": "설정 페이지로 이동",
     "search": "설정 검색",
@@ -748,6 +750,18 @@
     "search_empty": "일치하는 설정이 없습니다",
     "search_results_other": "결과 {{count}}개",
     "admin_only": "소유자와 관리자만 변경할 수 있습니다"
+  },
+  "runtime_access": {
+    "title": "런타임 액세스",
+    "description": "각 런타임을 보고 사용할 수 있는 워크스페이스 구성원을 선택합니다.",
+    "section_title": "연결된 런타임",
+    "section_description": "액세스 권한이 있는 구성원은 이 런타임에 에이전트를 연결하고 작업을 실행할 수 있습니다.",
+    "loading": "런타임을 불러오는 중...",
+    "empty": "이 워크스페이스에 연결된 런타임이 없습니다.",
+    "owner": "소유자: {{name}}",
+    "owner_unknown": "소유자를 불러올 수 없음",
+    "owner_only": "액세스 권한은 런타임 소유자만 변경할 수 있습니다.",
+    "usage_note": "런타임 액세스는 머신 사용 권한을 제어합니다. 실행하려면 에이전트 호출 권한도 필요합니다."
   },
   "rag_debug": {
   "title": "RAG debug",

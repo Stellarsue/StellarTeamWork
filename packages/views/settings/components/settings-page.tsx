@@ -13,6 +13,7 @@ import {
   Lock,
   MessagesSquare,
   Mic,
+  Network,
   Newspaper,
   Palette,
   Plug,
@@ -68,6 +69,7 @@ import { McpTab } from "./mcp-tab";
 import { MulticaMcpTab } from "./multica-mcp-tab";
 import { BillingTab } from "./billing-tab";
 import { NewsEngineTab } from "./news-engine-tab";
+import { RuntimeAccessSettingsTab } from "./runtime-access-tab";
 import {
   SETTINGS_ANCHOR_ATTR,
   SettingsHeaderContext,
@@ -320,6 +322,19 @@ export function SettingsPage({
                   }),
                 ]
               : []),
+          ],
+        },
+        {
+          key: "runtime-access",
+          label: t(($) => $.page.groups.runtime_access),
+          entries: [
+            entry(
+              "runtime-access",
+              t(($) => $.page.tabs.runtime_access),
+              Network,
+              <RuntimeAccessSettingsTab />,
+              { adminOnly: true },
+            ),
           ],
         },
         {
