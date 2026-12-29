@@ -73,6 +73,11 @@ vi.mock("@multica/core/permissions", () => ({
   useAgentPermissions: () => ({ canEdit: { allowed: true } }),
 }));
 
+vi.mock("@multica/core/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@multica/core/hooks")>()),
+  useWorkspaceId: () => "ws-1",
+}));
+
 vi.mock("@multica/core/workspace/queries", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@multica/core/workspace/queries")>()),
   cacheAgentResponse: vi.fn(),

@@ -1257,7 +1257,7 @@ export function ChatInput({
           <ChatInputVoiceOverlay voice={voice} />
           <div
             data-slot="chat-input-row"
-            className="flex min-h-14 items-stretch gap-1 px-2 py-2.5 @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
+            className="flex items-stretch gap-1 px-2 py-[9px] @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
           >
             <div
               aria-hidden={voice.showStrip || undefined}
