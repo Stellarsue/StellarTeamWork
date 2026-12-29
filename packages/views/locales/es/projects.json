@@ -221,7 +221,7 @@
     "repository": "Repositorio",
     "loading": "Cargando commits...",
     "empty": "No se encontraron commits en este repositorio.",
-    "unavailable": "El historial de Git de las carpetas locales está disponible en la aplicación de escritorio.",
+    "unavailable": "El historial de Git de esta carpeta local aún no se ha sincronizado. Abre este proyecto en la aplicación de escritorio para sincronizarlo.",
     "not_repo": "Esta carpeta no es un repositorio de Git.",
     "error": "No se pudo cargar el historial de Git.",
     "refresh": "Actualizar historial de Git",

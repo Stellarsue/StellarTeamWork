@@ -217,7 +217,7 @@
     "repository": "代码仓库",
     "loading": "正在加载提交记录...",
     "empty": "该仓库还没有提交记录。",
-    "unavailable": "本地文件夹的 Git 记录只能在桌面端查看。",
+    "unavailable": "本地文件夹的 Git 记录尚未同步。请在桌面端打开此项目以同步记录。",
     "not_repo": "这个文件夹不是 Git 仓库。",
     "error": "无法加载 Git 提交记录。",
     "refresh": "刷新 Git 提交记录",

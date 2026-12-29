@@ -1,4 +1,6 @@
 
+import type { ProjectGitCommit } from "./project-git-history";
+
 export type ProjectStatus = "planned" | "in_progress" | "paused" | "completed" | "cancelled";
 
 export type ProjectPriority = "urgent" | "high" | "medium" | "low" | "none";
@@ -216,7 +218,7 @@ export interface ListProjectsResponse {
 // Known types (UI must default-case unknown server-side additions):
 //   - github_repo: cloud-side git checkout, ref = { url, ref?, default_branch_hint?, sparse_paths? }
 //   - local_directory: agent execution on a specific daemon,
-//     ref = { local_path, daemon_id, label?, execution_mode? }
+//     ref = { local_path, daemon_id, label?, execution_mode?, git_history? }
 export type ProjectResourceType = "github_repo" | "local_directory";
 
 export interface GithubRepoResourceRef {
@@ -251,6 +253,8 @@ export interface LocalDirectoryResourceRef {
   daemon_id: string;
   label?: string;
   execution_mode?: LocalDirectoryExecutionMode;
+  /** Last snapshot read by a desktop client, used by web clients. */
+  git_history?: ProjectGitCommit[];
 }
 
 export type ProjectResourceRef =

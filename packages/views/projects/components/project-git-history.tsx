@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ExternalLink,
@@ -22,6 +23,8 @@ import type {
   ProjectGitCommit,
   ProjectResource,
 } from "@multica/core/types";
+import { useUpdateProjectResource } from "@multica/core/projects";
+import { useWorkspaceId } from "@multica/core/hooks";
 import { cn } from "@multica/ui/lib/utils";
 import { repoShortLabel } from "../../common/github-url";
 import { readLocalGitHistory } from "../../platform";
@@ -51,6 +54,7 @@ type HistoryState = "ready" | "not_repo" | "unavailable";
 interface GitHistoryQueryResult {
   commits: ProjectGitCommit[];
   state: HistoryState;
+  source?: "live" | "snapshot";
 }
 
 interface GithubCommitApiRow {
@@ -141,13 +145,17 @@ async function loadGithubHistory(resource: GithubResource): Promise<GitHistoryQu
 async function loadLocalHistory(
   resource: LocalDirectoryResource,
 ): Promise<GitHistoryQueryResult> {
+  const cachedHistory = resource.resource_ref.git_history;
   const result = parseWithFallback(
     await readLocalGitHistory(resource.resource_ref.local_path, 8),
     LocalGitHistoryResultSchema,
     emptyLocalGitHistory,
     { endpoint: "desktop local repository commits" },
   );
-  if (result.ok) return { commits: result.commits, state: "ready" };
+  if (result.ok) return { commits: result.commits, state: "ready", source: "live" };
+  if (result.reason === "unsupported" && Array.isArray(cachedHistory)) {
+    return { commits: cachedHistory, state: "ready", source: "snapshot" };
+  }
   if (result.reason === "not_repo") return { commits: [], state: "not_repo" };
   if (result.reason === "unsupported") return { commits: [], state: "unavailable" };
   throw new Error(result.error || "Unable to read local Git history");
@@ -282,14 +290,54 @@ function CommitRow({
   );
 }
 
-export function ProjectGitHistorySection({ resource }: { resource: GitResource }) {
+export function ProjectGitHistorySection({
+  resource,
+  readOnly = false,
+}: {
+  resource: GitResource;
+  readOnly?: boolean;
+}) {
   const { t } = useT("projects");
+  const wsId = useWorkspaceId();
+  const updateResource = useUpdateProjectResource(wsId, resource.project_id);
+  const syncKey = useRef<string | null>(null);
   const query = useQuery({
     queryKey: ["project-git-history", resourceKey(resource)],
     queryFn: () => loadHistory(resource),
     staleTime: 60_000,
     retry: false,
   });
+
+  useEffect(() => {
+    if (
+      readOnly ||
+      isGithubResource(resource) ||
+      query.data?.source !== "live"
+    ) {
+      return;
+    }
+
+    const commits = query.data.commits;
+    const existing = resource.resource_ref.git_history;
+    if (JSON.stringify(existing) === JSON.stringify(commits)) return;
+
+    const nextKey = `${resource.id}:${JSON.stringify(commits)}`;
+    if (syncKey.current === nextKey) return;
+    syncKey.current = nextKey;
+
+    void updateResource
+      .mutateAsync({
+        resourceId: resource.id,
+        data: {
+          resource_ref: {
+            ...resource.resource_ref,
+            git_history: commits,
+          },
+        },
+      })
+      .catch(() => undefined);
+  }, [query.data, readOnly, resource, updateResource]);
+
   const commits = query.data?.commits ?? [];
   const graph = buildGitGraph(commits);
   const graphWidth = Math.max(

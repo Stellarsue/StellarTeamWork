@@ -74,20 +74,10 @@ function formatChatTime(dateStr: string, locale: string): string {
   return d.toLocaleDateString(locale);
 }
 
-// Collapse a (possibly markdown / multi-line) message into a one-line preview.
-function toPreview(content: string): string {
-  return content
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/[#*`>~]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /**
- * IM-style conversation list: each row is agent avatar + session title + agent
- * name + last-message preview + time, with a red unread *count* badge. An
- * in-flight agent shows a "typing…" indicator; a failed last reply shows a
- * destructive hint. Rows are rendered in the server's order (most-recent
+ * IM-style conversation list: each row is a session title and time, with a red
+ * unread *count* badge. An in-flight agent shows a status indicator. Rows are
+ * rendered in the server's order (most-recent
  * activity first). A row can be renamed from its ⋯/right-click menu or by
  * double-clicking its title.
  *
@@ -370,56 +360,11 @@ export function ChatThreadList({
     const isConfirmingAction = isConfirmingDelete || isConfirmingStop;
     const isRenaming = renamingId === session.id;
     const titleText = session.title?.trim() || t(($) => $.window.untitled);
+    const rowLabel = agentName ? `${titleText} · ${agentName}` : titleText;
     const last = session.last_message ?? null;
     const timeText = last
       ? formatChatTime(last.created_at, locale)
       : formatChatTime(session.updated_at, locale);
-
-    // The second line: typing/waiting → failed → preview.
-    let previewNode: React.ReactNode;
-    if (isRunning && agentOffline) {
-      // Task is queued but the agent is offline — it will run once the agent
-      // is back. Show a static "waiting", not an animated "typing".
-      previewNode = (
-        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <Clock className="size-3 shrink-0" />
-          <span className="truncate">{t(($) => $.list.waiting)}</span>
-        </span>
-      );
-    } else if (isRunning) {
-      previewNode = (
-        <span className="flex min-w-0 items-center gap-1.5 text-success">
-          <Spinner aria-hidden className="size-3" />
-          <span className="truncate">{t(($) => $.list.typing)}</span>
-        </span>
-      );
-    } else if (last?.failure_reason) {
-      previewNode = <span className="block truncate text-destructive">{t(($) => $.list.failed)}</span>;
-    } else if (last?.message_kind === "wakeup") {
-      previewNode = (
-        <span className="block truncate italic text-muted-foreground">
-          {t(($) => $.list.wakeup_preview)}
-        </span>
-      );
-    } else if (last?.message_kind === "no_response") {
-      // A no_response turn stores a non-empty English fallback as its content,
-      // so the preview is never blank even on older clients; new clients show a
-      // localized, italic hint instead of that fallback text (MUL-4351).
-      previewNode = (
-        <span className="block truncate italic text-muted-foreground">
-          {t(($) => $.list.no_response_preview)}
-        </span>
-      );
-    } else if (last) {
-      previewNode = (
-        <span className={cn("block truncate", unread > 0 ? "text-foreground" : "text-muted-foreground")}>
-          {last.role === "user" ? t(($) => $.list.you_prefix) : ""}
-          {toPreview(last.content)}
-        </span>
-      );
-    } else {
-      previewNode = <span className="block truncate text-muted-foreground">{t(($) => $.list.no_messages)}</span>;
-    }
 
     const rowActions = rowActionsFor(session);
     const menuActions = menuActionsFor(session);
@@ -428,6 +373,7 @@ export function ChatThreadList({
       <div
         key={session.id}
         data-chat-thread-row={session.id}
+        aria-label={rowLabel}
         aria-current={isCurrent ? "true" : undefined}
         tabIndex={0}
         onPointerEnter={() => {
@@ -501,6 +447,12 @@ export function ChatThreadList({
                 className="size-3 shrink-0 text-brand"
               />
             )}
+            {isRunning &&
+              (agentOffline ? (
+                <Clock aria-label={t(($) => $.list.waiting)} className="size-3 shrink-0 text-muted-foreground" />
+              ) : (
+                <Spinner aria-label={t(($) => $.list.typing)} className="size-3 shrink-0 text-success" />
+              ))}
             {isRenaming ? (
               <div className="min-w-0 flex-1">
                 <SessionRenameInput
@@ -529,12 +481,20 @@ export function ChatThreadList({
                 {titleText}
               </span>
             )}
+            {unread > 0 && (
+              <span
+                aria-label={t(($) => $.session_history.row_subtitle.new_reply)}
+                className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[oklch(0.62_0.14_18)] px-1 text-micro font-semibold text-white"
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
             <span className="ml-auto shrink-0 text-micro text-muted-foreground">{timeText}</span>
           </div>
 
-          {/* Line 2: preview + unread badge, or an inline confirm prompt */}
-          <div className="mt-0.5 flex items-center gap-2">
-            {isConfirmingDelete ? (
+          {isConfirmingAction && (
+            <div className="mt-0.5 flex items-center gap-2">
+              {isConfirmingDelete ? (
                 <ConfirmRow
                   label={t(($) => $.session_history.delete_dialog.title)}
                   cancelText={t(($) => $.session_history.delete_dialog.cancel)}
@@ -560,34 +520,9 @@ export function ChatThreadList({
                   onCancel={() => setConfirmingStopId(null)}
                   onConfirm={() => handleConfirmStop(session, pendingTask)}
                 />
-              ) : (
-                <>
-                  <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-caption">
-                    {agentName && (
-                      <>
-                        <span className="max-w-[40%] shrink-0 truncate font-medium text-muted-foreground">
-                          {agentName}
-                        </span>
-                        <span aria-hidden="true" className="shrink-0 text-faint-foreground">
-                          ·
-                        </span>
-                      </>
-                    )}
-                    <div className="min-w-0 flex-1 overflow-hidden">{previewNode}</div>
-                  </div>
-                  {unread > 0 && (
-                    <span
-                      aria-label={t(($) => $.session_history.row_subtitle.new_reply)}
-                      // Softer, warmer red than the vivid `destructive` token —
-                      // an IM unread badge, not an error.
-                      className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[oklch(0.62_0.14_18)] px-1 text-micro font-semibold text-white"
-                    >
-                      {unread > 99 ? "99+" : unread}
-                    </span>
-                  )}
-                </>
-              )}
+              ) : null}
             </div>
+          )}
         </div>
 
         {/* Compact action menu — the touch equivalent of the hover strip
@@ -672,7 +607,8 @@ export function ChatThreadList({
 
   type FolderTreeItem =
     | { kind: "folder"; folder: ChatFolder }
-    | { kind: "session"; session: ChatSession };
+    | { kind: "session"; session: ChatSession }
+    | { kind: "section"; label: string };
 
   const folderTreeItems = (archived: boolean): FolderTreeItem[] => {
     const items: FolderTreeItem[] = [];
@@ -684,6 +620,9 @@ export function ChatThreadList({
           items.push({ kind: "session", session });
         }
       }
+    }
+    if (!archived && unassigned.length > 0) {
+      items.push({ kind: "section", label: t(($) => $.folders.latest_chats) });
     }
     for (const session of unassigned) items.push({ kind: "session", session });
     return items;
@@ -745,11 +684,19 @@ export function ChatThreadList({
             defaultItemHeight={CHAT_SESSION_ROW_HEIGHT}
             increaseViewportBy={200}
             computeItemKey={(_, item) =>
-              item.kind === "folder" ? `folder:${item.folder.id}` : `session:${item.session.id}`
+              item.kind === "folder"
+                ? `folder:${item.folder.id}`
+                : item.kind === "section"
+                  ? `section:${archived ? "archived" : "history"}:unassigned`
+                  : `session:${item.session.id}`
             }
             itemContent={(_, item) =>
               item.kind === "folder" ? (
                 renderFolderHeader(item.folder)
+              ) : item.kind === "section" ? (
+                <div className="px-2 py-2 text-caption font-medium text-muted-foreground">
+                  {item.label}
+                </div>
               ) : (
                 <div className="ml-1 pl-1">
                   {renderRow(item.session)}

@@ -20,7 +20,9 @@ const TEST_RESOURCES = {
 // where an ALREADY configured agent gets edited, still offering a model whose
 // every run 400s. That asymmetry is what this file exists to prevent.
 const CLAUDE_CATALOG: RuntimeModelsResult = {
-  models: [{ id: "claude-fable-5", label: "Fable", provider: "anthropic" }],
+  models: [
+    { id: "claude-fable-5", label: "Fable", provider: "anthropic", default: true },
+  ],
   unavailableModels: [
     {
       id: "cc-update-required-1",
@@ -111,6 +113,14 @@ describe("ModelPicker (inspector)", () => {
     openPicker(container);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Fable")).toBeTruthy();
+  });
+
+  it("shows the catalog default label when no model override is set", async () => {
+    const { container } = renderPicker(undefined, "", "compact");
+
+    await waitFor(() =>
+      expect(container.querySelector("button")).toHaveTextContent("Fable"),
+    );
   });
 
   it("shows the discovery failure and keeps manual model selection available", async () => {

@@ -9,6 +9,7 @@
   },
   "folders": {
     "title": "聊天文件夹",
+    "latest_chats": "最新的聊天",
     "new_folder": "新建文件夹",
     "new_chat": "在文件夹中新建聊天",
     "empty": "还没有聊天文件夹",

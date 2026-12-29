@@ -9,6 +9,7 @@
   },
   "folders": {
     "title": "Chat folders",
+    "latest_chats": "Conversas recentes",
     "new_folder": "New folder",
     "new_chat": "New chat in folder",
     "empty": "No chat folders yet",

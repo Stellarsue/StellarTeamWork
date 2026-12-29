@@ -217,7 +217,7 @@
     "repository": "程式碼儲存庫",
     "loading": "正在載入提交記錄...",
     "empty": "此儲存庫沒有提交記錄。",
-    "unavailable": "本機資料夾的 Git 記錄只能在桌面版查看。",
+    "unavailable": "此本機資料夾的 Git 記錄尚未同步。請在桌面版開啟此專案以同步記錄。",
     "not_repo": "此資料夾不是 Git 儲存庫。",
     "error": "無法載入 Git 提交記錄。",
     "refresh": "重新整理 Git 提交記錄",

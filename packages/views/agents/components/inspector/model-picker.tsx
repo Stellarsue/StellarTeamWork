@@ -80,6 +80,11 @@ export function ModelPicker({
     () => runtimeModelOptions(configuredModel, modelsQuery.data?.models),
     [configuredModel, modelsQuery.data],
   );
+  const selectedModelId =
+    value ||
+    configuredModel ||
+    selectableModels.find((model) => model.default)?.id ||
+    "";
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
     if (!s) return selectableModels;
@@ -96,7 +101,7 @@ export function ModelPicker({
   const canCreate = trimmedSearch.length > 0 && !exactMatch;
 
   const selectedModelLabel = selectableModels.find(
-    (model) => model.id === (value || configuredModel),
+    (model) => model.id === selectedModelId,
   )?.label;
   const triggerLabel = isCompact
     ? selectedModelLabel || value || configuredModel || t(($) => $.pickers.model_default)
@@ -259,7 +264,7 @@ export function ModelPicker({
         filtered.map((m) => (
           <PickerItem
             key={m.id}
-            selected={m.id === (value || configuredModel)}
+            selected={m.id === selectedModelId}
             onClick={() => void select(m.id)}
             // Tooltip carries the canonical model id even when the chip
             // shows the friendlier label, so users can always see what

@@ -351,7 +351,7 @@ function ReplyInput({
       recipients: <CommentTriggerChips recipients={recipients} blocked={triggerPreview.blocked}
         hasAllMembersMention={triggerPreview.hasAllMembersMention} draftContent={composedContent} onActionChange={setAction} />,
     })}
-    <div className="group/editor flex items-start gap-2.5">
+    <div className="group/editor flex items-start gap-3">
       <ActorAvatar
         actorType={avatarType}
         actorId={avatarId}
@@ -359,11 +359,12 @@ function ReplyInput({
         className="mt-0.5 shrink-0"
       />
       <div
+        data-mc="reply-composer"
         {...dropZoneProps}
         {...focusProps}
         ref={bindComposer}
         className={cn(
-          "relative flex min-w-0 flex-1 flex-col rounded-4xl border border-surface-border bg-surface shadow-surface transition-[border-color,box-shadow]",
+          "relative flex min-w-0 flex-1 flex-col rounded-2xl border border-surface-border bg-surface shadow-surface transition-[border-color,box-shadow]",
           focused ? "border-foreground/25 ring-2 ring-ring/20" : "ring-0",
         )}
         onFocusCapture={voice.onFocusCapture}
@@ -373,7 +374,7 @@ function ReplyInput({
           <ReplyAnnotations draftKey={draftKey} annotations={annotations}
             disabled={submitting} onEditAnnotation={onEditAnnotation} />
         </>}
-        <div className="flex min-h-0 flex-1 items-center">
+        <div className="flex min-h-0 flex-1 items-center gap-2 px-3 py-2">
         {/* Lock the editor while the reply is in flight — see CommentInput. */}
         {lazy.active && (
         <div
@@ -432,7 +433,7 @@ function ReplyInput({
             <p className="text-muted-foreground">{placeholderText}</p>
           </div>
         )}
-        {!expanded && <ComposerIdleTools className="-my-1" voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} />}
+        {!expanded && <ComposerIdleTools className="shrink-0" voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} />}
         </div>
         <VoiceHud voice={voice} />
         <VoiceSetupDialog voice={voice} />
@@ -441,7 +442,7 @@ function ReplyInput({
           <StorageLimitNotice refusal={storageRefusal} onDismiss={dismissStorageRefusal} className="mt-1" />
         )}
         {expanded && <ComposerToolbar
-          className="mt-1 animate-in fade-in slide-in-from-top-1 duration-150"
+          className="mt-0 border-t border-surface-border/70 px-3 py-2 animate-in fade-in slide-in-from-top-1 duration-150"
           voice={voice}
           hasRecipients={showsTriggerChips}
           recipients={<CommentTriggerChips

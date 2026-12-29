@@ -221,7 +221,7 @@
     "repository": "Repository",
     "loading": "Loading commits...",
     "empty": "No commits found in this repository.",
-    "unavailable": "Git history for local folders is available in the desktop app.",
+    "unavailable": "Git history for this local folder has not been synced yet. Open this project in the desktop app to sync it.",
     "not_repo": "This folder is not a Git repository.",
     "error": "Couldn't load Git history.",
     "refresh": "Refresh Git history",

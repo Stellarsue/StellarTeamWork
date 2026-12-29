@@ -663,6 +663,9 @@ describe("comment composers", () => {
     const { container } = renderReplyInput();
 
     expect(screen.getByTestId("reply-composer-shell")).toHaveTextContent("Leave a reply...");
+    const composer = container.querySelector('[data-mc="reply-composer"]');
+    expect(composer).toHaveClass("rounded-2xl");
+    expect(screen.getByTestId("reply-composer-shell").parentElement).toHaveClass("px-3", "py-2");
     activateComposer("reply-composer-shell");
     expect(screen.getByPlaceholderText("Leave a reply...")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Attach file" })).toBeInTheDocument();

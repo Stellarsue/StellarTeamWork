@@ -149,11 +149,24 @@ const (
 // keeps the historical one-task-at-a-time behavior, worktree gives each task an
 // isolated git worktree so tasks run concurrently.
 type localDirectoryRef struct {
-	LocalPath     string `json:"local_path"`
-	DaemonID      string `json:"daemon_id"`
-	Label         string `json:"label,omitempty"`
-	ExecutionMode string `json:"execution_mode,omitempty"`
+	LocalPath     string                     `json:"local_path"`
+	DaemonID      string                     `json:"daemon_id"`
+	Label         string                     `json:"label,omitempty"`
+	ExecutionMode string                     `json:"execution_mode,omitempty"`
+	GitHistory    *[]localDirectoryGitCommit `json:"git_history,omitempty"`
 }
+
+type localDirectoryGitCommit struct {
+	SHA        string   `json:"sha"`
+	ShortSHA   string   `json:"short_sha"`
+	ParentSHAs []string `json:"parent_shas"`
+	Message    string   `json:"message"`
+	AuthorName string   `json:"author_name"`
+	AuthoredAt *string  `json:"authored_at"`
+	URL        *string  `json:"url"`
+}
+
+const localDirectoryGitHistoryMaxCommits = 20
 
 // requireWorktreeCapableDaemon rejects saving a local_directory ref that asks
 // for execution_mode=worktree while the daemon owning the path is too old to
@@ -316,6 +329,11 @@ func validateLocalDirectoryRef(ref json.RawMessage) (json.RawMessage, error) {
 		return nil, fmt.Errorf("local_directory: execution_mode must be %q or %q, got %q",
 			localDirectoryModeInPlace, localDirectoryModeWorktree, payload.ExecutionMode)
 	}
+	if payload.GitHistory != nil &&
+		len(*payload.GitHistory) > localDirectoryGitHistoryMaxCommits {
+		trimmed := (*payload.GitHistory)[:localDirectoryGitHistoryMaxCommits]
+		payload.GitHistory = &trimmed
+	}
 	out, err := json.Marshal(payload)
 	if err != nil {
 		return nil, err
@@ -356,6 +374,31 @@ func localDirectoryRefDiffersOnlyByLabel(a, b json.RawMessage) bool {
 			return nil, false
 		}
 		delete(fields, "label")
+		return fields, true
+	}
+	left, ok := strip(a)
+	if !ok {
+		return false
+	}
+	right, ok := strip(b)
+	if !ok {
+		return false
+	}
+	return reflect.DeepEqual(left, right)
+}
+
+// localDirectoryRefDiffersOnlyByLabelOrGitHistory reports whether a ref only
+// changes display metadata, not where or how tasks run. Git history snapshots
+// are refreshed by the desktop client and must not re-run the worktree
+// capability gate for an already-saved resource.
+func localDirectoryRefDiffersOnlyByLabelOrGitHistory(a, b json.RawMessage) bool {
+	strip := func(raw json.RawMessage) (map[string]any, bool) {
+		var fields map[string]any
+		if err := json.Unmarshal(raw, &fields); err != nil {
+			return nil, false
+		}
+		delete(fields, "label")
+		delete(fields, "git_history")
 		return fields, true
 	}
 	left, ok := strip(a)
@@ -737,13 +780,16 @@ func (h *Handler) UpdateProjectResource(w http.ResponseWriter, r *http.Request) 
 	refRenameOnly := refProvided &&
 		existing.ResourceType == "local_directory" &&
 		localDirectoryRefDiffersOnlyByLabel(nextRef, existing.ResourceRef)
+	refMetadataOnly := refProvided &&
+		existing.ResourceType == "local_directory" &&
+		localDirectoryRefDiffersOnlyByLabelOrGitHistory(nextRef, existing.ResourceRef)
 
 	// Gate only when the caller is actually changing what would run: a label or
 	// position update — including an old client's rename, which carries the ref
 	// along — must not start failing because the daemon's registration drifted
 	// after the mode was legitimately saved. The row already says worktree; the
 	// claim gate is what stops it from running somewhere that cannot.
-	if refProvided && !refRenameOnly {
+	if refProvided && !refMetadataOnly {
 		if !requireWorktreeCapableDaemon(w, r, qtx, project.WorkspaceID, existing.ResourceType, nextRef) {
 			return
 		}

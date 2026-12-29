@@ -9,6 +9,7 @@
   },
   "folders": {
     "title": "Chat folders",
+    "latest_chats": "최신 채팅",
     "new_folder": "New folder",
     "new_chat": "New chat in folder",
     "empty": "No chat folders yet",

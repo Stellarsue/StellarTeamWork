@@ -221,7 +221,7 @@
     "repository": "Repositório",
     "loading": "Carregando commits...",
     "empty": "Nenhum commit encontrado neste repositório.",
-    "unavailable": "O histórico do Git de pastas locais está disponível no aplicativo para desktop.",
+    "unavailable": "O histórico do Git desta pasta local ainda não foi sincronizado. Abra este projeto no aplicativo para desktop para sincronizá-lo.",
     "not_repo": "Esta pasta não é um repositório Git.",
     "error": "Não foi possível carregar o histórico do Git.",
     "refresh": "Atualizar histórico do Git",

@@ -289,7 +289,9 @@ export function ProjectResourcesSection({
           </ObjectSectionCard>
         )}
       </ObjectSection>
-      {gitResource ? <ProjectGitHistorySection resource={gitResource} /> : null}
+      {gitResource ? (
+        <ProjectGitHistorySection resource={gitResource} readOnly={readOnly} />
+      ) : null}
     </>
   );
 }

@@ -189,6 +189,29 @@ describe("ChatThreadList folder tree", () => {
     expect(onStartNewChatInFolder).toHaveBeenCalledWith(folder.id);
   });
 
+  it("labels unassigned chats as latest and shows titles without message previews", () => {
+    renderList(null, {
+      folders: [folder],
+      renderedSessions: [
+        makeSession({
+          id: "unassigned-chat",
+          last_message: {
+            content: "This private message should stay out of the history row",
+            role: "user",
+            created_at: "2026-07-08T03:00:00Z",
+          },
+        }),
+      ],
+    });
+
+    expect(screen.getByText(enChat.folders.latest_chats)).toBeInTheDocument();
+    expect(screen.getByText("Chat unassigned-chat")).toBeInTheDocument();
+    expect(
+      screen.queryByText("This private message should stay out of the history row"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+  });
+
   it("keeps the folder creation action visible for an empty history", () => {
     const onCreateFolder = vi.fn();
     renderList(null, { folders: [], renderedSessions: [], onCreateFolder });
@@ -260,8 +283,8 @@ describe("ChatThreadList archive delegation", () => {
   });
 });
 
-describe("ChatThreadList no_response preview (MUL-4351)", () => {
-  it("shows a localized 'no text reply' preview instead of the fallback body", () => {
+describe("ChatThreadList history row content", () => {
+  it("shows the session title without exposing a no_response body", () => {
     const session = makeSession({
       id: "nr1",
       last_message: {
@@ -272,8 +295,8 @@ describe("ChatThreadList no_response preview (MUL-4351)", () => {
       },
     });
     renderList(null, { renderedSessions: [session] });
-    expect(screen.getByText(enChat.list.no_response_preview)).toBeInTheDocument();
-    // The stored English fallback body must not leak into the preview.
+    expect(screen.getByText("Chat nr1")).toBeInTheDocument();
+    expect(screen.queryByText(enChat.list.no_response_preview)).not.toBeInTheDocument();
     expect(
       screen.queryByText("The agent finished this turn without a text reply."),
     ).not.toBeInTheDocument();
@@ -281,7 +304,7 @@ describe("ChatThreadList no_response preview (MUL-4351)", () => {
 });
 
 describe("ChatThreadList agent identity", () => {
-  it("shows and bounds the resolved agent name without replacing the preview", () => {
+  it("keeps the resolved agent name out of the visual history row", () => {
     const longName = "A very long agent name that must not take over the conversation row";
     const longNameAgent = { id: "agent-1", name: longName } as unknown as Agent;
     const session = makeSession({
@@ -298,13 +321,14 @@ describe("ChatThreadList agent identity", () => {
       renderedAgents: [longNameAgent],
     });
 
-    const name = screen.getByText(longName);
-    expect(name.className).toContain("max-w-[40%]");
-    expect(name.className).toContain("truncate");
-    expect(screen.getByText("Latest project update")).toBeInTheDocument();
+    expect(screen.queryByText(longName)).not.toBeInTheDocument();
+    expect(screen.queryByText("Latest project update")).not.toBeInTheDocument();
+    expect(
+      document.querySelector(`[aria-label="Chat agent-name · ${longName}"]`),
+    ).toBeInTheDocument();
   });
 
-  it("keeps the existing preview when the session agent is unavailable", () => {
+  it("shows only the title when the session agent is unavailable", () => {
     const session = makeSession({
       id: "missing-agent",
       agent_id: "missing-agent-id",
@@ -318,7 +342,8 @@ describe("ChatThreadList agent identity", () => {
     renderList(null, { renderedSessions: [session] });
 
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
-    expect(screen.getByText("Still identifiable by its preview")).toBeInTheDocument();
+    expect(screen.getByText("Chat missing-agent")).toBeInTheDocument();
+    expect(screen.queryByText("Still identifiable by its preview")).not.toBeInTheDocument();
   });
 });
 

@@ -102,11 +102,18 @@ function ChatAgentExecutionControlsInner({
   const settingsLabel = `${modelLabel} / ${thinkingLabel}`;
   const models = modelsResult?.models ?? [];
   const configuredModel = runtimeDefaultModel?.trim() || "";
+  const selectableModels = runtimeModelOptions(
+    configuredModel,
+    modelsResult?.models,
+  );
   const selectedModelId = agent.model || configuredModel;
+  const selectedCatalogModel =
+    selectableModels.find((model) => model.id === selectedModelId) ??
+    (!selectedModelId
+      ? selectableModels.find((model) => model.default)
+      : undefined);
   const selectedModelLabel =
-    runtimeModelOptions(configuredModel, modelsResult?.models).find(
-      (model) => model.id === selectedModelId,
-    )?.label ||
+    selectedCatalogModel?.label ||
     selectedModelId ||
     t(($) => $.pickers.model_default);
   const modelEntry = pickModelEntry(models, agent.model ?? "", runtime.provider);
@@ -122,6 +129,7 @@ function ChatAgentExecutionControlsInner({
       : defaultThinkingLabel;
   const canResetThinking =
     canEdit.allowed && !!thinkingValue && (!thinkingRequired || thinkingLevels.length === 0);
+  const showThinkingControls = thinkingValue.length > 0 || thinkingLevels.length > 0;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -162,31 +170,35 @@ function ChatAgentExecutionControlsInner({
         className="w-[17.5rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-3xl border border-surface-border bg-surface-raised p-0 shadow-floating"
       >
         <div className="relative flex min-w-0 flex-col items-center gap-0.5 px-12 pb-2 pt-3">
-          <Bolt
-            className="absolute left-4 top-3.5 size-4"
-            style={{ color: REASONING_ACCENT }}
-            aria-hidden="true"
-          />
-          <IconButton
-            label={t(($) => $.pickers.thinking_clear_title)}
-            disabled={!canResetThinking}
-            onClick={() => {
-              void updateAgent(queryClient, wsId, agent.id, {
-                thinking_level: "",
-              }, updateFailureMessage);
-            }}
-            className="absolute right-2.5 top-1.5 size-8 text-muted-foreground"
-          >
-            <RotateCcw className="size-4" />
-          </IconButton>
-          <span
-            className={cn(
-              "max-w-full truncate text-title-sm font-semibold leading-5",
-              thinkingValue ? "chat-reasoning-accent" : "text-muted-foreground",
-            )}
-          >
-            {selectedThinkingLabel}
-          </span>
+          {showThinkingControls ? (
+            <>
+              <Bolt
+                className="absolute left-4 top-3.5 size-4"
+                style={{ color: REASONING_ACCENT }}
+                aria-hidden="true"
+              />
+              <IconButton
+                label={t(($) => $.pickers.thinking_clear_title)}
+                disabled={!canResetThinking}
+                onClick={() => {
+                  void updateAgent(queryClient, wsId, agent.id, {
+                    thinking_level: "",
+                  }, updateFailureMessage);
+                }}
+                className="absolute right-2.5 top-1.5 size-8 text-muted-foreground"
+              >
+                <RotateCcw className="size-4" />
+              </IconButton>
+              <span
+                className={cn(
+                  "max-w-full truncate text-title-sm font-semibold leading-5",
+                  thinkingValue ? "chat-reasoning-accent" : "text-muted-foreground",
+                )}
+              >
+                {selectedThinkingLabel}
+              </span>
+            </>
+          ) : null}
           <ModelPicker
             variant="compact"
             showLabel={false}
@@ -198,21 +210,23 @@ function ChatAgentExecutionControlsInner({
             onChange={changeModel}
           />
         </div>
-        <div className="px-3 pb-3.5 pt-0.5">
-          <ChatThinkingSlider
-            label={thinkingLabel}
-            provider={runtime.provider}
-            model={agent.model ?? ""}
-            value={thinkingValue}
-            canEdit={canEdit.allowed}
-            models={models}
-            onChange={(thinkingLevel) =>
-              void updateAgent(queryClient, wsId, agent.id, {
-                thinking_level: thinkingLevel,
-              }, updateFailureMessage)
-            }
-          />
-        </div>
+        {showThinkingControls ? (
+          <div className="px-3 pb-3.5 pt-0.5">
+            <ChatThinkingSlider
+              label={thinkingLabel}
+              provider={runtime.provider}
+              model={agent.model ?? ""}
+              value={thinkingValue}
+              canEdit={canEdit.allowed}
+              models={models}
+              onChange={(thinkingLevel) =>
+                void updateAgent(queryClient, wsId, agent.id, {
+                  thinking_level: thinkingLevel,
+                }, updateFailureMessage)
+              }
+            />
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

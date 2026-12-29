@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -1382,6 +1383,63 @@ func TestValidateLocalDirectoryRefExecutionMode(t *testing.T) {
 				t.Errorf("execution_mode %q was accepted, want a validation error", mode)
 			}
 		})
+	}
+}
+
+func TestValidateLocalDirectoryRefGitHistory(t *testing.T) {
+	commits := make([]map[string]any, localDirectoryGitHistoryMaxCommits+2)
+	for i := range commits {
+		commits[i] = map[string]any{
+			"sha":         fmt.Sprintf("sha-%d", i),
+			"short_sha":   fmt.Sprintf("short-%d", i),
+			"parent_shas": []string{},
+			"message":     fmt.Sprintf("Commit %d", i),
+			"author_name": "Test author",
+			"authored_at": nil,
+			"url":         nil,
+		}
+	}
+	raw, err := json.Marshal(map[string]any{
+		"local_path":  "/Users/foo/work",
+		"daemon_id":   "d1",
+		"git_history": commits,
+	})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+
+	out, err := validateLocalDirectoryRef(raw)
+	if err != nil {
+		t.Fatalf("validateLocalDirectoryRef: %v", err)
+	}
+	var normalized localDirectoryRef
+	if err := json.Unmarshal(out, &normalized); err != nil {
+		t.Fatalf("unmarshal normalized ref: %v", err)
+	}
+	if normalized.GitHistory == nil {
+		t.Fatal("git history was dropped")
+	}
+	if got := len(*normalized.GitHistory); got != localDirectoryGitHistoryMaxCommits {
+		t.Fatalf("git history length = %d, want %d", got, localDirectoryGitHistoryMaxCommits)
+	}
+	if got := (*normalized.GitHistory)[0].SHA; got != "sha-0" {
+		t.Errorf("first commit SHA = %q, want sha-0", got)
+	}
+	if got := (*normalized.GitHistory)[localDirectoryGitHistoryMaxCommits-1].SHA; got != fmt.Sprintf("sha-%d", localDirectoryGitHistoryMaxCommits-1) {
+		t.Errorf("last retained commit SHA = %q, want sha-%d", got, localDirectoryGitHistoryMaxCommits-1)
+	}
+}
+
+func TestLocalDirectoryRefDiffersOnlyByLabelOrGitHistory(t *testing.T) {
+	base := json.RawMessage(`{"local_path":"/Users/foo/work","daemon_id":"d1","execution_mode":"worktree"}`)
+	withMetadata := json.RawMessage(`{"local_path":"/Users/foo/work","daemon_id":"d1","execution_mode":"worktree","label":"Repo","git_history":[{"sha":"abc"}]}`)
+	if !localDirectoryRefDiffersOnlyByLabelOrGitHistory(withMetadata, base) {
+		t.Fatal("label and git history changes should be treated as metadata-only")
+	}
+
+	changedPath := json.RawMessage(`{"local_path":"/Users/foo/other","daemon_id":"d1","execution_mode":"worktree","git_history":[]}`)
+	if localDirectoryRefDiffersOnlyByLabelOrGitHistory(changedPath, base) {
+		t.Fatal("path changes must not be treated as metadata-only")
 	}
 }
 

@@ -221,7 +221,7 @@
     "repository": "Dépôt",
     "loading": "Chargement des commits...",
     "empty": "Aucun commit trouvé dans ce dépôt.",
-    "unavailable": "L'historique Git des dossiers locaux est disponible dans l'application de bureau.",
+    "unavailable": "L'historique Git de ce dossier local n'est pas encore synchronisé. Ouvrez ce projet dans l'application de bureau pour le synchroniser.",
     "not_repo": "Ce dossier n'est pas un dépôt Git.",
     "error": "Impossible de charger l'historique Git.",
     "refresh": "Actualiser l'historique Git",

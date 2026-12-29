@@ -92,14 +92,14 @@ vi.mock("../../agents/components/inspector/use-execution-controls", () => ({
   }),
 }));
 
-function renderControls() {
+function renderControls(agent: Agent = AGENT) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <I18nProvider locale="en" resources={TEST_RESOURCES}>
       <QueryClientProvider client={queryClient}>
-        <ChatAgentExecutionControls agent={AGENT} userId="user-1" />
+        <ChatAgentExecutionControls agent={agent} userId="user-1" />
       </QueryClientProvider>
     </I18nProvider>,
   );
@@ -112,6 +112,25 @@ describe("ChatAgentExecutionControls", () => {
     const trigger = await screen.findByRole("button", { name: "Model / Thinking" });
     expect(trigger).toHaveTextContent("GPT-6.3 Astra");
     expect(trigger).toHaveTextContent("High");
+  });
+
+  it("shows the runtime catalog default when the agent has no model override", async () => {
+    renderControls({ ...AGENT, model: "", thinking_level: "" } as Agent);
+
+    const trigger = await screen.findByRole("button", { name: "Model / Thinking" });
+    await waitFor(() => expect(trigger).toHaveTextContent("GPT-6.3 Astra"));
+  });
+
+  it("hides the reasoning controls when the runtime default has no known capability", async () => {
+    renderControls({ ...AGENT, model: "", thinking_level: "" } as Agent);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Model / Thinking" }));
+
+    expect(
+      screen.queryByRole("button", {
+        name: enAgents.pickers.thinking_clear_title,
+      }),
+    ).toBeNull();
   });
 
   it("resets the reasoning override from the compact popover", async () => {
