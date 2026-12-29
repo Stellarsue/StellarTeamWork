@@ -11,6 +11,7 @@ import { useReducedMotion } from "@multica/core/appearance";
 import { useRequiredWorkspaceSlug, useWorkspacePaths } from "@multica/core/paths";
 import { getCurrentSlug } from "@multica/core/platform";
 import { useChatStore } from "@multica/core/chat";
+import { useModalStore } from "@multica/core/modals";
 import { chatQuickActionsPendingOptions } from "@multica/core/chat/queries";
 import { useRegenerateChatQuickActions } from "@multica/core/chat/mutations";
 import { useQuickActionsPendingTimeout } from "@multica/core/chat/use-quick-actions-pending-timeout";
@@ -231,12 +232,13 @@ export function ChatPage() {
     c.archiveSession(session.id);
   };
 
-  const startNewChat = (agent: Agent | null) => {
+  const startNewChat = (agent: Agent | null, projectId?: string) => {
     // A manual ⊕ pick outranks a pending deep link; when called FROM the
     // intent effect the ref is already set to this param, so this is a no-op.
     supersedeAgentIntent();
     setSessionTransition(null);
-    if (agent) c.handleStartNewChat(agent);
+    if (projectId) c.handleNewChatInProject(projectId, agent);
+    else if (agent) c.handleStartNewChat(agent);
     else c.handleNewChat();
     setComposingNew(true);
   };
@@ -326,10 +328,14 @@ export function ChatPage() {
       <ChatThreadList
         sessions={c.sessions}
         agents={c.agents}
+        projects={c.projects}
         activeSessionId={c.activeSessionId}
+        activeProjectId={c.activeProjectId}
         onSelectSession={handleSelect}
         onArchive={handleArchive}
         onPrefetchSession={prefetchSession}
+        onStartNewChatInProject={(projectId) => startNewChat(null, projectId)}
+        onCreateProject={() => useModalStore.getState().open("create-project")}
       />
     </div>
   );

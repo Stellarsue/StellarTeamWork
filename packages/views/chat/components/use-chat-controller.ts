@@ -755,6 +755,31 @@ export function useChatController(opts?: { isActive?: boolean }) {
     requestInputFocus,
   ]);
 
+  // Start a fresh composer with an explicit project. The session is still
+  // created lazily on the first send, so this mirrors the normal new-chat
+  // flow while making the selected project part of the new session payload.
+  const handleNewChatInProject = useCallback(
+    (projectId: string, agent?: Agent | null) => {
+      uiLogger.info("newChatInProject", {
+        projectId,
+        agentId: agent?.id ?? activeAgent?.id ?? null,
+        previousSessionId: activeSessionId,
+      });
+      if (agent) setSelectedAgentId(agent.id);
+      setSelectedProjectId(projectId);
+      setActiveSession(null);
+      requestInputFocus();
+    },
+    [
+      activeAgent,
+      activeSessionId,
+      setSelectedAgentId,
+      setSelectedProjectId,
+      setActiveSession,
+      requestInputFocus,
+    ],
+  );
+
   // Start a fresh chat bound to a chosen agent. Unlike handleSelectAgent this
   // does not no-op when the agent is unchanged — "new chat" always clears the
   // active session so the user lands on an empty compose for that agent. The
@@ -964,6 +989,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
     handleClearQueuedTasks,
     uploadEnabled,
     handleNewChat,
+    handleNewChatInProject,
     handleStartNewChat,
     handleSelectAgent,
     handleSelectSession,

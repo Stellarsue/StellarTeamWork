@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Virtuoso } from "react-virtuoso";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlarmClock,
   Archive,
   ArchiveRestore,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Folder,
+  FolderOpen,
+  FolderPlus,
   Link2,
+  Plus,
   Pencil,
   Pin,
   PinOff,
@@ -37,7 +43,7 @@ import {
   useUpdateChatSession,
 } from "@multica/core/chat/mutations";
 import { useChatStore } from "@multica/core/chat";
-import type { Agent, ChatSession, PendingChatTasksResponse } from "@multica/core/types";
+import type { Agent, ChatSession, PendingChatTasksResponse, Project } from "@multica/core/types";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
 import {
@@ -97,14 +103,21 @@ function toPreview(content: string): string {
 export function ChatThreadList({
   sessions,
   agents,
+  projects,
   activeSessionId,
+  activeProjectId,
   onSelectSession,
   onArchive,
   onPrefetchSession,
+  onStartNewChatInProject,
+  onCreateProject,
 }: {
   sessions: ChatSession[];
   agents: Agent[];
+  /** Workspace projects used to group chat sessions in the sidebar. */
+  projects?: Project[];
   activeSessionId: string | null;
+  activeProjectId?: string | null;
   onSelectSession: (session: ChatSession) => void;
   // Archiving is owned by the parent so the selection advance stays layout-
   // aware (desktop advances to the next chat; mobile drops back to the list)
@@ -112,9 +125,14 @@ export function ChatThreadList({
   onArchive: (session: ChatSession) => void;
   /** Warm a session's messages and context on pointer hover or keyboard focus. */
   onPrefetchSession?: (sessionId: string) => void;
+  /** Start a lazy new chat whose first session will belong to this project. */
+  onStartNewChatInProject?: (projectId: string) => void;
+  /** Open the shared project creation modal. */
+  onCreateProject?: () => void;
 }) {
   const { t } = useT("chat");
   const { t: tLayout } = useT("layout");
+  const { t: tProjects } = useT("projects");
   const locale = useLocale();
   const wsId = useWorkspaceId();
   // Null-safe slug (not useWorkspacePaths, which throws): the list renders in
@@ -155,6 +173,9 @@ export function ChatThreadList({
   const [confirmingStopId, setConfirmingStopId] = useState<string | null>(null);
   const [stoppingTaskId, setStoppingTaskId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [collapsedProjectIds, setCollapsedProjectIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const updateSession = useUpdateChatSession();
   // One right-click menu for every row; it keeps the session it opened on
   // through its close animation.
@@ -322,6 +343,15 @@ export function ChatThreadList({
     const title = value.trim();
     if (!title || title === (session.title ?? "")) return;
     updateSession.mutate({ sessionId: session.id, title });
+  };
+
+  const toggleProject = (projectId: string) => {
+    setCollapsedProjectIds((current) => {
+      const next = new Set(current);
+      if (next.has(projectId)) next.delete(projectId);
+      else next.add(projectId);
+      return next;
+    });
   };
 
   const renderRow = (session: ChatSession) => {
@@ -616,6 +646,136 @@ export function ChatThreadList({
     />
   );
 
+  // The flat list remains the default for lightweight callers and older
+  // surfaces. The full Chat page supplies projects, which enables the GPT-like
+  // project tree while keeping archived and unassigned chats intact.
+  const projectTreeEnabled = projects !== undefined;
+  const visibleProjects = useMemo(
+    () =>
+      (projects ?? [])
+        .filter((project) => !project.archived_at)
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [projects],
+  );
+  const knownProjectIds = useMemo(
+    () => new Set(visibleProjects.map((project) => project.id)),
+    [visibleProjects],
+  );
+  const unassignedSessions = useMemo(
+    () =>
+      historySessions.filter(
+        (session) => !session.project_id || !knownProjectIds.has(session.project_id),
+      ),
+    [historySessions, knownProjectIds],
+  );
+  const archivedUnassignedSessions = useMemo(
+    () =>
+      archivedSessions.filter(
+        (session) => !session.project_id || !knownProjectIds.has(session.project_id),
+      ),
+    [archivedSessions, knownProjectIds],
+  );
+  const projectSessions = (projectId: string, archived: boolean) =>
+    (archived ? archivedSessions : historySessions).filter(
+      (session) => session.project_id === projectId,
+    );
+
+  type ProjectTreeItem =
+    | { kind: "project"; project: Project }
+    | { kind: "session"; session: ChatSession };
+
+  const projectTreeItems = (archived: boolean): ProjectTreeItem[] => {
+    const items: ProjectTreeItem[] = [];
+    const unassigned = archived ? archivedUnassignedSessions : unassignedSessions;
+    for (const project of visibleProjects) {
+      items.push({ kind: "project", project });
+      if (!collapsedProjectIds.has(project.id)) {
+        for (const session of projectSessions(project.id, archived)) {
+          items.push({ kind: "session", session });
+        }
+      }
+    }
+    for (const session of unassigned) items.push({ kind: "session", session });
+    return items;
+  };
+
+  const renderProjectHeader = (project: Project) => {
+    const collapsed = collapsedProjectIds.has(project.id);
+    const count = projectSessions(project.id, view === "archived").length;
+    const isActive = activeProjectId === project.id;
+    return (
+      <div
+        key={project.id}
+        className={cn(
+          "flex min-h-9 items-center gap-1 rounded-md px-1",
+          isActive && "bg-accent/60",
+        )}
+      >
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          onClick={() => toggleProject(project.id)}
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-caption font-medium text-foreground outline-none transition-colors hover:bg-accent/60 focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          {collapsed ? (
+            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          )}
+          {collapsed ? (
+            <Folder aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          ) : (
+            <FolderOpen aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          )}
+          <span className="min-w-0 flex-1 truncate">{project.title}</span>
+          <span className="shrink-0 tabular-nums text-micro text-muted-foreground">{count}</span>
+        </button>
+        {onStartNewChatInProject && view !== "archived" && (
+          <button
+            type="button"
+            aria-label={t(($) => $.window.new_chat_tooltip)}
+            onClick={() => onStartNewChatInProject(project.id)}
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <Plus aria-hidden className="size-3.5" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const renderProjectTree = (archived: boolean) => {
+    const items = projectTreeItems(archived);
+    return (
+      <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
+        {items.length > 0 ? (
+          <Virtuoso
+            style={{ height: "100%" }}
+            data={items}
+            defaultItemHeight={56}
+            increaseViewportBy={200}
+            computeItemKey={(_, item) =>
+              item.kind === "project" ? `project:${item.project.id}` : `session:${item.session.id}`
+            }
+            itemContent={(_, item) =>
+              item.kind === "project" ? (
+                renderProjectHeader(item.project)
+              ) : (
+                <div className="ml-2 border-l border-surface-border pl-1">
+                  {renderRow(item.session)}
+                </div>
+              )
+            }
+          />
+        ) : (
+          <div className="px-3 py-1.5 text-caption text-muted-foreground">
+            {t(($) => $.window.no_previous)}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // Archived view: a back header, then the archived rows. Delete lives only
   // here (via each row's hover actions).
   if (view === "archived") {
@@ -633,12 +793,16 @@ export function ChatThreadList({
           </span>
         </button>
         <div className="min-h-0 flex-1">
-          <SessionHistoryList
-            key="archived"
-            sessions={archivedSessions}
-            renderRow={renderRow}
-            animateExit
-          />
+          {projectTreeEnabled ? (
+            renderProjectTree(true)
+          ) : (
+            <SessionHistoryList
+              key="archived"
+              sessions={archivedSessions}
+              renderRow={renderRow}
+              animateExit
+            />
+          )}
         </div>
         {rowContextMenu}
       </div>
@@ -661,7 +825,7 @@ export function ChatThreadList({
     </button>
   );
 
-  if (historySessions.length === 0) {
+  if (historySessions.length === 0 && (!projectTreeEnabled || visibleProjects.length === 0)) {
     return (
       <>
         <div className="px-3 py-1.5 text-caption text-muted-foreground">
@@ -674,13 +838,34 @@ export function ChatThreadList({
 
   return (
     <>
-      <SessionHistoryList
-        key="history"
-        sessions={historySessions}
-        renderRow={renderRow}
-        footer={archivedEntry}
-        animateExit
-      />
+      {projectTreeEnabled ? (
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="mb-1 flex shrink-0 items-center gap-2 px-2 py-1 text-caption font-medium text-muted-foreground">
+            <Folder aria-hidden className="size-3.5" />
+            <span className="min-w-0 flex-1 truncate">{tLayout(($) => $.nav.projects)}</span>
+            {onCreateProject && (
+              <button
+                type="button"
+                aria-label={tProjects(($) => $.page.new_project)}
+                onClick={onCreateProject}
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <FolderPlus aria-hidden className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="min-h-0 flex-1">{renderProjectTree(false)}</div>
+          {archivedEntry}
+        </div>
+      ) : (
+        <SessionHistoryList
+          key="history"
+          sessions={historySessions}
+          renderRow={renderRow}
+          footer={archivedEntry}
+          animateExit
+        />
+      )}
       {rowContextMenu}
     </>
   );

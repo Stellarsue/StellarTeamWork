@@ -3,9 +3,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { I18nProvider } from "@multica/core/i18n/react";
-import type { Agent, ChatSession } from "@multica/core/types";
+import type { Agent, ChatSession, Project } from "@multica/core/types";
 import enChat from "../../locales/en/chat.json";
 import enIssues from "../../locales/en/issues.json";
+import enProjects from "../../locales/en/projects.json";
 
 // --- Mocks ------------------------------------------------------------------
 // The list no longer owns the archive-advance behavior — the parent (ChatPage)
@@ -63,7 +64,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 import { ChatThreadList } from "./chat-thread-list";
 import { SESSION_LIST_VIRTUALIZE_AFTER } from "./session-history-list";
 
-const TEST_RESOURCES = { en: { chat: enChat, issues: enIssues } };
+const TEST_RESOURCES = { en: { chat: enChat, issues: enIssues, projects: enProjects } };
 
 function makeSession(overrides: Partial<ChatSession> & Pick<ChatSession, "id">): ChatSession {
   return {
@@ -92,15 +93,29 @@ const sessions: ChatSession[] = [
   makeSession({ id: "s3", updated_at: "2026-07-08T01:00:00Z" }),
 ];
 
+type RenderListOptions = {
+  onArchive?: ReturnType<typeof vi.fn<(session: ChatSession) => void>>;
+  onSelectSession?: ReturnType<typeof vi.fn<(session: ChatSession) => void>>;
+  onPrefetchSession?: ReturnType<typeof vi.fn<(sessionId: string) => void>>;
+  onStartNewChatInProject?: ReturnType<typeof vi.fn<(projectId: string) => void>>;
+  onCreateProject?: ReturnType<typeof vi.fn<() => void>>;
+  renderedSessions?: ChatSession[];
+  renderedAgents?: Agent[];
+  projects?: Project[];
+};
+
 function renderList(
   activeSessionId: string | null,
   {
     onArchive = vi.fn(),
     onSelectSession = vi.fn(),
     onPrefetchSession = vi.fn(),
+    onStartNewChatInProject = vi.fn(),
+    onCreateProject = vi.fn(),
     renderedSessions = sessions,
     renderedAgents = [agent],
-  } = {},
+    projects,
+  }: RenderListOptions = {},
 ) {
   const makeUi = (list: ChatSession[], activeId: string | null) => (
     <VirtuosoMockContext.Provider value={{ viewportHeight: 560, itemHeight: 56 }}>
@@ -108,10 +123,13 @@ function renderList(
         <ChatThreadList
           sessions={list}
           agents={renderedAgents}
+          projects={projects}
           activeSessionId={activeId}
           onSelectSession={onSelectSession}
           onArchive={onArchive}
           onPrefetchSession={onPrefetchSession}
+          onStartNewChatInProject={onStartNewChatInProject}
+          onCreateProject={onCreateProject}
         />
       </I18nProvider>
     </VirtuosoMockContext.Provider>
@@ -121,12 +139,46 @@ function renderList(
     onArchive,
     onSelectSession,
     onPrefetchSession,
+    onStartNewChatInProject,
+    onCreateProject,
     rerenderList: (list: ChatSession[], activeId: string | null = activeSessionId) =>
       view.rerender(makeUi(list, activeId)),
   };
 }
 
+const project = {
+  id: "project-1",
+  title: "Research",
+  archived_at: null,
+} as unknown as Project;
+
 const ARCHIVE_LABEL = enChat.list.archive;
+
+describe("ChatThreadList project tree", () => {
+  it("groups project chats and exposes project creation and project chat actions", () => {
+    const onStartNewChatInProject = vi.fn();
+    const onCreateProject = vi.fn();
+    renderList(null, {
+      projects: [project],
+      renderedSessions: [
+        makeSession({ id: "project-chat", project_id: project.id }),
+        makeSession({ id: "unassigned-chat" }),
+      ],
+      onStartNewChatInProject,
+      onCreateProject,
+    });
+
+    expect(screen.getByText(project.title)).toBeInTheDocument();
+    expect(screen.getByText("Chat project-chat")).toBeInTheDocument();
+    expect(screen.getByText("Chat unassigned-chat")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: enProjects.page.new_project }));
+    expect(onCreateProject).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: enChat.window.new_chat_tooltip }));
+    expect(onStartNewChatInProject).toHaveBeenCalledWith(project.id);
+  });
+});
 
 describe("ChatThreadList windowing", () => {
   it("mounts only a window of a long history without an archive footer", () => {
