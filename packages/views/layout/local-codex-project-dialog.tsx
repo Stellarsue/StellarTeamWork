@@ -6,7 +6,7 @@ import { useCreateProject } from "@multica/core/projects/mutations";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import type { CreateProjectRequest } from "@multica/core/types";
-import { Check, FolderOpen, Loader2, RefreshCw, Scan } from "@multica/ui/icons";
+import { FolderOpen, Loader2, RefreshCw, Scan } from "@multica/ui/icons";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -229,18 +229,12 @@ export function LocalCodexProjectDialog({
                     selected ? "border-brand bg-brand/10" : "border-surface-border hover:bg-surface-hover"
                   } disabled:cursor-not-allowed disabled:opacity-50`}
                 >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
-                        selected ? "border-brand bg-brand text-brand-foreground" : "border-muted-foreground/50"
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {selected && <Check className="size-3" />}
-                    </span>
-                    <FolderOpen className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body font-medium">{project.name}</span>
+                      <span className="block line-clamp-2 break-words text-body font-medium leading-snug">
+                        {project.name}
+                      </span>
                       <span className="mt-1 block truncate font-mono text-micro text-muted-foreground" title={path}>
                         {path ?? "未找到项目目录"}
                       </span>
