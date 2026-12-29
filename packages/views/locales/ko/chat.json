@@ -7,6 +7,24 @@
     "select_prompt": "대화를 선택하거나 +로 새로 시작하세요",
     "agent_link_no_access": "이 에이전트와 채팅할 권한이 없습니다."
   },
+  "folders": {
+    "title": "Chat folders",
+    "new_folder": "New folder",
+    "new_chat": "New chat in folder",
+    "empty": "No chat folders yet",
+    "name_placeholder": "Folder name",
+    "name_required": "Enter a folder name",
+    "create": "Create folder",
+    "creating": "Creating...",
+    "created": "Chat folder created",
+    "create_failed": "Failed to create chat folder",
+    "rename": "Rename folder",
+    "delete": "Delete folder",
+    "delete_confirm": "Delete this folder? Chats will stay in history.",
+    "deleted": "Chat folder deleted",
+    "update_failed": "Failed to update chat folder",
+    "cancel": "Cancel"
+  },
   "fab": {
     "running": "Multica가 작업 중입니다...",
     "unread_other": "읽지 않은 채팅 {{count}}개",

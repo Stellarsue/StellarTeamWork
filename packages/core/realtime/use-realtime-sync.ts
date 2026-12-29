@@ -417,6 +417,7 @@ type ChatSessionUpdatedPayload = {
   chat_session_id: string;
   title?: string;
   project_id?: string | null;
+  chat_folder_id?: string | null;
   pinned?: boolean;
   status?: "active" | "archived";
   updated_at?: string;
@@ -452,6 +453,7 @@ export function applyChatSessionUpdatedToCache(
             ...s,
             title: payload.title ?? s.title,
             ...("project_id" in payload ? { project_id: payload.project_id } : {}),
+            ...("chat_folder_id" in payload ? { chat_folder_id: payload.chat_folder_id } : {}),
             pinned: payload.pinned ?? s.pinned,
             status: payload.status ?? s.status,
             updated_at: payload.updated_at || s.updated_at,
@@ -2524,6 +2526,14 @@ export function useRealtimeSync(
       void refetchChatSessionsAfterCommit(qc, chatKeys.sessions(payload.workspace_id));
     });
 
+    const invalidateChatFolders = () => {
+      const id = getCurrentWsId();
+      if (id) void qc.invalidateQueries({ queryKey: chatKeys.folders(id) });
+    };
+    const unsubChatFolderCreated = ws.on("chat:folder_created", invalidateChatFolders);
+    const unsubChatFolderUpdated = ws.on("chat:folder_updated", invalidateChatFolders);
+    const unsubChatFolderDeleted = ws.on("chat:folder_deleted", invalidateChatFolders);
+
     // chat:session_updated fires after the creator renames, pins, or archives
     // a session in any tab/device. Patch the cached row inline so the dropdown
     // and badges reflect the change without a full sessions-list refetch — see
@@ -2619,6 +2629,9 @@ export function useRealtimeSync(
       unsubChatSessionCreated();
       unsubChatSessionDeleted();
       unsubChatSessionUpdated();
+      unsubChatFolderCreated();
+      unsubChatFolderUpdated();
+      unsubChatFolderDeleted();
       if (taskMessageFlushTimer) clearTimeout(taskMessageFlushTimer);
       if (aggregateRefreshTimer) clearTimeout(aggregateRefreshTimer);
       timers.forEach(clearTimeout);

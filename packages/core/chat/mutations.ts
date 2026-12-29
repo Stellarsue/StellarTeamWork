@@ -196,6 +196,7 @@ export function useCreateChatSession() {
       agent_id: string;
       title?: string;
       project_id?: string | null;
+      chat_folder_id?: string | null;
     }) => {
       logger.info("createChatSession.start", {
         agent_id: data.agent_id,
@@ -379,6 +380,64 @@ export function useSetChatSessionProject() {
       if (ctx?.prevSessions) qc.setQueryData(chatKeys.sessions(wsId), ctx.prevSessions);
     },
     onSettled: () => {
+      qc.invalidateQueries({ queryKey: chatKeys.sessions(wsId) });
+    },
+  });
+}
+
+/** Assigns a chat to a personal Chat folder, independent of project context. */
+export function useSetChatSessionFolder() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+
+  return useMutation({
+    mutationFn: (data: { sessionId: string; folderId: string | null }) =>
+      api.updateChatSession(data.sessionId, { chat_folder_id: data.folderId }),
+    onMutate: async ({ sessionId, folderId }) => {
+      await qc.cancelQueries({ queryKey: chatKeys.sessions(wsId) });
+      const prevSessions = qc.getQueryData<ChatSession[]>(chatKeys.sessions(wsId));
+      qc.setQueryData<ChatSession[]>(chatKeys.sessions(wsId), (old) =>
+        old?.map((session) =>
+          session.id === sessionId ? { ...session, chat_folder_id: folderId } : session,
+        ),
+      );
+      return { prevSessions };
+    },
+    onError: (err, _vars, ctx) => {
+      logger.error("setChatSessionFolder.error.rollback", { err });
+      if (ctx?.prevSessions) qc.setQueryData(chatKeys.sessions(wsId), ctx.prevSessions);
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: chatKeys.sessions(wsId) });
+    },
+  });
+}
+
+export function useCreateChatFolder() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: (name: string) => api.createChatFolder(name, { workspaceId: wsId }),
+    onSettled: () => qc.invalidateQueries({ queryKey: chatKeys.folders(wsId) }),
+  });
+}
+
+export function useRenameChatFolder() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) => api.renameChatFolder(id, name),
+    onSettled: () => qc.invalidateQueries({ queryKey: chatKeys.folders(wsId) }),
+  });
+}
+
+export function useDeleteChatFolder() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteChatFolder(id),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: chatKeys.folders(wsId) });
       qc.invalidateQueries({ queryKey: chatKeys.sessions(wsId) });
     },
   });

@@ -11,7 +11,6 @@ import { useReducedMotion } from "@multica/core/appearance";
 import { useRequiredWorkspaceSlug, useWorkspacePaths } from "@multica/core/paths";
 import { getCurrentSlug } from "@multica/core/platform";
 import { useChatStore } from "@multica/core/chat";
-import { useModalStore } from "@multica/core/modals";
 import { chatQuickActionsPendingOptions } from "@multica/core/chat/queries";
 import { useRegenerateChatQuickActions } from "@multica/core/chat/mutations";
 import { useQuickActionsPendingTimeout } from "@multica/core/chat/use-quick-actions-pending-timeout";
@@ -51,6 +50,7 @@ import { CollapsibleSlot } from "./components/collapsible-slot";
 import { ImageReplyContext, ReplyComposer, useImageReply } from "../editor/image-reply";
 import { IssuePeekHost } from "../issues/components/issue-peek";
 import { ChatPeekScope } from "./components/chat-peek-scope";
+import { CreateChatFolderDialog } from "./components/create-chat-folder-dialog";
 
 /**
  * Chat tab — the first-class two-pane surface (thread list on the left,
@@ -118,6 +118,7 @@ export function ChatPage() {
   // conversation pane is always mounted so it only needs to reset itself once a
   // real session takes over.
   const [composingNew, setComposingNew] = useState(false);
+  const [createFolderOpen, setCreateFolderOpen] = useState(false);
   useEffect(() => {
     // Read the LIVE store value for the same reason as the session sync
     // effects below: under StrictMode's double-invoke this effect replays
@@ -232,12 +233,13 @@ export function ChatPage() {
     c.archiveSession(session.id);
   };
 
-  const startNewChat = (agent: Agent | null, projectId?: string) => {
+  const startNewChat = (agent: Agent | null, projectId?: string, folderId?: string) => {
     // A manual ⊕ pick outranks a pending deep link; when called FROM the
     // intent effect the ref is already set to this param, so this is a no-op.
     supersedeAgentIntent();
     setSessionTransition(null);
-    if (projectId) c.handleNewChatInProject(projectId, agent);
+    if (folderId) c.handleNewChatInFolder(folderId, agent);
+    else if (projectId) c.handleNewChatInProject(projectId, agent);
     else if (agent) c.handleStartNewChat(agent);
     else c.handleNewChat();
     setComposingNew(true);
@@ -328,15 +330,16 @@ export function ChatPage() {
       <ChatThreadList
         sessions={c.sessions}
         agents={c.agents}
-        projects={c.projects}
         activeSessionId={c.activeSessionId}
-        activeProjectId={c.activeProjectId}
         onSelectSession={handleSelect}
         onArchive={handleArchive}
         onPrefetchSession={prefetchSession}
-        onStartNewChatInProject={(projectId) => startNewChat(null, projectId)}
-        onCreateProject={() => useModalStore.getState().open("create-project")}
+        folders={c.folders}
+        activeFolderId={c.activeFolderId}
+        onStartNewChatInFolder={(folderId) => startNewChat(null, undefined, folderId)}
+        onCreateFolder={() => setCreateFolderOpen(true)}
       />
+      <CreateChatFolderDialog open={createFolderOpen} onClose={() => setCreateFolderOpen(false)} />
     </div>
   );
 

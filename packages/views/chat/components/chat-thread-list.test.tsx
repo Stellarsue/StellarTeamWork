@@ -3,10 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { I18nProvider } from "@multica/core/i18n/react";
-import type { Agent, ChatSession, Project } from "@multica/core/types";
+import type { Agent, ChatFolder, ChatSession } from "@multica/core/types";
 import enChat from "../../locales/en/chat.json";
 import enIssues from "../../locales/en/issues.json";
-import enProjects from "../../locales/en/projects.json";
 
 // --- Mocks ------------------------------------------------------------------
 // The list no longer owns the archive-advance behavior — the parent (ChatPage)
@@ -64,7 +63,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 import { ChatThreadList } from "./chat-thread-list";
 import { SESSION_LIST_VIRTUALIZE_AFTER } from "./session-history-list";
 
-const TEST_RESOURCES = { en: { chat: enChat, issues: enIssues, projects: enProjects } };
+const TEST_RESOURCES = { en: { chat: enChat, issues: enIssues } };
 
 function makeSession(overrides: Partial<ChatSession> & Pick<ChatSession, "id">): ChatSession {
   return {
@@ -97,11 +96,11 @@ type RenderListOptions = {
   onArchive?: ReturnType<typeof vi.fn<(session: ChatSession) => void>>;
   onSelectSession?: ReturnType<typeof vi.fn<(session: ChatSession) => void>>;
   onPrefetchSession?: ReturnType<typeof vi.fn<(sessionId: string) => void>>;
-  onStartNewChatInProject?: ReturnType<typeof vi.fn<(projectId: string) => void>>;
-  onCreateProject?: ReturnType<typeof vi.fn<() => void>>;
+  onStartNewChatInFolder?: ReturnType<typeof vi.fn<(folderId: string) => void>>;
+  onCreateFolder?: ReturnType<typeof vi.fn<() => void>>;
   renderedSessions?: ChatSession[];
   renderedAgents?: Agent[];
-  projects?: Project[];
+  folders?: ChatFolder[];
 };
 
 function renderList(
@@ -110,11 +109,11 @@ function renderList(
     onArchive = vi.fn(),
     onSelectSession = vi.fn(),
     onPrefetchSession = vi.fn(),
-    onStartNewChatInProject = vi.fn(),
-    onCreateProject = vi.fn(),
+    onStartNewChatInFolder = vi.fn(),
+    onCreateFolder = vi.fn(),
     renderedSessions = sessions,
     renderedAgents = [agent],
-    projects,
+    folders,
   }: RenderListOptions = {},
 ) {
   const makeUi = (list: ChatSession[], activeId: string | null) => (
@@ -123,13 +122,13 @@ function renderList(
         <ChatThreadList
           sessions={list}
           agents={renderedAgents}
-          projects={projects}
+          folders={folders}
           activeSessionId={activeId}
           onSelectSession={onSelectSession}
           onArchive={onArchive}
           onPrefetchSession={onPrefetchSession}
-          onStartNewChatInProject={onStartNewChatInProject}
-          onCreateProject={onCreateProject}
+          onStartNewChatInFolder={onStartNewChatInFolder}
+          onCreateFolder={onCreateFolder}
         />
       </I18nProvider>
     </VirtuosoMockContext.Provider>
@@ -139,44 +138,56 @@ function renderList(
     onArchive,
     onSelectSession,
     onPrefetchSession,
-    onStartNewChatInProject,
-    onCreateProject,
+    onStartNewChatInFolder,
+    onCreateFolder,
     rerenderList: (list: ChatSession[], activeId: string | null = activeSessionId) =>
       view.rerender(makeUi(list, activeId)),
   };
 }
 
-const project = {
-  id: "project-1",
-  title: "Research",
-  archived_at: null,
-} as unknown as Project;
+const folder = {
+  id: "folder-1",
+  workspace_id: "ws-1",
+  creator_id: "user-1",
+  name: "Research chats",
+  created_at: new Date(0).toISOString(),
+  updated_at: new Date(0).toISOString(),
+} satisfies ChatFolder;
 
 const ARCHIVE_LABEL = enChat.list.archive;
 
-describe("ChatThreadList project tree", () => {
-  it("groups project chats and exposes project creation and project chat actions", () => {
-    const onStartNewChatInProject = vi.fn();
-    const onCreateProject = vi.fn();
+describe("ChatThreadList folder tree", () => {
+  it("groups independent chat folders and exposes folder creation and chat actions", () => {
+    const onStartNewChatInFolder = vi.fn();
+    const onCreateFolder = vi.fn();
     renderList(null, {
-      projects: [project],
+      folders: [folder],
       renderedSessions: [
-        makeSession({ id: "project-chat", project_id: project.id }),
+        makeSession({ id: "folder-chat", chat_folder_id: folder.id }),
         makeSession({ id: "unassigned-chat" }),
       ],
-      onStartNewChatInProject,
-      onCreateProject,
+      onStartNewChatInFolder,
+      onCreateFolder,
     });
 
-    expect(screen.getByText(project.title)).toBeInTheDocument();
-    expect(screen.getByText("Chat project-chat")).toBeInTheDocument();
+    expect(screen.getByText(folder.name)).toBeInTheDocument();
+    expect(screen.getByText("Chat folder-chat")).toBeInTheDocument();
     expect(screen.getByText("Chat unassigned-chat")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: enProjects.page.new_project }));
-    expect(onCreateProject).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: enChat.folders.new_folder }));
+    expect(onCreateFolder).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: enChat.window.new_chat_tooltip }));
-    expect(onStartNewChatInProject).toHaveBeenCalledWith(project.id);
+    expect(onStartNewChatInFolder).toHaveBeenCalledWith(folder.id);
+  });
+
+  it("keeps the folder creation action visible for an empty history", () => {
+    const onCreateFolder = vi.fn();
+    renderList(null, { folders: [], renderedSessions: [], onCreateFolder });
+
+    fireEvent.click(screen.getByRole("button", { name: enChat.folders.new_folder }));
+    expect(onCreateFolder).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(enChat.window.no_previous)).toBeInTheDocument();
   });
 });
 

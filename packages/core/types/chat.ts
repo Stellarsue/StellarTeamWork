@@ -96,6 +96,8 @@ export interface ChatSession {
   /** Durable project context for every turn in this session. Null when the
    *  conversation uses workspace context only; optional for older servers. */
   project_id?: string | null;
+  /** Personal Chat folder. Independent from the workspace project context. */
+  chat_folder_id?: string | null;
   title: string;
   status: "active" | "archived";
   /** True when the session has any unread assistant replies. List-only.
@@ -114,6 +116,16 @@ export interface ChatSession {
   channel_source?: ChatChannelSource;
   /** Absent for first-party Chats. */
   is_current_channel_route?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A personal folder used only to organize Chat history. */
+export interface ChatFolder {
+  id: string;
+  workspace_id: string;
+  creator_id: string;
+  name: string;
   created_at: string;
   updated_at: string;
 }

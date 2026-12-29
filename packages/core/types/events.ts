@@ -7,6 +7,7 @@ import type { TimelineEntry } from "./activity";
 import type { Workspace, MemberWithUser, Invitation } from "./workspace";
 import type { Project, ProjectResource } from "./project";
 import type { Label } from "./label";
+import type { ChatFolder } from "./chat";
 
 // WebSocket event types (matching Go server protocol/events.go)
 export type WSEventType =
@@ -78,6 +79,9 @@ export type WSEventType =
   | "chat:session_read"
   | "chat:session_deleted"
   | "chat:session_updated"
+  | "chat:folder_created"
+  | "chat:folder_updated"
+  | "chat:folder_deleted"
   | "project:created"
   | "project:updated"
   | "project:deleted"
@@ -716,6 +720,12 @@ export interface ChatSessionCreatedPayload {
   is_current_channel_route: boolean;
 }
 
+export type ChatFolderCreatedPayload = ChatFolder;
+export type ChatFolderUpdatedPayload = ChatFolder;
+export interface ChatFolderDeletedPayload {
+  folder_id: string;
+}
+
 /**
  * Maps every WSEventType to its payload interface. Events whose payload
  * shape isn't formally typed (server emits an object the client doesn't
@@ -794,6 +804,9 @@ export interface WSEventPayloadMap {
   "chat:session_read": ChatSessionReadPayload;
   "chat:session_deleted": ChatSessionDeletedPayload;
   "chat:session_updated": unknown;
+  "chat:folder_created": ChatFolderCreatedPayload;
+  "chat:folder_updated": ChatFolderUpdatedPayload;
+  "chat:folder_deleted": ChatFolderDeletedPayload;
   "project:created": ProjectCreatedPayload;
   "project:updated": ProjectUpdatedPayload;
   "project:deleted": ProjectDeletedPayload;

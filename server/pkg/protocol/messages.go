@@ -582,6 +582,8 @@ type ChatSessionUpdatedPayload struct {
 	// ProjectID is set only by the project-context update path. The double
 	// pointer distinguishes an omitted field from an explicit JSON null.
 	ProjectID **string `json:"project_id,omitempty"`
+	// ChatFolderID is set only by the personal Chat-folder update path.
+	ChatFolderID **string `json:"chat_folder_id,omitempty"`
 	// Pinned is set only by the pin/unpin path; nil on a plain rename so a
 	// receiver leaves the existing pin state untouched.
 	Pinned *bool `json:"pinned,omitempty"`
@@ -589,6 +591,21 @@ type ChatSessionUpdatedPayload struct {
 	// nil on rename/pin so a receiver leaves the existing status untouched.
 	Status    *string `json:"status,omitempty"`
 	UpdatedAt string  `json:"updated_at,omitempty"`
+}
+
+// ChatFolderResponsePayload is broadcast when a personal Chat folder changes.
+// Folder events are scoped to the creator by publishChat's member actor id.
+type ChatFolderResponsePayload struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	CreatorID   string `json:"creator_id"`
+	Name        string `json:"name"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
+
+type ChatFolderDeletedPayload struct {
+	FolderID string `json:"folder_id"`
 }
 
 // DaemonHeartbeatRequestPayload is sent from daemon to server over WebSocket

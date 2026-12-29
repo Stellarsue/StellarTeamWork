@@ -35,9 +35,10 @@ const chatSessionTitleMaxLen = 200
 // Chat Sessions
 
 type CreateChatSessionRequest struct {
-	AgentID   string  `json:"agent_id"`
-	Title     string  `json:"title"`
-	ProjectID *string `json:"project_id"`
+	AgentID      string  `json:"agent_id"`
+	Title        string  `json:"title"`
+	ProjectID    *string `json:"project_id"`
+	ChatFolderID *string `json:"chat_folder_id"`
 }
 
 func (h *Handler) CreateChatSession(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +71,13 @@ func (h *Handler) CreateChatSession(w http.ResponseWriter, r *http.Request) {
 	projectID := pgtype.UUID{Valid: false}
 	if req.ProjectID != nil && strings.TrimSpace(*req.ProjectID) != "" {
 		projectID, ok = parseUUIDOrBadRequest(w, strings.TrimSpace(*req.ProjectID), "project_id")
+		if !ok {
+			return
+		}
+	}
+	chatFolderID := pgtype.UUID{Valid: false}
+	if req.ChatFolderID != nil && strings.TrimSpace(*req.ChatFolderID) != "" {
+		chatFolderID, ok = parseUUIDOrBadRequest(w, strings.TrimSpace(*req.ChatFolderID), "chat_folder_id")
 		if !ok {
 			return
 		}
@@ -134,14 +142,29 @@ func (h *Handler) CreateChatSession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if chatFolderID.Valid {
+		if _, err := qtx.LockChatFolderForChatSessionCreate(r.Context(), db.LockChatFolderForChatSessionCreateParams{
+			ID:          chatFolderID,
+			WorkspaceID: workspaceUUID,
+			CreatorID:   parseUUID(userID),
+		}); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeError(w, http.StatusNotFound, "chat folder not found")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "failed to lock chat folder")
+			return
+		}
+	}
 
 	session, err := qtx.CreateChatSession(r.Context(), db.CreateChatSessionParams{
-		ID:          dbid.NewV7(),
-		WorkspaceID: workspaceUUID,
-		AgentID:     agentID,
-		CreatorID:   parseUUID(userID),
-		Title:       req.Title,
-		ProjectID:   projectID,
+		ID:           dbid.NewV7(),
+		WorkspaceID:  workspaceUUID,
+		AgentID:      agentID,
+		CreatorID:    parseUUID(userID),
+		Title:        req.Title,
+		ProjectID:    projectID,
+		ChatFolderID: chatFolderID,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create chat session")
@@ -229,19 +252,20 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			resp = append(resp, ChatSessionResponse{
-				ID:          uuidToString(s.ID),
-				WorkspaceID: uuidToString(s.WorkspaceID),
-				AgentID:     uuidToString(s.AgentID),
-				CreatorID:   uuidToString(s.CreatorID),
-				ProjectID:   uuidToPtr(s.ProjectID),
-				Title:       s.Title,
-				Status:      s.Status,
-				HasUnread:   s.UnreadCount > 0,
-				UnreadCount: int(s.UnreadCount),
-				LastMessage: buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
-				Pinned:      s.PinnedAt.Valid,
-				CreatedAt:   timestampToString(s.CreatedAt),
-				UpdatedAt:   timestampToString(s.UpdatedAt),
+				ID:           uuidToString(s.ID),
+				WorkspaceID:  uuidToString(s.WorkspaceID),
+				AgentID:      uuidToString(s.AgentID),
+				CreatorID:    uuidToString(s.CreatorID),
+				ProjectID:    uuidToPtr(s.ProjectID),
+				ChatFolderID: uuidToPtr(s.ChatFolderID),
+				Title:        s.Title,
+				Status:       s.Status,
+				HasUnread:    s.UnreadCount > 0,
+				UnreadCount:  int(s.UnreadCount),
+				LastMessage:  buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
+				Pinned:       s.PinnedAt.Valid,
+				CreatedAt:    timestampToString(s.CreatedAt),
+				UpdatedAt:    timestampToString(s.UpdatedAt),
 			})
 		}
 	} else {
@@ -259,19 +283,20 @@ func (h *Handler) ListChatSessions(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			resp = append(resp, ChatSessionResponse{
-				ID:          uuidToString(s.ID),
-				WorkspaceID: uuidToString(s.WorkspaceID),
-				AgentID:     uuidToString(s.AgentID),
-				CreatorID:   uuidToString(s.CreatorID),
-				ProjectID:   uuidToPtr(s.ProjectID),
-				Title:       s.Title,
-				Status:      s.Status,
-				HasUnread:   s.UnreadCount > 0,
-				UnreadCount: int(s.UnreadCount),
-				LastMessage: buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
-				Pinned:      s.PinnedAt.Valid,
-				CreatedAt:   timestampToString(s.CreatedAt),
-				UpdatedAt:   timestampToString(s.UpdatedAt),
+				ID:           uuidToString(s.ID),
+				WorkspaceID:  uuidToString(s.WorkspaceID),
+				AgentID:      uuidToString(s.AgentID),
+				CreatorID:    uuidToString(s.CreatorID),
+				ProjectID:    uuidToPtr(s.ProjectID),
+				ChatFolderID: uuidToPtr(s.ChatFolderID),
+				Title:        s.Title,
+				Status:       s.Status,
+				HasUnread:    s.UnreadCount > 0,
+				UnreadCount:  int(s.UnreadCount),
+				LastMessage:  buildChatLastMessage(s.LastMessageAt, s.LastMessageContent, s.LastMessageRole, s.LastMessageFailureReason, s.LastMessageKind),
+				Pinned:       s.PinnedAt.Valid,
+				CreatedAt:    timestampToString(s.CreatedAt),
+				UpdatedAt:    timestampToString(s.UpdatedAt),
 			})
 		}
 	}
@@ -402,8 +427,9 @@ func (h *Handler) GetChatSession(w http.ResponseWriter, r *http.Request) {
 }
 
 type UpdateChatSessionRequest struct {
-	Title     *string         `json:"title"`
-	ProjectID json.RawMessage `json:"project_id"`
+	Title        *string         `json:"title"`
+	ProjectID    json.RawMessage `json:"project_id"`
+	ChatFolderID json.RawMessage `json:"chat_folder_id"`
 }
 
 // UpdateChatSession updates one user-editable field on a chat session. Title
@@ -426,8 +452,9 @@ func (h *Handler) UpdateChatSession(w http.ResponseWriter, r *http.Request) {
 	}
 	hasTitle := req.Title != nil
 	hasProjectID := req.ProjectID != nil
-	if hasTitle == hasProjectID {
-		writeError(w, http.StatusBadRequest, "exactly one of title or project_id is required")
+	hasChatFolderID := req.ChatFolderID != nil
+	if (hasTitle && (hasProjectID || hasChatFolderID)) || (!hasTitle && (hasProjectID == hasChatFolderID)) {
+		writeError(w, http.StatusBadRequest, "exactly one of title, project_id or chat_folder_id is required")
 		return
 	}
 
@@ -441,6 +468,7 @@ func (h *Handler) UpdateChatSession(w http.ResponseWriter, r *http.Request) {
 		err     error
 	)
 	var projectIDChanged bool
+	var chatFolderIDChanged bool
 	if hasTitle {
 		title := strings.TrimSpace(*req.Title)
 		if title == "" {
@@ -455,7 +483,7 @@ func (h *Handler) UpdateChatSession(w http.ResponseWriter, r *http.Request) {
 			ID:    session.ID,
 			Title: title,
 		})
-	} else {
+	} else if hasProjectID {
 		projectID := pgtype.UUID{Valid: false}
 		if string(req.ProjectID) != "null" {
 			var rawProjectID string
@@ -508,6 +536,64 @@ func (h *Handler) UpdateChatSession(w http.ResponseWriter, r *http.Request) {
 			err = tx.Commit(r.Context())
 		}
 		projectIDChanged = true
+	} else {
+		chatFolderID := pgtype.UUID{Valid: false}
+		if string(req.ChatFolderID) != "null" {
+			var rawFolderID string
+			if err := json.Unmarshal(req.ChatFolderID, &rawFolderID); err != nil {
+				writeError(w, http.StatusBadRequest, "chat_folder_id must be a UUID or null")
+				return
+			}
+			rawFolderID = strings.TrimSpace(rawFolderID)
+			if rawFolderID == "" {
+				writeError(w, http.StatusBadRequest, "chat_folder_id must be a UUID or null")
+				return
+			}
+			chatFolderID, ok = parseUUIDOrBadRequest(w, rawFolderID, "chat_folder_id")
+			if !ok {
+				return
+			}
+		}
+
+		tx, txErr := h.TxStarter.Begin(r.Context())
+		if txErr != nil {
+			writeError(w, http.StatusInternalServerError, "failed to start transaction")
+			return
+		}
+		defer tx.Rollback(r.Context())
+		qtx := h.Queries.WithTx(tx)
+		if _, lockErr := qtx.LockWorkspaceForChatSessionCreate(r.Context(), session.WorkspaceID); lockErr != nil {
+			if errors.Is(lockErr, pgx.ErrNoRows) {
+				writeError(w, http.StatusNotFound, "workspace not found")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "failed to lock workspace")
+			return
+		}
+		if chatFolderID.Valid {
+			if _, lockErr := qtx.LockChatFolderForChatSessionCreate(r.Context(), db.LockChatFolderForChatSessionCreateParams{
+				ID:          chatFolderID,
+				WorkspaceID: session.WorkspaceID,
+				CreatorID:   parseUUID(userID),
+			}); lockErr != nil {
+				if errors.Is(lockErr, pgx.ErrNoRows) {
+					writeError(w, http.StatusNotFound, "chat folder not found")
+					return
+				}
+				writeError(w, http.StatusInternalServerError, "failed to lock chat folder")
+				return
+			}
+		}
+		updated, err = qtx.UpdateChatSessionChatFolder(r.Context(), db.UpdateChatSessionChatFolderParams{
+			ID:           session.ID,
+			WorkspaceID:  session.WorkspaceID,
+			CreatorID:    parseUUID(userID),
+			ChatFolderID: chatFolderID,
+		})
+		if err == nil {
+			err = tx.Commit(r.Context())
+		}
+		chatFolderIDChanged = true
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update chat session")
@@ -523,6 +609,10 @@ func (h *Handler) UpdateChatSession(w http.ResponseWriter, r *http.Request) {
 	if projectIDChanged {
 		projectID := uuidToPtr(updated.ProjectID)
 		payload.ProjectID = &projectID
+	}
+	if chatFolderIDChanged {
+		chatFolderID := uuidToPtr(updated.ChatFolderID)
+		payload.ChatFolderID = &chatFolderID
 	}
 	h.publishChat(protocol.EventChatSessionUpdated, workspaceID, "member", userID, resolvedSessionID, payload)
 
@@ -630,10 +720,10 @@ func (h *Handler) CopyChatSession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if copyErr = qtx.CopyChatMessageAttachments(r.Context(), db.CopyChatMessageAttachmentsParams{
-			WorkspaceID:      workspaceUUID,
-			SourceMessageID:  message.ID,
-			TargetSessionID:  copySession.ID,
-			TargetMessageID:  copied.ID,
+			WorkspaceID:     workspaceUUID,
+			SourceMessageID: message.ID,
+			TargetSessionID: copySession.ID,
+			TargetMessageID: copied.ID,
 		}); copyErr != nil {
 			writeError(w, http.StatusInternalServerError, "failed to copy chat attachments")
 			return
@@ -2148,13 +2238,14 @@ func (h *Handler) CancelTaskByUser(w http.ResponseWriter, r *http.Request) {
 // Response types & helpers
 
 type ChatSessionResponse struct {
-	ID          string  `json:"id"`
-	WorkspaceID string  `json:"workspace_id"`
-	AgentID     string  `json:"agent_id"`
-	CreatorID   string  `json:"creator_id"`
-	ProjectID   *string `json:"project_id"`
-	Title       string  `json:"title"`
-	Status      string  `json:"status"`
+	ID           string  `json:"id"`
+	WorkspaceID  string  `json:"workspace_id"`
+	AgentID      string  `json:"agent_id"`
+	CreatorID    string  `json:"creator_id"`
+	ProjectID    *string `json:"project_id"`
+	ChatFolderID *string `json:"chat_folder_id"`
+	Title        string  `json:"title"`
+	Status       string  `json:"status"`
 	// Only populated by list endpoints — single-session fetches return 0/false/nil.
 	// HasUnread is kept as a convenience (== UnreadCount > 0) for existing consumers.
 	HasUnread   bool             `json:"has_unread"`
@@ -2321,16 +2412,17 @@ type ChatMessageResponse struct {
 
 func chatSessionToResponse(s db.ChatSession) ChatSessionResponse {
 	return ChatSessionResponse{
-		ID:          uuidToString(s.ID),
-		WorkspaceID: uuidToString(s.WorkspaceID),
-		AgentID:     uuidToString(s.AgentID),
-		CreatorID:   uuidToString(s.CreatorID),
-		ProjectID:   uuidToPtr(s.ProjectID),
-		Title:       s.Title,
-		Status:      s.Status,
-		Pinned:      s.PinnedAt.Valid,
-		CreatedAt:   timestampToString(s.CreatedAt),
-		UpdatedAt:   timestampToString(s.UpdatedAt),
+		ID:           uuidToString(s.ID),
+		WorkspaceID:  uuidToString(s.WorkspaceID),
+		AgentID:      uuidToString(s.AgentID),
+		CreatorID:    uuidToString(s.CreatorID),
+		ProjectID:    uuidToPtr(s.ProjectID),
+		ChatFolderID: uuidToPtr(s.ChatFolderID),
+		Title:        s.Title,
+		Status:       s.Status,
+		Pinned:       s.PinnedAt.Valid,
+		CreatedAt:    timestampToString(s.CreatedAt),
+		UpdatedAt:    timestampToString(s.UpdatedAt),
 	}
 }
 

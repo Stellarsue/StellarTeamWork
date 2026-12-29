@@ -148,6 +148,25 @@ func (q *Queries) ClearChatMessageChannelMediaPending(ctx context.Context, arg C
 	return err
 }
 
+const clearChatSessionFolder = `-- name: ClearChatSessionFolder :exec
+UPDATE chat_session
+SET chat_folder_id = NULL
+WHERE chat_folder_id = $1
+  AND workspace_id = $2
+  AND creator_id = $3
+`
+
+type ClearChatSessionFolderParams struct {
+	FolderID    pgtype.UUID `json:"folder_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+}
+
+func (q *Queries) ClearChatSessionFolder(ctx context.Context, arg ClearChatSessionFolderParams) error {
+	_, err := q.db.Exec(ctx, clearChatSessionFolder, arg.FolderID, arg.WorkspaceID, arg.CreatorID)
+	return err
+}
+
 const clearChatSessionProjectByProject = `-- name: ClearChatSessionProjectByProject :exec
 UPDATE chat_session
 SET project_id = NULL
@@ -202,6 +221,146 @@ func (q *Queries) ClearChatSessionSessionIfMatches(ctx context.Context, arg Clea
 	return err
 }
 
+const copyChatMessage = `-- name: CopyChatMessage :one
+INSERT INTO chat_message (
+    chat_session_id, role, content, failure_reason, elapsed_ms,
+    message_kind, quick_actions, created_at
+)
+SELECT
+    $1, role, content, failure_reason, elapsed_ms,
+    message_kind, quick_actions, created_at
+FROM chat_message AS cm
+WHERE cm.id = $2
+  AND cm.chat_session_id = $3
+  AND cm.message_kind != 'channel_command'
+RETURNING id, chat_session_id, role, content, task_id, created_at, failure_reason, elapsed_ms, message_kind, channel_media_pending_until, channel_ingested, quick_actions, channel_context_revision, channel_outbound_type, channel_outbound_installation_id, channel_outbound_chat_id, channel_outbound_message_ids, channel_typing_settled, wakeup_id
+`
+
+type CopyChatMessageParams struct {
+	TargetSessionID pgtype.UUID `json:"target_session_id"`
+	SourceMessageID pgtype.UUID `json:"source_message_id"`
+	SourceSessionID pgtype.UUID `json:"source_session_id"`
+}
+
+// Copy one visible transcript row and discard task/channel provenance. A copied
+// message is history only and must never be claimable as an in-flight task.
+func (q *Queries) CopyChatMessage(ctx context.Context, arg CopyChatMessageParams) (ChatMessage, error) {
+	row := q.db.QueryRow(ctx, copyChatMessage, arg.TargetSessionID, arg.SourceMessageID, arg.SourceSessionID)
+	var i ChatMessage
+	err := row.Scan(
+		&i.ID,
+		&i.ChatSessionID,
+		&i.Role,
+		&i.Content,
+		&i.TaskID,
+		&i.CreatedAt,
+		&i.FailureReason,
+		&i.ElapsedMs,
+		&i.MessageKind,
+		&i.ChannelMediaPendingUntil,
+		&i.ChannelIngested,
+		&i.QuickActions,
+		&i.ChannelContextRevision,
+		&i.ChannelOutboundType,
+		&i.ChannelOutboundInstallationID,
+		&i.ChannelOutboundChatID,
+		&i.ChannelOutboundMessageIds,
+		&i.ChannelTypingSettled,
+		&i.WakeupID,
+	)
+	return i, err
+}
+
+const copyChatMessageAttachments = `-- name: CopyChatMessageAttachments :exec
+INSERT INTO attachment (
+    id, workspace_id, chat_session_id, chat_message_id,
+    uploader_type, uploader_id, filename, url, content_type, size_bytes,
+    width, height
+)
+SELECT
+    gen_random_uuid(), workspace_id, $1, $2,
+    uploader_type, uploader_id, filename, url, content_type, size_bytes,
+    width, height
+FROM attachment AS a
+WHERE a.workspace_id = $3
+  AND a.chat_message_id = $4
+`
+
+type CopyChatMessageAttachmentsParams struct {
+	TargetSessionID pgtype.UUID `json:"target_session_id"`
+	TargetMessageID pgtype.UUID `json:"target_message_id"`
+	WorkspaceID     pgtype.UUID `json:"workspace_id"`
+	SourceMessageID pgtype.UUID `json:"source_message_id"`
+}
+
+// Attachment objects are immutable storage references, so copying their
+// metadata keeps the transcript complete without duplicating stored bytes.
+func (q *Queries) CopyChatMessageAttachments(ctx context.Context, arg CopyChatMessageAttachmentsParams) error {
+	_, err := q.db.Exec(ctx, copyChatMessageAttachments,
+		arg.TargetSessionID,
+		arg.TargetMessageID,
+		arg.WorkspaceID,
+		arg.SourceMessageID,
+	)
+	return err
+}
+
+const copyChatSession = `-- name: CopyChatSession :one
+WITH source AS (
+    SELECT cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.chat_folder_id
+    FROM chat_session AS cs
+    WHERE cs.id = $2
+      AND cs.workspace_id = $3
+      AND cs.creator_id = $4
+    FOR KEY SHARE
+)
+INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, project_id, chat_folder_id, explicitly_created_at)
+SELECT workspace_id, agent_id, creator_id, title, 'active', $1, chat_folder_id, now()
+FROM source
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
+`
+
+type CopyChatSessionParams struct {
+	ProjectID   pgtype.UUID `json:"project_id"`
+	SourceID    pgtype.UUID `json:"source_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+}
+
+// Make a new, active session with the same agent, owner and title. The resume
+// pointer and pin state deliberately stay empty so copying a transcript never
+// resumes or reorders the source conversation.
+func (q *Queries) CopyChatSession(ctx context.Context, arg CopyChatSessionParams) (ChatSession, error) {
+	row := q.db.QueryRow(ctx, copyChatSession,
+		arg.ProjectID,
+		arg.SourceID,
+		arg.WorkspaceID,
+		arg.CreatorID,
+	)
+	var i ChatSession
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.AgentID,
+		&i.CreatorID,
+		&i.Title,
+		&i.SessionID,
+		&i.WorkDir,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UnreadSince,
+		&i.RuntimeID,
+		&i.LastReadAt,
+		&i.IsAgentIntro,
+		&i.PinnedAt,
+		&i.ProjectID,
+		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
+	)
+	return i, err
+}
+
 const createChatDraftRestore = `-- name: CreateChatDraftRestore :one
 INSERT INTO chat_draft_restore (id, chat_session_id, task_id, content, attachment_ids)
 VALUES ($1, $2, $3, $4, $5)
@@ -236,6 +395,43 @@ func (q *Queries) CreateChatDraftRestore(ctx context.Context, arg CreateChatDraf
 		&i.Content,
 		&i.AttachmentIds,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const createChatFolder = `-- name: CreateChatFolder :one
+INSERT INTO chat_folder (id, workspace_id, creator_id, name)
+SELECT $1, $2, $3, $4
+WHERE EXISTS (
+    SELECT 1 FROM workspace
+    WHERE workspace.id = $2
+    FOR KEY SHARE
+)
+RETURNING id, workspace_id, creator_id, name, created_at, updated_at
+`
+
+type CreateChatFolderParams struct {
+	ID          pgtype.UUID `json:"id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+	Name        string      `json:"name"`
+}
+
+func (q *Queries) CreateChatFolder(ctx context.Context, arg CreateChatFolderParams) (ChatFolder, error) {
+	row := q.db.QueryRow(ctx, createChatFolder,
+		arg.ID,
+		arg.WorkspaceID,
+		arg.CreatorID,
+		arg.Name,
+	)
+	var i ChatFolder
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.CreatorID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -332,11 +528,11 @@ func (q *Queries) CreateChatMessage(ctx context.Context, arg CreateChatMessagePa
 }
 
 const createChatSession = `-- name: CreateChatSession :one
-INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, runtime_id, is_agent_intro, project_id, id)
-SELECT $1, $2, $3, $4, (SELECT runtime_id FROM agent WHERE id = $2), $5, $6, COALESCE($7::uuid, gen_random_uuid())
+INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, runtime_id, is_agent_intro, project_id, chat_folder_id, id)
+SELECT $1, $2, $3, $4, (SELECT runtime_id FROM agent WHERE id = $2), $5, $6, $7, COALESCE($8::uuid, gen_random_uuid())
 WHERE EXISTS (SELECT 1 FROM workspace WHERE workspace.id = $1 FOR KEY SHARE)
   AND EXISTS (SELECT 1 FROM agent WHERE agent.id = $2 FOR KEY SHARE)
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type CreateChatSessionParams struct {
@@ -346,6 +542,7 @@ type CreateChatSessionParams struct {
 	Title        string      `json:"title"`
 	IsAgentIntro bool        `json:"is_agent_intro"`
 	ProjectID    pgtype.UUID `json:"project_id"`
+	ChatFolderID pgtype.UUID `json:"chat_folder_id"`
 	ID           pgtype.UUID `json:"id"`
 }
 
@@ -366,6 +563,7 @@ func (q *Queries) CreateChatSession(ctx context.Context, arg CreateChatSessionPa
 		arg.Title,
 		arg.IsAgentIntro,
 		arg.ProjectID,
+		arg.ChatFolderID,
 		arg.ID,
 	)
 	var i ChatSession
@@ -387,6 +585,7 @@ func (q *Queries) CreateChatSession(ctx context.Context, arg CreateChatSessionPa
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -771,6 +970,34 @@ func (q *Queries) DeleteChatDraftRestoresBySystemRuntimeAgents(ctx context.Conte
 	return err
 }
 
+const deleteChatFolder = `-- name: DeleteChatFolder :one
+DELETE FROM chat_folder
+WHERE id = $1
+  AND workspace_id = $2
+  AND creator_id = $3
+RETURNING id, workspace_id, creator_id, name, created_at, updated_at
+`
+
+type DeleteChatFolderParams struct {
+	ID          pgtype.UUID `json:"id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+}
+
+func (q *Queries) DeleteChatFolder(ctx context.Context, arg DeleteChatFolderParams) (ChatFolder, error) {
+	row := q.db.QueryRow(ctx, deleteChatFolder, arg.ID, arg.WorkspaceID, arg.CreatorID)
+	var i ChatFolder
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.CreatorID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deleteChatMessagesByID = `-- name: DeleteChatMessagesByID :exec
 DELETE FROM chat_message WHERE id = ANY($1::uuid[])
 `
@@ -814,9 +1041,9 @@ func (q *Queries) DeleteChatSession(ctx context.Context, arg DeleteChatSessionPa
 
 const deleteChatSessionAttachments = `-- name: DeleteChatSessionAttachments :many
 WITH deleted AS (
-    DELETE FROM attachment
-    WHERE chat_session_id = $1
-       OR chat_message_id = ANY($2::uuid[])
+    DELETE FROM attachment AS a
+    WHERE a.chat_session_id = $1
+       OR a.chat_message_id = ANY($2::uuid[])
     RETURNING url
 )
 SELECT DISTINCT deleted.url
@@ -836,7 +1063,8 @@ type DeleteChatSessionAttachmentsParams struct {
 // session's messages, of attachment.chat_message_id. An agent's reply files
 // are bound to their message without the session, hence both. Returns the
 // storage URLs for cleanup after commit. Two equality lookups, each on its own
-// partial index.
+// partial index. A copied transcript may share an immutable object URL, so
+// return it only when no attachment row still references that object.
 func (q *Queries) DeleteChatSessionAttachments(ctx context.Context, arg DeleteChatSessionAttachmentsParams) ([]string, error) {
 	rows, err := q.db.Query(ctx, deleteChatSessionAttachments, arg.ChatSessionID, arg.ChatMessageIds)
 	if err != nil {
@@ -924,6 +1152,34 @@ func (q *Queries) GetChannelMediaPendingUntil(ctx context.Context, arg GetChanne
 	return channel_media_pending_until, err
 }
 
+const getChatFolderForUser = `-- name: GetChatFolderForUser :one
+SELECT id, workspace_id, creator_id, name, created_at, updated_at
+FROM chat_folder
+WHERE id = $1
+  AND workspace_id = $2
+  AND creator_id = $3
+`
+
+type GetChatFolderForUserParams struct {
+	ID          pgtype.UUID `json:"id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+}
+
+func (q *Queries) GetChatFolderForUser(ctx context.Context, arg GetChatFolderForUserParams) (ChatFolder, error) {
+	row := q.db.QueryRow(ctx, getChatFolderForUser, arg.ID, arg.WorkspaceID, arg.CreatorID)
+	var i ChatFolder
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.CreatorID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getChatMessage = `-- name: GetChatMessage :one
 SELECT id, chat_session_id, role, content, task_id, created_at, failure_reason, elapsed_ms, message_kind, channel_media_pending_until, channel_ingested, quick_actions, channel_context_revision, channel_outbound_type, channel_outbound_installation_id, channel_outbound_chat_id, channel_outbound_message_ids, channel_typing_settled, wakeup_id FROM chat_message
 WHERE id = $1
@@ -993,7 +1249,7 @@ func (q *Queries) GetChatMessageByTaskAssistant(ctx context.Context, taskID pgty
 }
 
 const getChatSession = `-- name: GetChatSession :one
-SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at FROM chat_session
+SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id FROM chat_session
 WHERE id = $1
 `
 
@@ -1018,12 +1274,13 @@ func (q *Queries) GetChatSession(ctx context.Context, id pgtype.UUID) (ChatSessi
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
 
 const getChatSessionInWorkspace = `-- name: GetChatSessionInWorkspace :one
-SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at FROM chat_session
+SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id FROM chat_session
 WHERE id = $1 AND workspace_id = $2
 `
 
@@ -1053,6 +1310,7 @@ func (q *Queries) GetChatSessionInWorkspace(ctx context.Context, arg GetChatSess
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -1250,7 +1508,7 @@ func (q *Queries) GetLatestAssistantChatMessageForSession(ctx context.Context, c
 }
 
 const getOldestActiveChatSessionForCreatorAgent = `-- name: GetOldestActiveChatSessionForCreatorAgent :one
-SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at FROM chat_session
+SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id FROM chat_session
 WHERE workspace_id = $1
   AND creator_id = $2
   AND agent_id = $3
@@ -1291,6 +1549,7 @@ func (q *Queries) GetOldestActiveChatSessionForCreatorAgent(ctx context.Context,
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -1325,7 +1584,7 @@ func (q *Queries) GetPendingChatTask(ctx context.Context, chatSessionID pgtype.U
 }
 
 const getPublicChatSessionInWorkspace = `-- name: GetPublicChatSessionInWorkspace :one
-SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_id, cs.work_dir, cs.status, cs.created_at, cs.updated_at, cs.unread_since, cs.runtime_id, cs.last_read_at, cs.is_agent_intro, cs.pinned_at, cs.project_id, cs.explicitly_created_at FROM chat_session AS cs
+SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_id, cs.work_dir, cs.status, cs.created_at, cs.updated_at, cs.unread_since, cs.runtime_id, cs.last_read_at, cs.is_agent_intro, cs.pinned_at, cs.project_id, cs.explicitly_created_at, cs.chat_folder_id FROM chat_session AS cs
 WHERE cs.id = $1
   AND cs.workspace_id = $2
   AND (
@@ -1370,6 +1629,7 @@ func (q *Queries) GetPublicChatSessionInWorkspace(ctx context.Context, arg GetPu
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -1562,7 +1822,7 @@ WHERE session.id = $2
       AND other_message.message_kind != 'channel_command'
       AND other_message.id != $3
   )
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type InitializeChatSessionMediaTitleParams struct {
@@ -1592,6 +1852,7 @@ func (q *Queries) InitializeChatSessionMediaTitle(ctx context.Context, arg Initi
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -1607,7 +1868,7 @@ WHERE session.id = $2
       AND message.role = 'user'
       AND message.message_kind != 'channel_command'
   )
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type InitializeChatSessionTitleParams struct {
@@ -1636,6 +1897,7 @@ func (q *Queries) InitializeChatSessionTitle(ctx context.Context, arg Initialize
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -1813,7 +2075,7 @@ func (q *Queries) ListAgentBuilderSessionsByCreator(ctx context.Context, arg Lis
 }
 
 const listAllChatSessionsByCreator = `-- name: ListAllChatSessionsByCreator :many
-SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_id, cs.work_dir, cs.status, cs.created_at, cs.updated_at, cs.unread_since, cs.runtime_id, cs.last_read_at, cs.is_agent_intro, cs.pinned_at, cs.project_id, cs.explicitly_created_at,
+SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_id, cs.work_dir, cs.status, cs.created_at, cs.updated_at, cs.unread_since, cs.runtime_id, cs.last_read_at, cs.is_agent_intro, cs.pinned_at, cs.project_id, cs.explicitly_created_at, cs.chat_folder_id,
        CASE WHEN cs.status = 'archived' THEN 0
             ELSE (SELECT count(*) FROM chat_message m
                     WHERE m.chat_session_id = cs.id
@@ -1866,6 +2128,7 @@ type ListAllChatSessionsByCreatorRow struct {
 	PinnedAt                 pgtype.Timestamptz `json:"pinned_at"`
 	ProjectID                pgtype.UUID        `json:"project_id"`
 	ExplicitlyCreatedAt      pgtype.Timestamptz `json:"explicitly_created_at"`
+	ChatFolderID             pgtype.UUID        `json:"chat_folder_id"`
 	UnreadCount              int32              `json:"unread_count"`
 	LastMessageContent       string             `json:"last_message_content"`
 	LastMessageRole          string             `json:"last_message_role"`
@@ -1908,6 +2171,7 @@ func (q *Queries) ListAllChatSessionsByCreator(ctx context.Context, arg ListAllC
 			&i.PinnedAt,
 			&i.ProjectID,
 			&i.ExplicitlyCreatedAt,
+			&i.ChatFolderID,
 			&i.UnreadCount,
 			&i.LastMessageContent,
 			&i.LastMessageRole,
@@ -2004,6 +2268,46 @@ func (q *Queries) ListChatDraftRestoresBySession(ctx context.Context, chatSessio
 			&i.Content,
 			&i.AttachmentIds,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listChatFoldersByCreator = `-- name: ListChatFoldersByCreator :many
+SELECT id, workspace_id, creator_id, name, created_at, updated_at
+FROM chat_folder
+WHERE workspace_id = $1
+  AND creator_id = $2
+ORDER BY created_at ASC, id ASC
+`
+
+type ListChatFoldersByCreatorParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+}
+
+func (q *Queries) ListChatFoldersByCreator(ctx context.Context, arg ListChatFoldersByCreatorParams) ([]ChatFolder, error) {
+	rows, err := q.db.Query(ctx, listChatFoldersByCreator, arg.WorkspaceID, arg.CreatorID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ChatFolder{}
+	for rows.Next() {
+		var i ChatFolder
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.CreatorID,
+			&i.Name,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -2486,7 +2790,7 @@ func (q *Queries) ListChatSessionGCStatuses(ctx context.Context, arg ListChatSes
 }
 
 const listChatSessionsByAgents = `-- name: ListChatSessionsByAgents :many
-SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at FROM chat_session
+SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id FROM chat_session
 WHERE agent_id = ANY($1::uuid[])
 ORDER BY id
 `
@@ -2521,6 +2825,7 @@ func (q *Queries) ListChatSessionsByAgents(ctx context.Context, agentIds []pgtyp
 			&i.PinnedAt,
 			&i.ProjectID,
 			&i.ExplicitlyCreatedAt,
+			&i.ChatFolderID,
 		); err != nil {
 			return nil, err
 		}
@@ -2533,7 +2838,7 @@ func (q *Queries) ListChatSessionsByAgents(ctx context.Context, agentIds []pgtyp
 }
 
 const listChatSessionsByCreator = `-- name: ListChatSessionsByCreator :many
-SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_id, cs.work_dir, cs.status, cs.created_at, cs.updated_at, cs.unread_since, cs.runtime_id, cs.last_read_at, cs.is_agent_intro, cs.pinned_at, cs.project_id, cs.explicitly_created_at,
+SELECT cs.id, cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.session_id, cs.work_dir, cs.status, cs.created_at, cs.updated_at, cs.unread_since, cs.runtime_id, cs.last_read_at, cs.is_agent_intro, cs.pinned_at, cs.project_id, cs.explicitly_created_at, cs.chat_folder_id,
        (SELECT count(*) FROM chat_message m
           WHERE m.chat_session_id = cs.id
             AND m.role = 'assistant'
@@ -2584,6 +2889,7 @@ type ListChatSessionsByCreatorRow struct {
 	PinnedAt                 pgtype.Timestamptz `json:"pinned_at"`
 	ProjectID                pgtype.UUID        `json:"project_id"`
 	ExplicitlyCreatedAt      pgtype.Timestamptz `json:"explicitly_created_at"`
+	ChatFolderID             pgtype.UUID        `json:"chat_folder_id"`
 	UnreadCount              int32              `json:"unread_count"`
 	LastMessageContent       string             `json:"last_message_content"`
 	LastMessageRole          string             `json:"last_message_role"`
@@ -2622,6 +2928,7 @@ func (q *Queries) ListChatSessionsByCreator(ctx context.Context, arg ListChatSes
 			&i.PinnedAt,
 			&i.ProjectID,
 			&i.ExplicitlyCreatedAt,
+			&i.ChatFolderID,
 			&i.UnreadCount,
 			&i.LastMessageContent,
 			&i.LastMessageRole,
@@ -2832,6 +3139,35 @@ func (q *Queries) ListUnownedChannelChatContextRevisions(ctx context.Context, ch
 	return items, nil
 }
 
+const lockChatFolderForChatSessionCreate = `-- name: LockChatFolderForChatSessionCreate :one
+SELECT id, workspace_id, creator_id, name, created_at, updated_at
+FROM chat_folder
+WHERE id = $1
+  AND workspace_id = $2
+  AND creator_id = $3
+FOR KEY SHARE
+`
+
+type LockChatFolderForChatSessionCreateParams struct {
+	ID          pgtype.UUID `json:"id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+}
+
+func (q *Queries) LockChatFolderForChatSessionCreate(ctx context.Context, arg LockChatFolderForChatSessionCreateParams) (ChatFolder, error) {
+	row := q.db.QueryRow(ctx, lockChatFolderForChatSessionCreate, arg.ID, arg.WorkspaceID, arg.CreatorID)
+	var i ChatFolder
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.CreatorID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const lockChatMessagesBySession = `-- name: LockChatMessagesBySession :many
 SELECT id FROM chat_message WHERE chat_session_id = $1
 FOR UPDATE
@@ -2900,7 +3236,7 @@ func (q *Queries) LockChatSessionForDelete(ctx context.Context, id pgtype.UUID) 
 }
 
 const lockChatSessionForDraftWrite = `-- name: LockChatSessionForDraftWrite :one
-SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at FROM chat_session
+SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id FROM chat_session
 WHERE id = $1
 FOR UPDATE
 `
@@ -2946,12 +3282,13 @@ func (q *Queries) LockChatSessionForDraftWrite(ctx context.Context, id pgtype.UU
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
 
 const lockChatSessionForEnqueue = `-- name: LockChatSessionForEnqueue :one
-SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at FROM chat_session
+SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id FROM chat_session
 WHERE id = $1
 FOR NO KEY UPDATE
 `
@@ -3013,6 +3350,7 @@ func (q *Queries) LockChatSessionForEnqueue(ctx context.Context, id pgtype.UUID)
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -3221,7 +3559,7 @@ const markChatSessionExplicitlyCreated = `-- name: MarkChatSessionExplicitlyCrea
 UPDATE chat_session
 SET explicitly_created_at = COALESCE(explicitly_created_at, now())
 WHERE id = $1
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 func (q *Queries) MarkChatSessionExplicitlyCreated(ctx context.Context, id pgtype.UUID) (ChatSession, error) {
@@ -3245,6 +3583,7 @@ func (q *Queries) MarkChatSessionExplicitlyCreated(ctx context.Context, id pgtyp
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -3640,6 +3979,41 @@ func (q *Queries) ReleaseOnboardingKickoffFromTask(ctx context.Context, id pgtyp
 	return err
 }
 
+const renameChatFolder = `-- name: RenameChatFolder :one
+UPDATE chat_folder
+SET name = $1, updated_at = now()
+WHERE id = $2
+  AND workspace_id = $3
+  AND creator_id = $4
+RETURNING id, workspace_id, creator_id, name, created_at, updated_at
+`
+
+type RenameChatFolderParams struct {
+	Name        string      `json:"name"`
+	ID          pgtype.UUID `json:"id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	CreatorID   pgtype.UUID `json:"creator_id"`
+}
+
+func (q *Queries) RenameChatFolder(ctx context.Context, arg RenameChatFolderParams) (ChatFolder, error) {
+	row := q.db.QueryRow(ctx, renameChatFolder,
+		arg.Name,
+		arg.ID,
+		arg.WorkspaceID,
+		arg.CreatorID,
+	)
+	var i ChatFolder
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.CreatorID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const replaceImplicitChatSessionTitle = `-- name: ReplaceImplicitChatSessionTitle :one
 UPDATE chat_session AS session
 SET title = $1
@@ -3651,7 +4025,7 @@ WHERE session.id = $2
       AND message.role = 'user'
       AND message.message_kind != 'channel_command'
   )
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type ReplaceImplicitChatSessionTitleParams struct {
@@ -3684,6 +4058,7 @@ func (q *Queries) ReplaceImplicitChatSessionTitle(ctx context.Context, arg Repla
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -3774,7 +4149,7 @@ UPDATE chat_session
 SET status = CASE WHEN $2::bool THEN 'archived' ELSE 'active' END,
     updated_at = now()
 WHERE id = $1
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type SetChatSessionArchivedParams struct {
@@ -3807,6 +4182,7 @@ func (q *Queries) SetChatSessionArchived(ctx context.Context, arg SetChatSession
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -3815,7 +4191,7 @@ const setChatSessionPinned = `-- name: SetChatSessionPinned :one
 UPDATE chat_session
 SET pinned_at = CASE WHEN $2::bool THEN COALESCE(pinned_at, now()) ELSE NULL END
 WHERE id = $1
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type SetChatSessionPinnedParams struct {
@@ -3849,6 +4225,7 @@ func (q *Queries) SetChatSessionPinned(ctx context.Context, arg SetChatSessionPi
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -4046,11 +4423,59 @@ func (q *Queries) UpdateChatMessageContentForChannelMedia(ctx context.Context, a
 	return result.RowsAffected(), nil
 }
 
+const updateChatSessionChatFolder = `-- name: UpdateChatSessionChatFolder :one
+UPDATE chat_session
+SET chat_folder_id = $1
+WHERE id = $2
+  AND workspace_id = $3
+  AND creator_id = $4
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
+`
+
+type UpdateChatSessionChatFolderParams struct {
+	ChatFolderID pgtype.UUID `json:"chat_folder_id"`
+	ID           pgtype.UUID `json:"id"`
+	WorkspaceID  pgtype.UUID `json:"workspace_id"`
+	CreatorID    pgtype.UUID `json:"creator_id"`
+}
+
+// Folder ownership is checked by the handler while holding the folder lock.
+func (q *Queries) UpdateChatSessionChatFolder(ctx context.Context, arg UpdateChatSessionChatFolderParams) (ChatSession, error) {
+	row := q.db.QueryRow(ctx, updateChatSessionChatFolder,
+		arg.ChatFolderID,
+		arg.ID,
+		arg.WorkspaceID,
+		arg.CreatorID,
+	)
+	var i ChatSession
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.AgentID,
+		&i.CreatorID,
+		&i.Title,
+		&i.SessionID,
+		&i.WorkDir,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UnreadSince,
+		&i.RuntimeID,
+		&i.LastReadAt,
+		&i.IsAgentIntro,
+		&i.PinnedAt,
+		&i.ProjectID,
+		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
+	)
+	return i, err
+}
+
 const updateChatSessionProject = `-- name: UpdateChatSessionProject :one
 UPDATE chat_session
 SET project_id = $1
 WHERE id = $2 AND workspace_id = $3
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type UpdateChatSessionProjectParams struct {
@@ -4082,130 +4507,9 @@ func (q *Queries) UpdateChatSessionProject(ctx context.Context, arg UpdateChatSe
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
-}
-
-const copyChatSession = `-- name: CopyChatSession :one
-WITH source AS (
-    SELECT workspace_id, agent_id, creator_id, title
-    FROM chat_session
-    WHERE id = $1
-      AND workspace_id = $2
-      AND creator_id = $3
-    FOR KEY SHARE
-)
-INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, project_id, explicitly_created_at)
-SELECT workspace_id, agent_id, creator_id, title, 'active', $4, now()
-FROM source
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
-`
-
-type CopyChatSessionParams struct {
-	SourceID    pgtype.UUID `json:"source_id"`
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
-	CreatorID   pgtype.UUID `json:"creator_id"`
-	ProjectID   pgtype.UUID `json:"project_id"`
-}
-
-func (q *Queries) CopyChatSession(ctx context.Context, arg CopyChatSessionParams) (ChatSession, error) {
-	row := q.db.QueryRow(ctx, copyChatSession, arg.SourceID, arg.WorkspaceID, arg.CreatorID, arg.ProjectID)
-	var i ChatSession
-	err := row.Scan(
-		&i.ID,
-		&i.WorkspaceID,
-		&i.AgentID,
-		&i.CreatorID,
-		&i.Title,
-		&i.SessionID,
-		&i.WorkDir,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.UnreadSince,
-		&i.RuntimeID,
-		&i.LastReadAt,
-		&i.IsAgentIntro,
-		&i.PinnedAt,
-		&i.ProjectID,
-		&i.ExplicitlyCreatedAt,
-	)
-	return i, err
-}
-
-const copyChatMessage = `-- name: CopyChatMessage :one
-INSERT INTO chat_message (
-    chat_session_id, role, content, failure_reason, elapsed_ms,
-    message_kind, quick_actions, created_at
-)
-SELECT
-    $1, role, content, failure_reason, elapsed_ms,
-    message_kind, quick_actions, created_at
-FROM chat_message
-WHERE id = $2
-  AND chat_session_id = $3
-  AND message_kind != 'channel_command'
-RETURNING id, chat_session_id, role, content, task_id, created_at, failure_reason, elapsed_ms, message_kind, channel_media_pending_until, channel_ingested, quick_actions, channel_context_revision, channel_outbound_type, channel_outbound_installation_id, channel_outbound_chat_id, channel_outbound_message_ids, channel_typing_settled, wakeup_id
-`
-
-type CopyChatMessageParams struct {
-	TargetSessionID  pgtype.UUID `json:"target_session_id"`
-	SourceMessageID  pgtype.UUID `json:"source_message_id"`
-	SourceSessionID  pgtype.UUID `json:"source_session_id"`
-}
-
-func (q *Queries) CopyChatMessage(ctx context.Context, arg CopyChatMessageParams) (ChatMessage, error) {
-	row := q.db.QueryRow(ctx, copyChatMessage, arg.TargetSessionID, arg.SourceMessageID, arg.SourceSessionID)
-	var i ChatMessage
-	err := row.Scan(
-		&i.ID,
-		&i.ChatSessionID,
-		&i.Role,
-		&i.Content,
-		&i.TaskID,
-		&i.CreatedAt,
-		&i.FailureReason,
-		&i.ElapsedMs,
-		&i.MessageKind,
-		&i.ChannelMediaPendingUntil,
-		&i.ChannelIngested,
-		&i.QuickActions,
-		&i.ChannelContextRevision,
-		&i.ChannelOutboundType,
-		&i.ChannelOutboundInstallationID,
-		&i.ChannelOutboundChatID,
-		&i.ChannelOutboundMessageIds,
-		&i.ChannelTypingSettled,
-		&i.WakeupID,
-	)
-	return i, err
-}
-
-const copyChatMessageAttachments = `-- name: CopyChatMessageAttachments :exec
-INSERT INTO attachment (
-    id, workspace_id, chat_session_id, chat_message_id,
-    uploader_type, uploader_id, filename, url, content_type, size_bytes,
-    width, height
-)
-SELECT
-    gen_random_uuid(), workspace_id, $1, $2,
-    uploader_type, uploader_id, filename, url, content_type, size_bytes,
-    width, height
-FROM attachment
-WHERE workspace_id = $3
-  AND chat_message_id = $4
-`
-
-type CopyChatMessageAttachmentsParams struct {
-	TargetSessionID pgtype.UUID `json:"target_session_id"`
-	TargetMessageID pgtype.UUID `json:"target_message_id"`
-	WorkspaceID     pgtype.UUID `json:"workspace_id"`
-	SourceMessageID pgtype.UUID `json:"source_message_id"`
-}
-
-func (q *Queries) CopyChatMessageAttachments(ctx context.Context, arg CopyChatMessageAttachmentsParams) error {
-	_, err := q.db.Exec(ctx, copyChatMessageAttachments, arg.TargetSessionID, arg.TargetMessageID, arg.WorkspaceID, arg.SourceMessageID)
-	return err
 }
 
 const updateChatSessionSession = `-- name: UpdateChatSessionSession :exec
@@ -4242,7 +4546,7 @@ func (q *Queries) UpdateChatSessionSession(ctx context.Context, arg UpdateChatSe
 const updateChatSessionTitle = `-- name: UpdateChatSessionTitle :one
 UPDATE chat_session SET title = $2, updated_at = now()
 WHERE id = $1
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type UpdateChatSessionTitleParams struct {
@@ -4271,6 +4575,7 @@ func (q *Queries) UpdateChatSessionTitle(ctx context.Context, arg UpdateChatSess
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }
@@ -4278,7 +4583,7 @@ func (q *Queries) UpdateChatSessionTitle(ctx context.Context, arg UpdateChatSess
 const updateChatSessionTitleIfCurrent = `-- name: UpdateChatSessionTitleIfCurrent :one
 UPDATE chat_session SET title = $1, updated_at = now()
 WHERE id = $2 AND title = $3
-RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at
+RETURNING id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, chat_folder_id
 `
 
 type UpdateChatSessionTitleIfCurrentParams struct {
@@ -4316,6 +4621,7 @@ func (q *Queries) UpdateChatSessionTitleIfCurrent(ctx context.Context, arg Updat
 		&i.PinnedAt,
 		&i.ProjectID,
 		&i.ExplicitlyCreatedAt,
+		&i.ChatFolderID,
 	)
 	return i, err
 }

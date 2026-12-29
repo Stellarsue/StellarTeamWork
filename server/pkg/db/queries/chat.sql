@@ -8,10 +8,64 @@
 -- it FOR UPDATE (deleteSystemAgents). runtime_id is only the daemon's resume
 -- pointer, compared with a claiming task's runtime, so it takes no lock: a
 -- deleted runtime's id matches no task, which reads the same as NULL.
-INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, runtime_id, is_agent_intro, project_id, id)
-SELECT $1, $2, $3, $4, (SELECT runtime_id FROM agent WHERE id = $2), $5, sqlc.narg('project_id'), COALESCE(sqlc.narg('id')::uuid, gen_random_uuid())
+INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, runtime_id, is_agent_intro, project_id, chat_folder_id, id)
+SELECT $1, $2, $3, $4, (SELECT runtime_id FROM agent WHERE id = $2), $5, sqlc.narg('project_id'), sqlc.narg('chat_folder_id'), COALESCE(sqlc.narg('id')::uuid, gen_random_uuid())
 WHERE EXISTS (SELECT 1 FROM workspace WHERE workspace.id = $1 FOR KEY SHARE)
   AND EXISTS (SELECT 1 FROM agent WHERE agent.id = $2 FOR KEY SHARE)
+RETURNING *;
+
+-- name: ListChatFoldersByCreator :many
+SELECT *
+FROM chat_folder
+WHERE workspace_id = sqlc.arg('workspace_id')
+  AND creator_id = sqlc.arg('creator_id')
+ORDER BY created_at ASC, id ASC;
+
+-- name: GetChatFolderForUser :one
+SELECT *
+FROM chat_folder
+WHERE id = sqlc.arg('id')
+  AND workspace_id = sqlc.arg('workspace_id')
+  AND creator_id = sqlc.arg('creator_id');
+
+-- name: LockChatFolderForChatSessionCreate :one
+SELECT *
+FROM chat_folder
+WHERE id = sqlc.arg('id')
+  AND workspace_id = sqlc.arg('workspace_id')
+  AND creator_id = sqlc.arg('creator_id')
+FOR KEY SHARE;
+
+-- name: CreateChatFolder :one
+INSERT INTO chat_folder (id, workspace_id, creator_id, name)
+SELECT sqlc.arg('id'), sqlc.arg('workspace_id'), sqlc.arg('creator_id'), sqlc.arg('name')
+WHERE EXISTS (
+    SELECT 1 FROM workspace
+    WHERE workspace.id = sqlc.arg('workspace_id')
+    FOR KEY SHARE
+)
+RETURNING *;
+
+-- name: RenameChatFolder :one
+UPDATE chat_folder
+SET name = sqlc.arg('name'), updated_at = now()
+WHERE id = sqlc.arg('id')
+  AND workspace_id = sqlc.arg('workspace_id')
+  AND creator_id = sqlc.arg('creator_id')
+RETURNING *;
+
+-- name: ClearChatSessionFolder :exec
+UPDATE chat_session
+SET chat_folder_id = NULL
+WHERE chat_folder_id = sqlc.arg('folder_id')
+  AND workspace_id = sqlc.arg('workspace_id')
+  AND creator_id = sqlc.arg('creator_id');
+
+-- name: DeleteChatFolder :one
+DELETE FROM chat_folder
+WHERE id = sqlc.arg('id')
+  AND workspace_id = sqlc.arg('workspace_id')
+  AND creator_id = sqlc.arg('creator_id')
 RETURNING *;
 
 -- name: ClearChatSessionProjectByProject :exec
@@ -261,20 +315,29 @@ SET project_id = sqlc.narg('project_id')
 WHERE id = sqlc.arg('id') AND workspace_id = sqlc.arg('workspace_id')
 RETURNING *;
 
+-- name: UpdateChatSessionChatFolder :one
+-- Folder ownership is checked by the handler while holding the folder lock.
+UPDATE chat_session
+SET chat_folder_id = sqlc.narg('chat_folder_id')
+WHERE id = sqlc.arg('id')
+  AND workspace_id = sqlc.arg('workspace_id')
+  AND creator_id = sqlc.arg('creator_id')
+RETURNING *;
+
 -- name: CopyChatSession :one
 -- Make a new, active session with the same agent, owner and title. The resume
 -- pointer and pin state deliberately stay empty so copying a transcript never
 -- resumes or reorders the source conversation.
 WITH source AS (
-    SELECT workspace_id, agent_id, creator_id, title
-    FROM chat_session
-    WHERE id = sqlc.arg('source_id')
-      AND workspace_id = sqlc.arg('workspace_id')
-      AND creator_id = sqlc.arg('creator_id')
+    SELECT cs.workspace_id, cs.agent_id, cs.creator_id, cs.title, cs.chat_folder_id
+    FROM chat_session AS cs
+    WHERE cs.id = sqlc.arg('source_id')
+      AND cs.workspace_id = sqlc.arg('workspace_id')
+      AND cs.creator_id = sqlc.arg('creator_id')
     FOR KEY SHARE
 )
-INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, project_id, explicitly_created_at)
-SELECT workspace_id, agent_id, creator_id, title, 'active', sqlc.arg('project_id'), now()
+INSERT INTO chat_session (workspace_id, agent_id, creator_id, title, status, project_id, chat_folder_id, explicitly_created_at)
+SELECT workspace_id, agent_id, creator_id, title, 'active', sqlc.arg('project_id'), chat_folder_id, now()
 FROM source
 RETURNING *;
 
@@ -288,10 +351,10 @@ INSERT INTO chat_message (
 SELECT
     sqlc.arg('target_session_id'), role, content, failure_reason, elapsed_ms,
     message_kind, quick_actions, created_at
-FROM chat_message
-WHERE id = sqlc.arg('source_message_id')
-  AND chat_session_id = sqlc.arg('source_session_id')
-  AND message_kind != 'channel_command'
+FROM chat_message AS cm
+WHERE cm.id = sqlc.arg('source_message_id')
+  AND cm.chat_session_id = sqlc.arg('source_session_id')
+  AND cm.message_kind != 'channel_command'
 RETURNING *;
 
 -- name: CopyChatMessageAttachments :exec
@@ -306,9 +369,9 @@ SELECT
     gen_random_uuid(), workspace_id, sqlc.arg('target_session_id'), sqlc.arg('target_message_id'),
     uploader_type, uploader_id, filename, url, content_type, size_bytes,
     width, height
-FROM attachment
-WHERE workspace_id = sqlc.arg('workspace_id')
-  AND chat_message_id = sqlc.arg('source_message_id');
+FROM attachment AS a
+WHERE a.workspace_id = sqlc.arg('workspace_id')
+  AND a.chat_message_id = sqlc.arg('source_message_id');
 
 -- name: UpdateChatSessionTitleIfCurrent :one
 -- Compare-and-swap the title: only overwrite it when it still equals the
@@ -578,9 +641,9 @@ DELETE FROM chat_message WHERE chat_session_id = $1;
 -- partial index. A copied transcript may share an immutable object URL, so
 -- return it only when no attachment row still references that object.
 WITH deleted AS (
-    DELETE FROM attachment
-    WHERE chat_session_id = sqlc.arg(chat_session_id)
-       OR chat_message_id = ANY(sqlc.arg(chat_message_ids)::uuid[])
+    DELETE FROM attachment AS a
+    WHERE a.chat_session_id = sqlc.arg(chat_session_id)
+       OR a.chat_message_id = ANY(sqlc.arg(chat_message_ids)::uuid[])
     RETURNING url
 )
 SELECT DISTINCT deleted.url

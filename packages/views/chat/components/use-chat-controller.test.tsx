@@ -15,6 +15,7 @@ const h = vi.hoisted(() => {
     activeSessionId: null as string | null,
     selectedAgentId: null as string | null,
     selectedProjectId: null as string | null,
+    selectedChatFolderId: null as string | null,
     setActiveSession: vi.fn((id: string | null) => {
       store.activeSessionId = id;
     }),
@@ -23,6 +24,9 @@ const h = vi.hoisted(() => {
     }),
     setSelectedProjectId: vi.fn((id: string | null) => {
       store.selectedProjectId = id;
+    }),
+    setSelectedChatFolderId: vi.fn((id: string | null) => {
+      store.selectedChatFolderId = id;
     }),
     appliedDraftRestoreIds: [] as string[],
     markDraftRestoreApplied: vi.fn((id: string) => {
@@ -245,6 +249,7 @@ function setup(
   h.store.activeSessionId = activeSessionId;
   h.store.selectedAgentId = null;
   h.store.selectedProjectId = null;
+  h.store.selectedChatFolderId = null;
   h.sessions = sessions;
   h.agents = agents;
   h.projects = [];
@@ -255,6 +260,7 @@ function setup(
   h.store.setActiveSession.mockClear();
   h.store.setSelectedAgentId.mockClear();
   h.store.setSelectedProjectId.mockClear();
+  h.store.setSelectedChatFolderId.mockClear();
   h.archivedMutate.mockClear();
   return result;
 }
@@ -274,6 +280,7 @@ describe("useChatController project context", () => {
   beforeEach(() => {
     h.store.setActiveSession.mockClear();
     h.store.setSelectedProjectId.mockClear();
+    h.store.setSelectedChatFolderId.mockClear();
     h.createSessionMutate.mockClear();
     h.setProjectMutate.mockClear();
     h.createSessionMutate.mockResolvedValue({ id: "new-session" });
@@ -281,6 +288,7 @@ describe("useChatController project context", () => {
 
   afterEach(() => {
     h.store.selectedProjectId = null;
+    h.store.selectedChatFolderId = null;
     h.projects = [];
   });
 

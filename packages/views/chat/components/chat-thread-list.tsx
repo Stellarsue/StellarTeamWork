@@ -43,7 +43,7 @@ import {
   useUpdateChatSession,
 } from "@multica/core/chat/mutations";
 import { useChatStore } from "@multica/core/chat";
-import type { Agent, ChatSession, PendingChatTasksResponse, Project } from "@multica/core/types";
+import type { Agent, ChatFolder, ChatSession, PendingChatTasksResponse } from "@multica/core/types";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
 import {
@@ -103,21 +103,21 @@ function toPreview(content: string): string {
 export function ChatThreadList({
   sessions,
   agents,
-  projects,
+  folders,
   activeSessionId,
-  activeProjectId,
+  activeFolderId,
   onSelectSession,
   onArchive,
   onPrefetchSession,
-  onStartNewChatInProject,
-  onCreateProject,
+  onStartNewChatInFolder,
+  onCreateFolder,
 }: {
   sessions: ChatSession[];
   agents: Agent[];
-  /** Workspace projects used to group chat sessions in the sidebar. */
-  projects?: Project[];
+  /** Personal Chat folders used to group chat sessions in the sidebar. */
+  folders?: ChatFolder[];
   activeSessionId: string | null;
-  activeProjectId?: string | null;
+  activeFolderId?: string | null;
   onSelectSession: (session: ChatSession) => void;
   // Archiving is owned by the parent so the selection advance stays layout-
   // aware (desktop advances to the next chat; mobile drops back to the list)
@@ -125,14 +125,13 @@ export function ChatThreadList({
   onArchive: (session: ChatSession) => void;
   /** Warm a session's messages and context on pointer hover or keyboard focus. */
   onPrefetchSession?: (sessionId: string) => void;
-  /** Start a lazy new chat whose first session will belong to this project. */
-  onStartNewChatInProject?: (projectId: string) => void;
-  /** Open the shared project creation modal. */
-  onCreateProject?: () => void;
+  /** Start a lazy new chat whose first session will belong to this folder. */
+  onStartNewChatInFolder?: (folderId: string) => void;
+  /** Open the Chat folder creation dialog. */
+  onCreateFolder?: () => void;
 }) {
   const { t } = useT("chat");
   const { t: tLayout } = useT("layout");
-  const { t: tProjects } = useT("projects");
   const locale = useLocale();
   const wsId = useWorkspaceId();
   // Null-safe slug (not useWorkspacePaths, which throws): the list renders in
@@ -173,7 +172,7 @@ export function ChatThreadList({
   const [confirmingStopId, setConfirmingStopId] = useState<string | null>(null);
   const [stoppingTaskId, setStoppingTaskId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [collapsedProjectIds, setCollapsedProjectIds] = useState<Set<string>>(
+  const [collapsedFolderIds, setCollapsedFolderIds] = useState<Set<string>>(
     () => new Set(),
   );
   const updateSession = useUpdateChatSession();
@@ -345,11 +344,11 @@ export function ChatThreadList({
     updateSession.mutate({ sessionId: session.id, title });
   };
 
-  const toggleProject = (projectId: string) => {
-    setCollapsedProjectIds((current) => {
+  const toggleFolder = (folderId: string) => {
+    setCollapsedFolderIds((current) => {
       const next = new Set(current);
-      if (next.has(projectId)) next.delete(projectId);
-      else next.add(projectId);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
       return next;
     });
   };
@@ -647,50 +646,48 @@ export function ChatThreadList({
   );
 
   // The flat list remains the default for lightweight callers and older
-  // surfaces. The full Chat page supplies projects, which enables the GPT-like
-  // project tree while keeping archived and unassigned chats intact.
-  const projectTreeEnabled = projects !== undefined;
-  const visibleProjects = useMemo(
+  // surfaces. The full Chat page supplies personal folders, which enables the
+  // GPT-like folder tree while keeping archived and unassigned chats intact.
+  const folderTreeEnabled = folders !== undefined;
+  const visibleFolders = useMemo(
     () =>
-      (projects ?? [])
-        .filter((project) => !project.archived_at)
-        .sort((a, b) => a.title.localeCompare(b.title)),
-    [projects],
+      [...(folders ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    [folders],
   );
-  const knownProjectIds = useMemo(
-    () => new Set(visibleProjects.map((project) => project.id)),
-    [visibleProjects],
+  const knownFolderIds = useMemo(
+    () => new Set(visibleFolders.map((folder) => folder.id)),
+    [visibleFolders],
   );
   const unassignedSessions = useMemo(
     () =>
       historySessions.filter(
-        (session) => !session.project_id || !knownProjectIds.has(session.project_id),
+        (session) => !session.chat_folder_id || !knownFolderIds.has(session.chat_folder_id),
       ),
-    [historySessions, knownProjectIds],
+    [historySessions, knownFolderIds],
   );
   const archivedUnassignedSessions = useMemo(
     () =>
       archivedSessions.filter(
-        (session) => !session.project_id || !knownProjectIds.has(session.project_id),
+        (session) => !session.chat_folder_id || !knownFolderIds.has(session.chat_folder_id),
       ),
-    [archivedSessions, knownProjectIds],
+    [archivedSessions, knownFolderIds],
   );
-  const projectSessions = (projectId: string, archived: boolean) =>
+  const folderSessions = (folderId: string, archived: boolean) =>
     (archived ? archivedSessions : historySessions).filter(
-      (session) => session.project_id === projectId,
+      (session) => session.chat_folder_id === folderId,
     );
 
-  type ProjectTreeItem =
-    | { kind: "project"; project: Project }
+  type FolderTreeItem =
+    | { kind: "folder"; folder: ChatFolder }
     | { kind: "session"; session: ChatSession };
 
-  const projectTreeItems = (archived: boolean): ProjectTreeItem[] => {
-    const items: ProjectTreeItem[] = [];
+  const folderTreeItems = (archived: boolean): FolderTreeItem[] => {
+    const items: FolderTreeItem[] = [];
     const unassigned = archived ? archivedUnassignedSessions : unassignedSessions;
-    for (const project of visibleProjects) {
-      items.push({ kind: "project", project });
-      if (!collapsedProjectIds.has(project.id)) {
-        for (const session of projectSessions(project.id, archived)) {
+    for (const folder of visibleFolders) {
+      items.push({ kind: "folder", folder });
+      if (!collapsedFolderIds.has(folder.id)) {
+        for (const session of folderSessions(folder.id, archived)) {
           items.push({ kind: "session", session });
         }
       }
@@ -699,13 +696,13 @@ export function ChatThreadList({
     return items;
   };
 
-  const renderProjectHeader = (project: Project) => {
-    const collapsed = collapsedProjectIds.has(project.id);
-    const count = projectSessions(project.id, view === "archived").length;
-    const isActive = activeProjectId === project.id;
+  const renderFolderHeader = (folder: ChatFolder) => {
+    const collapsed = collapsedFolderIds.has(folder.id);
+    const count = folderSessions(folder.id, view === "archived").length;
+    const isActive = activeFolderId === folder.id;
     return (
       <div
-        key={project.id}
+        key={folder.id}
         className={cn(
           "flex min-h-9 items-center gap-1 rounded-md px-1",
           isActive && "bg-accent/60",
@@ -714,7 +711,7 @@ export function ChatThreadList({
         <button
           type="button"
           aria-expanded={!collapsed}
-          onClick={() => toggleProject(project.id)}
+          onClick={() => toggleFolder(folder.id)}
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-caption font-medium text-foreground outline-none transition-colors hover:bg-accent/60 focus-visible:ring-1 focus-visible:ring-ring"
         >
           {collapsed ? (
@@ -727,14 +724,14 @@ export function ChatThreadList({
           ) : (
             <FolderOpen aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
           )}
-          <span className="min-w-0 flex-1 truncate">{project.title}</span>
+          <span className="min-w-0 flex-1 truncate">{folder.name}</span>
           <span className="shrink-0 tabular-nums text-micro text-muted-foreground">{count}</span>
         </button>
-        {onStartNewChatInProject && view !== "archived" && (
+        {onStartNewChatInFolder && view !== "archived" && (
           <button
             type="button"
             aria-label={t(($) => $.window.new_chat_tooltip)}
-            onClick={() => onStartNewChatInProject(project.id)}
+            onClick={() => onStartNewChatInFolder(folder.id)}
             className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
           >
             <Plus aria-hidden className="size-3.5" />
@@ -744,8 +741,8 @@ export function ChatThreadList({
     );
   };
 
-  const renderProjectTree = (archived: boolean) => {
-    const items = projectTreeItems(archived);
+  const renderFolderTree = (archived: boolean) => {
+    const items = folderTreeItems(archived);
     return (
       <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
         {items.length > 0 ? (
@@ -755,11 +752,11 @@ export function ChatThreadList({
             defaultItemHeight={56}
             increaseViewportBy={200}
             computeItemKey={(_, item) =>
-              item.kind === "project" ? `project:${item.project.id}` : `session:${item.session.id}`
+              item.kind === "folder" ? `folder:${item.folder.id}` : `session:${item.session.id}`
             }
             itemContent={(_, item) =>
-              item.kind === "project" ? (
-                renderProjectHeader(item.project)
+              item.kind === "folder" ? (
+                renderFolderHeader(item.folder)
               ) : (
                 <div className="ml-2 border-l border-surface-border pl-1">
                   {renderRow(item.session)}
@@ -793,8 +790,8 @@ export function ChatThreadList({
           </span>
         </button>
         <div className="min-h-0 flex-1">
-          {projectTreeEnabled ? (
-            renderProjectTree(true)
+          {folderTreeEnabled ? (
+            renderFolderTree(true)
           ) : (
             <SessionHistoryList
               key="archived"
@@ -825,7 +822,10 @@ export function ChatThreadList({
     </button>
   );
 
-  if (historySessions.length === 0 && (!projectTreeEnabled || visibleProjects.length === 0)) {
+  // Keep the folder header mounted even before the first folder or chat exists
+  // so a new workspace can create its first independent Chat folder directly
+  // from the empty sidebar.
+  if (historySessions.length === 0 && !folderTreeEnabled) {
     return (
       <>
         <div className="px-3 py-1.5 text-caption text-muted-foreground">
@@ -838,23 +838,23 @@ export function ChatThreadList({
 
   return (
     <>
-      {projectTreeEnabled ? (
+      {folderTreeEnabled ? (
         <div className="flex h-full min-h-0 flex-col">
           <div className="mb-1 flex shrink-0 items-center gap-2 px-2 py-1 text-caption font-medium text-muted-foreground">
             <Folder aria-hidden className="size-3.5" />
-            <span className="min-w-0 flex-1 truncate">{tLayout(($) => $.nav.projects)}</span>
-            {onCreateProject && (
+            <span className="min-w-0 flex-1 truncate">{t(($) => $.folders.title)}</span>
+            {onCreateFolder && (
               <button
                 type="button"
-                aria-label={tProjects(($) => $.page.new_project)}
-                onClick={onCreateProject}
+                aria-label={t(($) => $.folders.new_folder)}
+                onClick={onCreateFolder}
                 className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <FolderPlus aria-hidden className="size-3.5" />
               </button>
             )}
           </div>
-          <div className="min-h-0 flex-1">{renderProjectTree(false)}</div>
+          <div className="min-h-0 flex-1">{renderFolderTree(false)}</div>
           {archivedEntry}
         </div>
       ) : (

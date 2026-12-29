@@ -43,6 +43,8 @@ export const chatKeys = {
   all: (wsId: string) => ["chat", wsId] as const,
   /** Full sessions list (active + archived); the dropdown splits locally. */
   sessions: (wsId: string) => [...chatKeys.all(wsId), "sessions"] as const,
+  /** Personal folders used only by the Chat history sidebar. */
+  folders: (wsId: string) => [...chatKeys.all(wsId), "folders"] as const,
   messagesAll: () => ["chat", "messages"] as const,
   messages: (sessionId: string) => [...chatKeys.messagesAll(), sessionId] as const,
   messagesPageAll: () => ["chat", "messages-page"] as const,
@@ -91,6 +93,14 @@ export function chatSessionsOptions(wsId: string) {
   return queryOptions({
     queryKey: chatKeys.sessions(wsId),
     queryFn: () => api.listChatSessions({ status: "all" }, { workspaceId: wsId }),
+    staleTime: Infinity,
+  });
+}
+
+export function chatFoldersOptions(wsId: string) {
+  return queryOptions({
+    queryKey: chatKeys.folders(wsId),
+    queryFn: () => api.listChatFolders({ workspaceId: wsId }),
     staleTime: Infinity,
   });
 }

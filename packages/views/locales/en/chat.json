@@ -7,6 +7,24 @@
     "select_prompt": "Pick a conversation, or start a new one with +",
     "agent_link_no_access": "You don't have access to chat with this agent."
   },
+  "folders": {
+    "title": "Chat folders",
+    "new_folder": "New folder",
+    "new_chat": "New chat in folder",
+    "empty": "No chat folders yet",
+    "name_placeholder": "Folder name",
+    "name_required": "Enter a folder name",
+    "create": "Create folder",
+    "creating": "Creating...",
+    "created": "Chat folder created",
+    "create_failed": "Failed to create chat folder",
+    "rename": "Rename folder",
+    "delete": "Delete folder",
+    "delete_confirm": "Delete this folder? Chats will stay in history.",
+    "deleted": "Chat folder deleted",
+    "update_failed": "Failed to update chat folder",
+    "cancel": "Cancel"
+  },
   "fab": {
     "running": "Multica is working...",
     "unread_one": "{{count}} unread chat",

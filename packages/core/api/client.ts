@@ -166,6 +166,7 @@ import type {
   WorkspaceRuntimeRateLimitsResponse,
   Attachment,
   ChatSession,
+  ChatFolder,
   ChatPinnedAgent,
   ChatMessage,
   ChatMessagesPage,
@@ -389,6 +390,8 @@ import {
   ChatMessagesPageSchema,
   ChatPendingTaskSchema,
   ChatSessionListSchema,
+  ChatFolderListSchema,
+  ChatFolderSchema,
   PrioritizeQueuedChatTaskResponseSchema,
   SendChatMessageResponseSchema,
   StartMikaOnboardingResponseSchema,
@@ -5075,11 +5078,57 @@ export class ApiClient {
     });
   }
 
+  async listChatFolders(workspace?: WorkspaceScope): Promise<ChatFolder[]> {
+    const raw: unknown = await this.fetch("/api/chat/folders", {
+      headers: workspaceHeader(workspace),
+    });
+    return parseWithFallback(raw, ChatFolderListSchema, [], {
+      endpoint: "GET /api/chat/folders",
+    });
+  }
+
+  async createChatFolder(name: string, workspace?: WorkspaceScope): Promise<ChatFolder> {
+    const workspaceId = typeof workspace === "string" ? workspace : workspace?.workspaceId ?? "";
+    const raw: unknown = await this.fetch("/api/chat/folders", {
+      method: "POST",
+      headers: workspaceHeader(workspace),
+      body: JSON.stringify({ name }),
+    });
+    return parseWithFallback(raw, ChatFolderSchema, {
+      id: "",
+      workspace_id: workspaceId,
+      creator_id: "",
+      name,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { endpoint: "POST /api/chat/folders" });
+  }
+
+  async renameChatFolder(id: string, name: string): Promise<ChatFolder> {
+    const raw: unknown = await this.fetch(`/api/chat/folders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    });
+    return parseWithFallback(raw, ChatFolderSchema, {
+      id,
+      workspace_id: "",
+      creator_id: "",
+      name,
+      created_at: "",
+      updated_at: new Date().toISOString(),
+    }, { endpoint: "PATCH /api/chat/folders/{id}" });
+  }
+
+  async deleteChatFolder(id: string): Promise<void> {
+    await this.fetch(`/api/chat/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+
   async createChatSession(
     data: {
       agent_id: string;
       title?: string;
       project_id?: string | null;
+      chat_folder_id?: string | null;
     },
     workspace?: WorkspaceScope,
   ): Promise<ChatSession> {
@@ -5220,7 +5269,7 @@ export class ApiClient {
 
   async updateChatSession(
     id: string,
-    data: { title: string } | { project_id: string | null },
+    data: { title: string } | { project_id: string | null } | { chat_folder_id: string | null },
   ): Promise<ChatSession> {
     return this.fetch(`/api/chat/sessions/${id}`, {
       method: "PATCH",

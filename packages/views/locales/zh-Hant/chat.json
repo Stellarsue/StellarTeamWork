@@ -7,6 +7,24 @@
     "select_prompt": "選擇一個對話，或點 + 新建",
     "agent_link_no_access": "你沒有權限與該 AI 代理聊天。"
   },
+  "folders": {
+    "title": "聊天資料夾",
+    "new_folder": "新增資料夾",
+    "new_chat": "在資料夾中新增聊天",
+    "empty": "還沒有聊天資料夾",
+    "name_placeholder": "資料夾名稱",
+    "name_required": "請輸入資料夾名稱",
+    "create": "建立資料夾",
+    "creating": "建立中…",
+    "created": "聊天資料夾已建立",
+    "create_failed": "建立聊天資料夾失敗",
+    "rename": "重新命名資料夾",
+    "delete": "刪除資料夾",
+    "delete_confirm": "刪除這個資料夾？聊天記錄會保留在歷史記錄中。",
+    "deleted": "聊天資料夾已刪除",
+    "update_failed": "更新聊天資料夾失敗",
+    "cancel": "取消"
+  },
   "fab": {
     "running": "Multica 正在工作...",
     "unread_other": "{{count}} 條未讀對話",

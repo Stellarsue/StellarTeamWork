@@ -44,10 +44,10 @@ const (
 	// Member-private: delivered only to an authorized issue owner (creator or
 	// requester who can read the issue) when an issue task completes cleanly.
 	// Keeps workspace-wide task:completed free of user ownership metadata.
-	EventTaskOwnerCompleted        = "task:owner_completed"
-	EventTaskFailed                = "task:failed"    // running → failed
-	EventTaskMessage               = "task:message"
-	EventTaskCancelled             = "task:cancelled" // * → cancelled
+	EventTaskOwnerCompleted = "task:owner_completed"
+	EventTaskFailed         = "task:failed" // running → failed
+	EventTaskMessage        = "task:message"
+	EventTaskCancelled      = "task:cancelled" // * → cancelled
 
 	// Inbox events
 	EventInboxNew           = "inbox:new"
@@ -111,6 +111,9 @@ const (
 	EventChatSessionRead     = "chat:session_read"
 	EventChatSessionDeleted  = "chat:session_deleted"
 	EventChatSessionUpdated  = "chat:session_updated"
+	EventChatFolderCreated   = "chat:folder_created"
+	EventChatFolderUpdated   = "chat:folder_updated"
+	EventChatFolderDeleted   = "chat:folder_deleted"
 	EventChatWakeupChanged   = "chat:wakeup_changed"
 
 	// Project events

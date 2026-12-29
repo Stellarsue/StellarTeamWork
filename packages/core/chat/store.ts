@@ -15,6 +15,7 @@ const logger = createLogger("chat.store");
 
 const AGENT_STORAGE_KEY = "multica:chat:selectedAgentId";
 const PROJECT_STORAGE_KEY = "multica:chat:selectedProjectId";
+const CHAT_FOLDER_STORAGE_KEY = "multica:chat:selectedFolderId";
 const SESSION_STORAGE_KEY = "multica:chat:activeSessionId";
 /** Drafts are stored as one JSON blob per workspace: { [sessionId]: text }. */
 const DRAFTS_KEY = "multica:chat:drafts";
@@ -359,6 +360,8 @@ export interface ChatState {
   /** Project context for the next session. Existing sessions remain bound to
    *  their server-persisted project_id. */
   selectedProjectId: string | null;
+  /** Personal Chat folder for the next session. */
+  selectedChatFolderId: string | null;
   /** Settings preference: the agent Ask Multica starts a new chat with. */
   quickChatAgentId: string | null;
   /** Bumped by `startNewChat`; the window focuses its composer on each bump. */
@@ -386,6 +389,7 @@ export interface ChatState {
   setActiveSession: (id: string | null) => void;
   setSelectedAgentId: (id: string) => void;
   setSelectedProjectId: (id: string | null) => void;
+  setSelectedChatFolderId: (id: string | null) => void;
   setQuickChatAgentId: (id: string | null) => void;
   /** Ask Multica: open the window on a new chat with the quick-chat agent and no project. */
   startNewChat: () => void;
@@ -461,6 +465,7 @@ export function createChatStore(options: ChatStoreOptions) {
     activeSessionId: storage.getItem(wsKey(SESSION_STORAGE_KEY)),
     selectedAgentId: initialAgentId,
     selectedProjectId: storage.getItem(wsKey(PROJECT_STORAGE_KEY)),
+    selectedChatFolderId: storage.getItem(wsKey(CHAT_FOLDER_STORAGE_KEY)),
     quickChatAgentId: storage.getItem(wsKey(QUICK_CHAT_AGENT_KEY)),
     newChatRequest: 0,
     chatBarKept: initialChatBar.kept,
@@ -511,6 +516,12 @@ export function createChatStore(options: ChatStoreOptions) {
       else storage.removeItem(wsKey(PROJECT_STORAGE_KEY));
       set({ selectedProjectId: id });
     },
+    setSelectedChatFolderId: (id) => {
+      logger.info("setSelectedChatFolderId", { from: get().selectedChatFolderId, to: id });
+      if (id) storage.setItem(wsKey(CHAT_FOLDER_STORAGE_KEY), id);
+      else storage.removeItem(wsKey(CHAT_FOLDER_STORAGE_KEY));
+      set({ selectedChatFolderId: id });
+    },
     setQuickChatAgentId: (id) => {
       logger.info("setQuickChatAgentId", { from: get().quickChatAgentId, to: id });
       if (id) storage.setItem(wsKey(QUICK_CHAT_AGENT_KEY), id);
@@ -518,10 +529,18 @@ export function createChatStore(options: ChatStoreOptions) {
       set({ quickChatAgentId: id });
     },
     startNewChat: () => {
-      const { quickChatAgentId, setSelectedAgentId, setSelectedProjectId, setActiveSession, setOpen } =
+      const {
+        quickChatAgentId,
+        setSelectedAgentId,
+        setSelectedProjectId,
+        setSelectedChatFolderId,
+        setActiveSession,
+        setOpen,
+      } =
         get();
       if (quickChatAgentId) setSelectedAgentId(quickChatAgentId);
       setSelectedProjectId(null);
+      setSelectedChatFolderId(null);
       setActiveSession(null);
       setOpen(true);
       set((state) => ({ newChatRequest: state.newChatRequest + 1 }));

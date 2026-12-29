@@ -7,6 +7,24 @@
     "select_prompt": "选择一个对话，或点 + 新建",
     "agent_link_no_access": "你没有权限与该智能体聊天。"
   },
+  "folders": {
+    "title": "聊天文件夹",
+    "new_folder": "新建文件夹",
+    "new_chat": "在文件夹中新建聊天",
+    "empty": "还没有聊天文件夹",
+    "name_placeholder": "文件夹名称",
+    "name_required": "请输入文件夹名称",
+    "create": "创建文件夹",
+    "creating": "创建中…",
+    "created": "聊天文件夹已创建",
+    "create_failed": "创建聊天文件夹失败",
+    "rename": "重命名文件夹",
+    "delete": "删除文件夹",
+    "delete_confirm": "删除这个文件夹？聊天记录会保留在历史记录中。",
+    "deleted": "聊天文件夹已删除",
+    "update_failed": "更新聊天文件夹失败",
+    "cancel": "取消"
+  },
   "fab": {
     "running": "Multica 正在工作...",
     "unread_other": "{{count}} 条未读对话",

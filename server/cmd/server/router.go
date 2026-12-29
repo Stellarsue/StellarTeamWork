@@ -3089,6 +3089,14 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Post("/wakeups/{wakeupId}/retry", h.RetryChatSessionWakeup)
 				})
 			})
+			r.Route("/api/chat/folders", func(r chi.Router) {
+				r.Get("/", h.ListChatFolders)
+				r.Post("/", h.CreateChatFolder)
+				r.Route("/{folderId}", func(r chi.Router) {
+					r.Patch("/", h.RenameChatFolder)
+					r.Delete("/", h.DeleteChatFolder)
+				})
+			})
 
 			r.Route("/api/accounting", func(r chi.Router) {
 				r.Get("/categories", h.ListAccountingCategories)

@@ -22,6 +22,7 @@ import {
 import { isSlashPickableSkill } from "@multica/core/agents/slash-skills";
 import {
   chatSessionsOptions,
+  chatFoldersOptions,
   chatMessagesPageOptions,
   pendingChatTaskOptions,
   chatKeys,
@@ -196,9 +197,11 @@ export function useChatController(opts?: { isActive?: boolean }) {
   const activeSessionId = useChatStore((s) => s.activeSessionId);
   const selectedAgentId = useChatStore((s) => s.selectedAgentId);
   const selectedProjectId = useChatStore((s) => s.selectedProjectId);
+  const selectedChatFolderId = useChatStore((s) => s.selectedChatFolderId);
   const setActiveSession = useChatStore((s) => s.setActiveSession);
   const setSelectedAgentId = useChatStore((s) => s.setSelectedAgentId);
   const setSelectedProjectId = useChatStore((s) => s.setSelectedProjectId);
+  const setSelectedChatFolderId = useChatStore((s) => s.setSelectedChatFolderId);
   const user = useAuthStore((s) => s.user);
   const { data: agents = [], isSuccess: agentsLoaded } = useQuery(
     agentListOptions(wsId),
@@ -211,6 +214,9 @@ export function useChatController(opts?: { isActive?: boolean }) {
   );
   const { data: projects = [], isSuccess: projectsLoaded } = useQuery(
     projectListOptions(wsId),
+  );
+  const { data: folders = [], isSuccess: foldersLoaded } = useQuery(
+    chatFoldersOptions(wsId),
   );
   const {
     data: rawMessagePages,
@@ -315,6 +321,13 @@ export function useChatController(opts?: { isActive?: boolean }) {
   const activeProjectId = candidateProjectId &&
     (!projectsLoaded || projects.some((project) => project.id === candidateProjectId))
     ? candidateProjectId
+    : null;
+  const candidateFolderId = currentSession
+    ? currentSession.chat_folder_id ?? null
+    : selectedChatFolderId;
+  const activeFolderId = candidateFolderId &&
+    (!foldersLoaded || folders.some((folder) => folder.id === candidateFolderId))
+    ? candidateFolderId
     : null;
 
   // A project may be deleted on another client while this workspace's next
@@ -462,6 +475,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
         workspaceId: wsId,
         agent_id: activeAgent.id,
         project_id: activeProjectId,
+        chat_folder_id: activeFolderId,
       }).then((session) => session.id);
       sessionPromiseRef.current = { wsId, promise };
       try {
@@ -476,6 +490,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
       activeSessionId,
       activeAgent,
       activeProjectId,
+      activeFolderId,
       createSession,
       sessions,
       sessionsLoaded,
@@ -745,12 +760,14 @@ export function useChatController(opts?: { isActive?: boolean }) {
     // The open session's project is server-owned history, not a default for
     // the next session.
     setSelectedProjectId(null);
+    setSelectedChatFolderId(null);
     setActiveSession(null);
     requestInputFocus();
   }, [
     activeSessionId,
     pendingTaskId,
     setSelectedProjectId,
+    setSelectedChatFolderId,
     setActiveSession,
     requestInputFocus,
   ]);
@@ -767,6 +784,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
       });
       if (agent) setSelectedAgentId(agent.id);
       setSelectedProjectId(projectId);
+      setSelectedChatFolderId(null);
       setActiveSession(null);
       requestInputFocus();
     },
@@ -774,6 +792,31 @@ export function useChatController(opts?: { isActive?: boolean }) {
       activeAgent,
       activeSessionId,
       setSelectedAgentId,
+      setSelectedProjectId,
+      setSelectedChatFolderId,
+      setActiveSession,
+      requestInputFocus,
+    ],
+  );
+
+  const handleNewChatInFolder = useCallback(
+    (folderId: string, agent?: Agent | null) => {
+      uiLogger.info("newChatInFolder", {
+        folderId,
+        agentId: agent?.id ?? activeAgent?.id ?? null,
+        previousSessionId: activeSessionId,
+      });
+      if (agent) setSelectedAgentId(agent.id);
+      setSelectedChatFolderId(folderId);
+      setSelectedProjectId(null);
+      setActiveSession(null);
+      requestInputFocus();
+    },
+    [
+      activeAgent,
+      activeSessionId,
+      setSelectedAgentId,
+      setSelectedChatFolderId,
       setSelectedProjectId,
       setActiveSession,
       requestInputFocus,
@@ -792,6 +835,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
       });
       setSelectedAgentId(agent.id);
       setSelectedProjectId(null);
+      setSelectedChatFolderId(null);
       setActiveSession(null);
       requestInputFocus();
     },
@@ -799,6 +843,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
       activeSessionId,
       setSelectedAgentId,
       setSelectedProjectId,
+      setSelectedChatFolderId,
       setActiveSession,
       requestInputFocus,
     ],
@@ -822,6 +867,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
       // but never inherit project context from the historical session being
       // left behind.
       setSelectedProjectId(currentSession ? null : activeProjectId);
+      setSelectedChatFolderId(currentSession ? null : activeFolderId);
       setActiveSession(null);
       requestInputFocus();
     },
@@ -830,9 +876,11 @@ export function useChatController(opts?: { isActive?: boolean }) {
       selectedAgentId,
       activeSessionId,
       activeProjectId,
+      activeFolderId,
       currentSession,
       setSelectedAgentId,
       setSelectedProjectId,
+      setSelectedChatFolderId,
       setActiveSession,
       requestInputFocus,
     ],
@@ -877,10 +925,12 @@ export function useChatController(opts?: { isActive?: boolean }) {
         case "startFreshChat":
           setSelectedAgentId(plan.agentId);
           setSelectedProjectId(plan.projectId);
+          setSelectedChatFolderId(null);
           setActiveSession(null);
           break;
         case "setDraftProject":
           setSelectedProjectId(plan.projectId);
+          setSelectedChatFolderId(null);
           break;
       }
       requestInputFocus();
@@ -891,6 +941,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
       setSessionProject,
       setSelectedAgentId,
       setSelectedProjectId,
+      setSelectedChatFolderId,
       setActiveSession,
       requestInputFocus,
     ],
@@ -943,9 +994,11 @@ export function useChatController(opts?: { isActive?: boolean }) {
     agentsSettled,
     sessions,
     projects,
+    folders,
     activeSessionId,
     selectedAgentId,
     activeProjectId,
+    activeFolderId,
     projectContextUnsupported: projectContextSupport === false,
     isProjectUpdating:
       setSessionProject.isPending || (!!activeSessionId && !currentSession),
@@ -990,6 +1043,7 @@ export function useChatController(opts?: { isActive?: boolean }) {
     uploadEnabled,
     handleNewChat,
     handleNewChatInProject,
+    handleNewChatInFolder,
     handleStartNewChat,
     handleSelectAgent,
     handleSelectSession,
