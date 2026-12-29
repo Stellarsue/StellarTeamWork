@@ -31,6 +31,9 @@ const mocks = vi.hoisted(() => ({
   recordVisit: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  panelIsCollapsed: vi.fn(() => false),
+  panelExpand: vi.fn(),
+  panelCollapse: vi.fn(),
 }));
 
 vi.mock("@multica/ui/lib/clipboard", () => ({
@@ -94,9 +97,9 @@ vi.mock("react-resizable-panels", () => ({
   }),
   usePanelRef: () => ({
     current: {
-      isCollapsed: () => false,
-      expand: vi.fn(),
-      collapse: vi.fn(),
+      isCollapsed: mocks.panelIsCollapsed,
+      expand: mocks.panelExpand,
+      collapse: mocks.panelCollapse,
     },
   }),
 }));
@@ -374,6 +377,9 @@ beforeEach(() => {
   mocks.recordVisit.mockReset();
   mocks.toastSuccess.mockReset();
   mocks.toastError.mockReset();
+  mocks.panelIsCollapsed.mockReset().mockReturnValue(false);
+  mocks.panelExpand.mockReset();
+  mocks.panelCollapse.mockReset();
 });
 
 afterEach(() => {
@@ -409,6 +415,14 @@ describe("ProjectDetail tabs", () => {
       properties.compareDocumentPosition(within(sidebar).getByTestId("project-insights")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("keeps the properties panel available from the edit action when it is already open", async () => {
+    renderProjectDetail();
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit project" }));
+
+    await waitFor(() => expect(mocks.panelExpand).toHaveBeenCalled());
   });
 
   it("shows the activity feed for ?tab=activity", async () => {

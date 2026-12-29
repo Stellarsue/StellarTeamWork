@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ExternalLink,
   FolderGit,
-  GitBranch,
   History,
   Loader2,
   RefreshCw,
@@ -28,6 +27,14 @@ import { repoShortLabel } from "../../common/github-url";
 import { readLocalGitHistory } from "../../platform";
 import { useT } from "../../i18n";
 import {
+  GIT_GRAPH_LANE_WIDTH,
+  GIT_GRAPH_ROW_HEIGHT,
+  GIT_GRAPH_X_OFFSET,
+  buildGitGraph,
+  type GitGraphEdge,
+  type GitGraphRow,
+} from "./project-git-graph";
+import {
   ObjectSection,
   ObjectSectionCard,
   ObjectSectionEmpty,
@@ -49,6 +56,7 @@ interface GitHistoryQueryResult {
 interface GithubCommitApiRow {
   sha: string;
   html_url: string | null;
+  parents: Array<{ sha: string }>;
   commit: {
     message: string;
     author: { name: string; date: string | null } | null;
@@ -121,6 +129,7 @@ async function loadGithubHistory(resource: GithubResource): Promise<GitHistoryQu
     .map((row): ProjectGitCommit => ({
       sha: row.sha,
       short_sha: row.sha.slice(0, 7),
+      parent_shas: row.parents.map((parent) => parent.sha).filter(Boolean),
       message: row.commit.message,
       author_name: row.commit.author?.name ?? "",
       authored_at: row.commit.author?.date ?? null,
@@ -160,10 +169,91 @@ function formatCommitDate(value: string | null): string {
   }).format(date);
 }
 
-function CommitRow({ commit, openLabel }: { commit: ProjectGitCommit; openLabel: string }) {
+const GRAPH_COLOR_CLASSES = [
+  "text-sky-500",
+  "text-amber-500",
+  "text-pink-500",
+  "text-violet-500",
+  "text-cyan-500",
+] as const;
+
+function graphColorClass(colorIndex: number): string {
+  return GRAPH_COLOR_CLASSES[colorIndex % GRAPH_COLOR_CLASSES.length] ?? GRAPH_COLOR_CLASSES[0];
+}
+
+function graphLaneX(lane: number): number {
+  return GIT_GRAPH_X_OFFSET + lane * GIT_GRAPH_LANE_WIDTH;
+}
+
+function graphPath(edge: GitGraphEdge, fromY: number, toY: number): string {
+  const fromX = graphLaneX(edge.fromLane);
+  const toX = graphLaneX(edge.toLane);
+  if (fromX === toX) return `M ${fromX} ${fromY} L ${toX} ${toY}`;
+  const middleY = (fromY + toY) / 2;
+  return `M ${fromX} ${fromY} C ${fromX} ${middleY} ${toX} ${middleY} ${toX} ${toY}`;
+}
+
+function CommitGraph({ row, width }: { row: GitGraphRow; width: number }) {
+  const centerY = GIT_GRAPH_ROW_HEIGHT / 2;
+  const nodeX = graphLaneX(row.lane);
+  const colorClass = graphColorClass(row.colorIndex);
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="shrink-0 overflow-visible"
+      width={width}
+      height={GIT_GRAPH_ROW_HEIGHT}
+      viewBox={`0 0 ${width} ${GIT_GRAPH_ROW_HEIGHT}`}
+    >
+      {row.passthrough.map((edge) => (
+        <path
+          key={`pass-${edge.fromLane}-${edge.toLane}`}
+          d={graphPath(edge, 0, GIT_GRAPH_ROW_HEIGHT)}
+          className={graphColorClass(edge.colorIndex)}
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2.5"
+        />
+      ))}
+      <path
+        d={`M ${nodeX} 0 L ${nodeX} ${centerY}`}
+        className={colorClass}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2.5"
+      />
+      {row.outgoing.map((edge, index) => (
+        <path
+          key={`out-${edge.toLane}-${index}`}
+          d={graphPath(edge, centerY, GIT_GRAPH_ROW_HEIGHT)}
+          className={graphColorClass(edge.colorIndex)}
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2.5"
+        />
+      ))}
+      <circle cx={nodeX} cy={centerY} r="4.5" className={colorClass} fill="currentColor" />
+    </svg>
+  );
+}
+
+function CommitRow({
+  row,
+  graphWidth,
+  openLabel,
+}: {
+  row: GitGraphRow;
+  graphWidth: number;
+  openLabel: string;
+}) {
+  const { commit } = row;
   const content = (
-    <div className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-      <GitBranch className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <div className="flex min-h-14 min-w-0 items-center gap-3 px-3 py-2.5">
+      <CommitGraph row={row} width={graphWidth} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-body font-medium">{commit.message}</p>
         <p className="truncate text-caption text-muted-foreground">
@@ -201,6 +291,11 @@ export function ProjectGitHistorySection({ resource }: { resource: GitResource }
     retry: false,
   });
   const commits = query.data?.commits ?? [];
+  const graph = buildGitGraph(commits);
+  const graphWidth = Math.max(
+    GIT_GRAPH_X_OFFSET * 2 + GIT_GRAPH_LANE_WIDTH,
+    GIT_GRAPH_X_OFFSET * 2 + graph.laneCount * GIT_GRAPH_LANE_WIDTH,
+  );
   const count = query.data?.state === "ready" ? commits.length : undefined;
   const label = resourceLabel(resource);
 
@@ -255,10 +350,11 @@ export function ProjectGitHistorySection({ resource }: { resource: GitResource }
         />
       ) : (
         <ObjectSectionCard>
-          {commits.map((commit) => (
+          {graph.rows.map((row) => (
             <CommitRow
-              key={commit.sha}
-              commit={commit}
+              key={row.commit.sha}
+              row={row}
+              graphWidth={graphWidth}
               openLabel={t(($) => $.git_history.open_commit)}
             />
           ))}

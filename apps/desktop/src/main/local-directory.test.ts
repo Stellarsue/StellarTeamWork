@@ -95,8 +95,8 @@ describe("local git history IPC", () => {
     mocks.execFile.mockImplementation((_command, _args, _options, callback) => {
       callback(null, {
         stdout: [
-          "abcdef1234567890\x1fabcdef1\x1fAda Lovelace\x1f2026-12-28T12:00:00+00:00\x1fAdd project history\x1e",
-          "0123456789abcdef\x1f0123456\x1fGrace Hopper\x1f2026-12-27T12:00:00+00:00\x1fFix the sidebar\x1e",
+          "abcdef1234567890\x1fabcdef1\x1fparent1234567890 secondparent123456\x1fAda Lovelace\x1f2026-12-28T12:00:00+00:00\x1fAdd project history\x1e",
+          "0123456789abcdef\x1f0123456\x1f\x1fGrace Hopper\x1f2026-12-27T12:00:00+00:00\x1fFix the sidebar\x1e",
         ].join(""),
       });
     });
@@ -107,6 +107,7 @@ describe("local git history IPC", () => {
         {
           sha: "abcdef1234567890",
           short_sha: "abcdef1",
+          parent_shas: ["parent1234567890", "secondparent123456"],
           message: "Add project history",
           author_name: "Ada Lovelace",
           authored_at: "2026-12-28T12:00:00+00:00",
@@ -115,6 +116,7 @@ describe("local git history IPC", () => {
         {
           sha: "0123456789abcdef",
           short_sha: "0123456",
+          parent_shas: [],
           message: "Fix the sidebar",
           author_name: "Grace Hopper",
           authored_at: "2026-12-27T12:00:00+00:00",

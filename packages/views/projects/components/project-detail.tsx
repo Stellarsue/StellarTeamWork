@@ -389,8 +389,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     }
 
     const panel = sidebarRef.current;
-    if (!panel || !panel.isCollapsed()) return;
-    beginDesktopSidebarToggle(true);
+    if (!panel) return;
+    if (panel.isCollapsed()) beginDesktopSidebarToggle(true);
     window.requestAnimationFrame(() => panel.expand());
   }, [beginDesktopSidebarToggle, breakpointReady, isMobile, sidebarRef]);
 

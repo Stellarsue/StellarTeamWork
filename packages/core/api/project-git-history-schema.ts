@@ -3,6 +3,7 @@ import { z } from "zod";
 export const ProjectGitCommitSchema = z.object({
   sha: z.string().catch(""),
   short_sha: z.string().catch(""),
+  parent_shas: z.array(z.string()).catch([]),
   message: z.string().catch(""),
   author_name: z.string().catch(""),
   authored_at: z.string().nullable().catch(null),
@@ -23,6 +24,9 @@ export const LocalGitHistoryResultSchema = z.object({
 const GithubCommitSchema = z.object({
   sha: z.string().catch(""),
   html_url: z.string().nullable().catch(null),
+  parents: z
+    .array(z.object({ sha: z.string().catch("") }))
+    .catch([]),
   commit: z
     .object({
       message: z.string().catch(""),

@@ -42,6 +42,7 @@ export interface ValidateLocalDirectoryResult {
 export interface GitCommit {
   sha: string;
   short_sha: string;
+  parent_shas: string[];
   message: string;
   author_name: string;
   authored_at: string | null;
@@ -91,13 +92,20 @@ function parseGitHistory(stdout: string): GitCommit[] {
     .map((record) => record.trim())
     .filter(Boolean)
     .flatMap((record) => {
-      const [sha = "", shortSha = "", authorName = "", authoredAt = "", message = ""] =
-        record.split(GIT_FIELD_SEPARATOR);
+      const [
+        sha = "",
+        shortSha = "",
+        parentShas = "",
+        authorName = "",
+        authoredAt = "",
+        message = "",
+      ] = record.split(GIT_FIELD_SEPARATOR);
       if (!sha || !shortSha) return [];
       return [
         {
           sha,
           short_sha: shortSha,
+          parent_shas: parentShas.trim().split(/\s+/).filter(Boolean),
           message,
           author_name: authorName,
           authored_at: authoredAt || null,
@@ -143,7 +151,7 @@ export async function readGitHistory(
         "-n",
         String(count),
         "--date=iso-strict",
-        `--pretty=format:%H${GIT_FIELD_SEPARATOR}%h${GIT_FIELD_SEPARATOR}%an${GIT_FIELD_SEPARATOR}%aI${GIT_FIELD_SEPARATOR}%s${GIT_HISTORY_SEPARATOR}`,
+        `--pretty=format:%H${GIT_FIELD_SEPARATOR}%h${GIT_FIELD_SEPARATOR}%P${GIT_FIELD_SEPARATOR}%an${GIT_FIELD_SEPARATOR}%aI${GIT_FIELD_SEPARATOR}%s${GIT_HISTORY_SEPARATOR}`,
       ],
       { maxBuffer: 512 * 1024 },
     );

@@ -179,6 +179,7 @@ interface DesktopAPI {
     commits: Array<{
       sha: string;
       short_sha: string;
+      parent_shas: string[];
       message: string;
       author_name: string;
       authored_at: string | null;
