@@ -727,15 +727,19 @@
       "workflows": "工作流",
       "voice_input": "语音输入",
       "multica_mcp": "Multica MCP",
-      "accounts": "账号管理"
+      "accounts": "账号管理",
+      "rag_debug": "RAG 调试",
+      "news_engine": "新闻引擎"
     },
     "groups": {
       "personal": "个人",
       "workspace": "工作区",
       "issues": "任务与工作流",
       "connections": "连接与扩展",
+      "rag": "RAG",
       "device": "本设备",
-      "user_management": "用户管理"
+      "user_management": "用户管理",
+      "tools": "工具"
     },
     "navigate": "前往设置页面",
     "search": "搜索设置",
@@ -744,6 +748,36 @@
     "search_results_other": "{{count}} 个结果",
     "admin_only": "只有所有者和管理员可以修改"
   },
+  "rag_debug": {
+  "title": "RAG debug",
+  "description": "Run a scoped retrieval query and inspect which sources are returned for a chat session.",
+  "query_title": "Query retrieval",
+  "query_description": "The request uses the session project and folder policy. Results stay within the current workspace.",
+  "session_id": "Chat session ID",
+  "session_id_hint": "Use the ID of the conversation you want to inspect.",
+  "query_label": "Query",
+  "query_hint": "Enter the question or keywords to send to retrieval.",
+  "query_placeholder": "What should this conversation know?",
+  "top_k": "Result count",
+  "top_k_hint": "Maximum number of source chunks to return.",
+  "max_tokens": "Token budget",
+  "max_tokens_hint": "Maximum context tokens for the retrieval response.",
+  "run": "Run query",
+  "running": "Running…",
+  "failed": "The RAG query could not be completed.",
+  "required_error": "Enter both a chat session ID and a query.",
+  "workspace_missing": "Select a workspace before running a RAG query.",
+  "result_title": "Retrieval result",
+  "result_description": "The response includes the policy scopes and source chunks used by the backend.",
+  "status": "Status",
+  "policy_revision": "Policy revision",
+  "scope_keys": "Scope keys",
+  "token_count": "Context tokens",
+  "hits_title": "Source chunks ({{count}})",
+  "untitled_hit": "Untitled source",
+  "no_hits": "No source chunks matched this query."
+} ,
+
   "account_management": {
     "description": "在此桌面端登录多个 Multica 账号，并通过浏览器登录流程切换账号。",
     "current_section": "当前账号",
@@ -2677,5 +2711,32 @@
     "endpoint_badge": "Streamable HTTP · OAuth 2.1 免密钥",
     "endpoint_hint": "支持任意标准 MCP 客户端（OpenCode、Claude Code、Codex、Cursor、Claude.ai、Windsurf、Cline 或自建 harness），填入此 URL 即可在浏览器完成免密钥授权。",
     "quick_setup_title": "客户端快捷配置"
+  },
+  "news_engine": {
+    "title": "新闻引擎",
+    "description": "测试已配置的新闻渠道，查看聚合后的检索结果。",
+    "search_title": "搜索新闻",
+    "query_label": "关键词",
+    "query_hint": "输入主题、问题或短语，查询已配置的多个新闻渠道。",
+    "query_placeholder": "例如：人工智能智能体最新消息",
+    "language_label": "语言",
+    "language_zh": "中文",
+    "language_en": "English",
+    "language_ja": "日本語",
+    "time_range_label": "时间范围",
+    "limit_label": "结果数量",
+    "time_day": "最近一天",
+    "time_week": "最近一周",
+    "time_month": "最近一个月",
+    "time_year": "最近一年",
+    "search_button": "搜索新闻",
+    "searching": "搜索中...",
+    "search_failed": "新闻检索失败",
+    "providers_title": "检索渠道",
+    "provider_results": "条结果",
+    "no_provider_status": "没有返回渠道状态。",
+    "results_title": "结果",
+    "no_results": "没有找到结果。",
+    "empty_state": "输入关键词开始测试新闻引擎。"
   }
 }

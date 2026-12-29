@@ -1,6 +1,6 @@
 import { useT } from "@multica/views/i18n";
-import { SettingsPage } from "@multica/views/settings";
-import { Download, HardDrive, Server, UserRound } from "@multica/ui/icons";
+import { RagDebugTab, SettingsPage } from "@multica/views/settings";
+import { Download, HardDrive, Search, Server, UserRound } from "@multica/ui/icons";
 import { DaemonSettingsTab } from "../components/daemon-settings-tab";
 import { StorageSettingsTab } from "../components/storage-settings-tab";
 import { UpdatesSettingsTab } from "../components/updates-settings-tab";
@@ -21,6 +21,7 @@ export function DesktopSettingsRoute() {
           value: "accounts",
           label: t(($) => $.page.tabs.accounts),
           icon: UserRound,
+          adminOnly: true,
           content: <UserManagementSettingsTab />,
         },
       ]}
@@ -42,6 +43,15 @@ export function DesktopSettingsRoute() {
           label: t(($) => $.desktop.tabs.updates),
           icon: Download,
           content: <UpdatesSettingsTab />,
+        },
+      ]}
+      extraWorkspaceTabs={[
+        {
+          value: "rag",
+          label: t(($) => $.page.tabs.rag_debug),
+          icon: Search,
+          adminOnly: true,
+          content: <RagDebugTab />,
         },
       ]}
     />

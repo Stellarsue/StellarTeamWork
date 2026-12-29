@@ -383,6 +383,7 @@ describe("SettingsPage information architecture", () => {
       "Workspace",
       "Issues & workflow",
       "Connections & extensions",
+      "Tools",
     ]);
     const personal = within(nav()).getByRole("region", { name: "Personal" });
     expect(within(personal).getByRole("link", { name: "Preferences" })).toBeInTheDocument();
@@ -511,6 +512,12 @@ describe("SettingsPage information architecture", () => {
     expect(within(accounts).getByRole("link", { name: "Accounts" })).toBeInTheDocument();
   });
 
+  it("places the news engine in the tools group", () => {
+    renderWithI18n(<SettingsPage />);
+    const tools = screen.getByRole("region", { name: "Tools" });
+    expect(within(tools).getByRole("link", { name: "News engine" })).toBeInTheDocument();
+  });
+
   it("mounts a host-provided account tab from its direct URL", () => {
     navigationState.search = "tab=accounts";
     renderWithI18n(
@@ -532,6 +539,88 @@ describe("SettingsPage information architecture", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("hides an admin-only host account tab from members", () => {
+    shell.role = "member";
+    renderWithI18n(
+      <SettingsPage
+        extraAccountTabs={[
+          {
+            value: "accounts",
+            label: "Accounts",
+            icon: () => null,
+            adminOnly: true,
+            content: <div>Accounts settings</div>,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByRole("region", { name: "User management" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Accounts" })).toBeNull();
+    expect(screen.queryByText("Accounts settings")).toBeNull();
+  });
+
+  it("redirects a member away from an admin-only account URL", () => {
+    shell.role = "member";
+    navigationState.search = "tab=accounts";
+    renderWithI18n(
+      <SettingsPage
+        extraAccountTabs={[
+          {
+            value: "accounts",
+            label: "Accounts",
+            icon: () => null,
+            adminOnly: true,
+            content: <div>Accounts settings</div>,
+          },
+        ]}
+      />,
+    );
+
+    expect(replace).toHaveBeenCalledWith("/acme/settings?tab=profile");
+    expect(screen.queryByText("Accounts settings")).toBeNull();
+  });
+
+  it("places a host-provided RAG tab in the workspace RAG group", () => {
+    renderWithI18n(
+      <SettingsPage
+        extraWorkspaceTabs={[
+          {
+            value: "rag",
+            label: "RAG debug",
+            icon: () => null,
+            adminOnly: true,
+            content: <div>RAG debug settings</div>,
+          },
+        ]}
+      />,
+    );
+
+    const rag = screen.getByRole("region", { name: "RAG" });
+    expect(within(rag).getByRole("link", { name: "RAG debug" })).toBeInTheDocument();
+  });
+
+  it("redirects a member away from an admin-only RAG URL", () => {
+    shell.role = "member";
+    navigationState.search = "tab=rag";
+    renderWithI18n(
+      <SettingsPage
+        extraWorkspaceTabs={[
+          {
+            value: "rag",
+            label: "RAG debug",
+            icon: () => null,
+            adminOnly: true,
+            content: <div>RAG debug settings</div>,
+          },
+        ]}
+      />,
+    );
+
+    expect(replace).toHaveBeenCalledWith("/acme/settings?tab=profile");
+    expect(screen.queryByText("RAG debug settings")).toBeNull();
   });
 
   it("navigates from the compact selector and clears the old detail", () => {

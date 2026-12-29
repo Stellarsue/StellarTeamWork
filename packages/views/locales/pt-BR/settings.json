@@ -733,15 +733,19 @@
       "workflows": "Fluxos de trabalho",
       "voice_input": "Entrada de voz",
       "multica_mcp": "Multica MCP",
-      "accounts": "Contas"
+      "accounts": "Contas",
+      "rag_debug": "Depuração de RAG",
+      "news_engine": "News engine"
     },
     "groups": {
       "personal": "Pessoal",
       "workspace": "Espaço de trabalho",
       "issues": "Tarefas e fluxos",
       "connections": "Conexões e extensões",
+      "rag": "RAG",
       "device": "Este dispositivo",
-      "user_management": "Gerenciamento de contas"
+      "user_management": "Gerenciamento de contas",
+      "tools": "Tools"
     },
     "navigate": "Ir para a página de configurações",
     "search": "Buscar configurações",
@@ -751,6 +755,36 @@
     "search_results_other": "{{count}} resultados",
     "admin_only": "Somente proprietários e administradores podem alterar isso"
   },
+  "rag_debug": {
+  "title": "RAG debug",
+  "description": "Run a scoped retrieval query and inspect which sources are returned for a chat session.",
+  "query_title": "Query retrieval",
+  "query_description": "The request uses the session project and folder policy. Results stay within the current workspace.",
+  "session_id": "Chat session ID",
+  "session_id_hint": "Use the ID of the conversation you want to inspect.",
+  "query_label": "Query",
+  "query_hint": "Enter the question or keywords to send to retrieval.",
+  "query_placeholder": "What should this conversation know?",
+  "top_k": "Result count",
+  "top_k_hint": "Maximum number of source chunks to return.",
+  "max_tokens": "Token budget",
+  "max_tokens_hint": "Maximum context tokens for the retrieval response.",
+  "run": "Run query",
+  "running": "Running…",
+  "failed": "The RAG query could not be completed.",
+  "required_error": "Enter both a chat session ID and a query.",
+  "workspace_missing": "Select a workspace before running a RAG query.",
+  "result_title": "Retrieval result",
+  "result_description": "The response includes the policy scopes and source chunks used by the backend.",
+  "status": "Status",
+  "policy_revision": "Policy revision",
+  "scope_keys": "Scope keys",
+  "token_count": "Context tokens",
+  "hits_title": "Source chunks ({{count}})",
+  "untitled_hit": "Untitled source",
+  "no_hits": "No source chunks matched this query."
+} ,
+
   "account_management": {
     "description": "Entre em várias contas Multica neste aplicativo para desktop e alterne entre elas pelo fluxo de login do navegador.",
     "current_section": "Conta atual",
@@ -2699,5 +2733,32 @@
     "endpoint_badge": "Streamable HTTP · OAuth 2.1 · Sem chave",
     "endpoint_hint": "Cole esta URL em qualquer cliente MCP padrão (OpenCode, Claude Code, Codex, Cursor, Claude.ai, Windsurf, Cline ou harnesses próprios) para autorizar no navegador.",
     "quick_setup_title": "Configuração rápida por cliente"
+  },
+  "news_engine": {
+    "title": "News engine",
+    "description": "Test the configured news providers and inspect the aggregated results.",
+    "search_title": "Search news",
+    "query_label": "Keywords",
+    "query_hint": "Use a topic, question, or phrase to search across configured providers.",
+    "query_placeholder": "For example, latest AI agent news",
+    "language_label": "Language",
+    "language_zh": "Chinês",
+    "language_en": "Inglês",
+    "language_ja": "Japonês",
+    "time_range_label": "Time range",
+    "limit_label": "Result limit",
+    "time_day": "Past day",
+    "time_week": "Past week",
+    "time_month": "Past month",
+    "time_year": "Past year",
+    "search_button": "Search news",
+    "searching": "Searching...",
+    "search_failed": "News search failed",
+    "providers_title": "Providers",
+    "provider_results": "results",
+    "no_provider_status": "No provider status returned.",
+    "results_title": "Results",
+    "no_results": "No results found.",
+    "empty_state": "Enter a query to test the news engine."
   }
 }

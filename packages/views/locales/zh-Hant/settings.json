@@ -727,15 +727,19 @@
       "workflows": "工作流",
       "voice_input": "語音輸入",
       "multica_mcp": "Multica MCP",
-      "accounts": "帳號管理"
+      "accounts": "帳號管理",
+      "rag_debug": "RAG 偵錯",
+      "news_engine": "新聞引擎"
     },
     "groups": {
       "personal": "個人",
       "workspace": "工作區",
       "issues": "任務與工作流",
       "connections": "連線與擴充套件",
+      "rag": "RAG",
       "device": "本裝置",
-      "user_management": "使用者管理"
+      "user_management": "使用者管理",
+      "tools": "工具"
     },
     "navigate": "前往設定頁面",
     "search": "搜尋設定",
@@ -744,6 +748,36 @@
     "search_results_other": "{{count}} 個結果",
     "admin_only": "只有所有者和管理員可以修改"
   },
+  "rag_debug": {
+  "title": "RAG debug",
+  "description": "Run a scoped retrieval query and inspect which sources are returned for a chat session.",
+  "query_title": "Query retrieval",
+  "query_description": "The request uses the session project and folder policy. Results stay within the current workspace.",
+  "session_id": "Chat session ID",
+  "session_id_hint": "Use the ID of the conversation you want to inspect.",
+  "query_label": "Query",
+  "query_hint": "Enter the question or keywords to send to retrieval.",
+  "query_placeholder": "What should this conversation know?",
+  "top_k": "Result count",
+  "top_k_hint": "Maximum number of source chunks to return.",
+  "max_tokens": "Token budget",
+  "max_tokens_hint": "Maximum context tokens for the retrieval response.",
+  "run": "Run query",
+  "running": "Running…",
+  "failed": "The RAG query could not be completed.",
+  "required_error": "Enter both a chat session ID and a query.",
+  "workspace_missing": "Select a workspace before running a RAG query.",
+  "result_title": "Retrieval result",
+  "result_description": "The response includes the policy scopes and source chunks used by the backend.",
+  "status": "Status",
+  "policy_revision": "Policy revision",
+  "scope_keys": "Scope keys",
+  "token_count": "Context tokens",
+  "hits_title": "Source chunks ({{count}})",
+  "untitled_hit": "Untitled source",
+  "no_hits": "No source chunks matched this query."
+} ,
+
   "account_management": {
     "description": "在此桌面端登入多個 Multica 帳號，並透過瀏覽器登入流程切換帳號。",
     "current_section": "目前帳號",
@@ -2677,5 +2711,32 @@
     "endpoint_badge": "Streamable HTTP · OAuth 2.1 免金鑰",
     "endpoint_hint": "支援任意標準 MCP 用戶端（OpenCode、Claude Code、Codex、Cursor、Claude.ai、Windsurf、Cline 或自建 harness），填入此 URL 即可在瀏覽器完成免金鑰授權。",
     "quick_setup_title": "用戶端快速設定"
+  },
+  "news_engine": {
+    "title": "新聞引擎",
+    "description": "測試已設定的新聞渠道，查看聚合後的檢索結果。",
+    "search_title": "搜尋新聞",
+    "query_label": "關鍵字",
+    "query_hint": "輸入主題、問題或短語，查詢已設定的多個新聞渠道。",
+    "query_placeholder": "例如：人工智能智能體最新消息",
+    "language_label": "語言",
+    "language_zh": "中文",
+    "language_en": "English",
+    "language_ja": "日文",
+    "time_range_label": "時間範圍",
+    "limit_label": "結果數量",
+    "time_day": "最近一天",
+    "time_week": "最近一週",
+    "time_month": "最近一個月",
+    "time_year": "最近一年",
+    "search_button": "搜尋新聞",
+    "searching": "搜尋中...",
+    "search_failed": "新聞檢索失敗",
+    "providers_title": "檢索渠道",
+    "provider_results": "條結果",
+    "no_provider_status": "沒有返回渠道狀態。",
+    "results_title": "結果",
+    "no_results": "沒有找到結果。",
+    "empty_state": "輸入關鍵字開始測試新聞引擎。"
   }
 }

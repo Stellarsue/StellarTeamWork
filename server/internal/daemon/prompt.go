@@ -1036,6 +1036,9 @@ func buildChatPromptWithOptions(task Task, opts promptOpts) string {
 			message = *task.ChatResumeMessage
 		}
 		fmt.Fprintf(&b, "User message:\n%s\n", message)
+		if block := chatRAGPromptBlock(task.ChatRAGContext); block != "" {
+			b.WriteString(block)
+		}
 	}
 	// List attachments by id + filename so the agent can fetch them via
 	// the CLI. We deliberately do NOT inline the URL: chat attachments

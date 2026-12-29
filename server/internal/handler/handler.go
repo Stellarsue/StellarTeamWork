@@ -42,7 +42,9 @@ import (
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	obsmetrics "github.com/multica-ai/multica/server/internal/metrics"
 	"github.com/multica-ai/multica/server/internal/middleware"
+	"github.com/multica-ai/multica/server/internal/news"
 	"github.com/multica-ai/multica/server/internal/projectaccess"
+	"github.com/multica-ai/multica/server/internal/rag"
 	"github.com/multica-ai/multica/server/internal/realtime"
 	"github.com/multica-ai/multica/server/internal/seatcapacity"
 	"github.com/multica-ai/multica/server/internal/service"
@@ -289,6 +291,13 @@ type Handler struct {
 	Storage            storage.Storage
 	CFSigner           *auth.CloudFrontSigner
 	Analytics          analytics.Client
+	// RAGRetriever is optional so focused handler tests and deployments without
+	// an initialized RAG backend continue to run with no retrieved context.
+	RAGRetriever rag.Retriever
+	// NewsEngine provides server-side multi-provider news search. It is optional
+	// so deployments without search provider credentials keep the rest of the
+	// API available.
+	NewsEngine news.Searcher
 	// DaemonPendingWork pushes "heartbeat now" hints for queued
 	// heartbeat-carried requests (MUL-5444). Optional: when nil,
 	// requestDaemonPendingWork falls back to the local DaemonHub, which is the
@@ -607,6 +616,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 		Storage:                      store,
 		CFSigner:                     cfSigner,
 		Analytics:                    analyticsClient,
+		RAGRetriever:                 rag.NewSQLRetriever(executor),
 		QoderRateLimiter:             NewMemoryWebhookRateLimiter(WebhookRateLimit{Limit: 6, Window: time.Minute}),
 		WebhookRateLimiter:           NewMemoryWebhookRateLimiter(DefaultWebhookRateLimit()),
 		WebhookIPRateLimiter:         NewMemoryWebhookIPRateLimiter(DefaultWebhookIPRateLimit()),

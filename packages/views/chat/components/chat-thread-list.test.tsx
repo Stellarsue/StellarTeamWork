@@ -117,7 +117,7 @@ function renderList(
   }: RenderListOptions = {},
 ) {
   const makeUi = (list: ChatSession[], activeId: string | null) => (
-    <VirtuosoMockContext.Provider value={{ viewportHeight: 560, itemHeight: 56 }}>
+    <VirtuosoMockContext.Provider value={{ viewportHeight: 560, itemHeight: 44 }}>
       <I18nProvider locale="en" resources={TEST_RESOURCES}>
         <ChatThreadList
           sessions={list}
@@ -157,6 +157,14 @@ const folder = {
 const ARCHIVE_LABEL = enChat.list.archive;
 
 describe("ChatThreadList folder tree", () => {
+  it("uses compact session rows without an avatar", () => {
+    renderList(null);
+
+    const row = screen.getByText("Chat s1").closest("[data-chat-thread-row]");
+    expect(row).toHaveClass("h-11");
+    expect(row?.querySelector("[data-testid^='avatar-']")).not.toBeInTheDocument();
+  });
+
   it("groups independent chat folders and exposes folder creation and chat actions", () => {
     const onStartNewChatInFolder = vi.fn();
     const onCreateFolder = vi.fn();
@@ -197,7 +205,7 @@ describe("ChatThreadList windowing", () => {
       renderedSessions: Array.from({ length: 200 }, (_, i) => makeSession({ id: `history-${i}` })),
     });
     expect(screen.getByText("Chat history-0")).toBeInTheDocument();
-    expect(screen.getAllByTestId("avatar-agent-1").length).toBeLessThan(30);
+    expect(screen.queryByTestId("avatar-agent-1")).not.toBeInTheDocument();
     expect(screen.queryByText("Chat history-199")).not.toBeInTheDocument();
   });
 
@@ -210,7 +218,7 @@ describe("ChatThreadList windowing", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Archived.*200/ }));
     expect(screen.getByText("Chat archived-0")).toBeInTheDocument();
-    expect(screen.getAllByTestId("avatar-agent-1").length).toBeLessThan(30);
+    expect(screen.queryByTestId("avatar-agent-1")).not.toBeInTheDocument();
     expect(screen.queryByText("Chat archived-199")).not.toBeInTheDocument();
   });
 });

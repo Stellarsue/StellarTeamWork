@@ -73,6 +73,7 @@ import { createLogger } from "@multica/core/logger";
 import type { Agent, ChatSession, PendingChatTasksResponse } from "@multica/core/types";
 import { useT } from "../../i18n";
 import { COMPOSER_PILL_CLASS } from "../../common/composer-styles";
+import { ChatAgentExecutionControls } from "./chat-agent-execution-controls";
 
 const uiLogger = createLogger("chat.ui");
 const apiLogger = createLogger("chat.api");
@@ -471,12 +472,19 @@ export function ChatWindow() {
         projectContextUnsupported={c.projectContextUnsupported}
         isProjectUpdating={c.isProjectUpdating}
         rightAdornment={
-          <AgentDropdown
-            agents={c.availableAgents}
-            activeAgent={activeAgent}
-            userId={c.user?.id}
-            onSelect={c.handleSelectAgent}
-          />
+          <div className="flex min-w-0 items-center gap-1.5">
+            <AgentDropdown
+              agents={c.availableAgents}
+              activeAgent={activeAgent}
+              userId={c.user?.id}
+              onSelect={c.handleSelectAgent}
+            />
+            <ChatAgentExecutionControls
+              agent={activeAgent}
+              userId={c.user?.id}
+              enabled={isOpen && !c.isAgentArchived && !c.isAgentAccessRevoked}
+            />
+          </div>
         }
         contextItems={contextItems}
         pageContext={pageContext}

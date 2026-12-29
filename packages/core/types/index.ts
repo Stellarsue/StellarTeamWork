@@ -3,6 +3,8 @@ export type { Issue, IssueStatus, BuiltInIssueStatus, IssuePriority, IssueAssign
   IssueBlocker,
   IssueUnread,
 } from "./issue";
+export type { RagDebugHit, RagDebugResponse, DebugWorkspaceRagRequest } from "./rag";
+export type { NewsArticle, NewsProviderStatus, NewsSearchResponse, NewsSearchRequest } from "./news";
 export type {
   IssueStatusCategory,
   IssueStatusEntry,

@@ -4674,6 +4674,15 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			}
 		}
 		resp.ChatMessage = strings.Join(parts, "\n\n")
+		// Retrieval is scoped from the persisted chat session and the same
+		// project visibility decision used for project context above. It is
+		// optional enrichment, so an unavailable index never blocks delivery.
+		// This first version is intentionally limited to Web Chat. Channel
+		// conversations keep their existing channel-history behavior.
+		if resp.ChatChannelType == "" {
+			projectVisible := chatProjectID.Valid && cs.ProjectID.Valid && chatProjectID == cs.ProjectID
+			resp.ChatRAGContext = h.retrieveChatRAGContext(r.Context(), cs, uuidToString(task.ID), projectVisible, resp.ChatMessage)
+		}
 		resp.ChatSkillMessage = memberChatSkillMessage(task.Context, unanswered)
 		if !task.IssueID.Valid && resp.WakeupID == "" && !task.AutopilotRunID.Valid &&
 			!resp.ChatIntro && resp.ChatSkillMessage != nil && *resp.ChatSkillMessage != "" && cs.CreatorID.Valid {

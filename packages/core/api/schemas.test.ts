@@ -15,6 +15,7 @@ import {
   EMPTY_TELEGRAM_INSTALLATION,
   EMPTY_LIST_TELEGRAM_INSTALLATIONS_RESPONSE,
   EMPTY_REDEEM_TELEGRAM_BINDING_TOKEN_RESPONSE,
+  RagDebugResponseSchema,
   AgentTaskListSchema,
   ReassignTaskResponseSchema,
   AgentActivityBucketListSchema,
@@ -2890,5 +2891,35 @@ describe("Issue requester compatibility", () => {
     expect(IssueSchema.parse({ ...baseIssue, requester_id: null }).requester_id).toBeNull();
     expect(IssueSchema.parse({ ...baseIssue, requester_id: "member" }).requester_id).toBe("member");
     expect(IssueSchema.parse({ ...baseIssue, requester_id: 42 }).requester_id).toBeUndefined();
+  });
+});
+
+describe("RAG debug response compatibility", () => {
+  it("normalizes the backend retrieval hit shape", () => {
+    const parsed = RagDebugResponseSchema.parse({
+      query: "deploy",
+      policy_revision: "fts-v1",
+      scope_keys: ["chat_session:ws: : :session"],
+      status: "ok",
+      token_count: 8,
+      hits: [{
+        text: "部署说明",
+        token_count: 8,
+        citation: {
+          source_id: "source-1",
+          source_type: "doc",
+          title: "Release notes",
+          scope_key: "chat_session:ws:::session",
+          score: 0.8,
+        },
+      }],
+    });
+    expect(parsed.hits[0]).toMatchObject({
+      source_id: "source-1",
+      source_type: "doc",
+      title: "Release notes",
+      content: "部署说明",
+      score: 0.8,
+    });
   });
 });

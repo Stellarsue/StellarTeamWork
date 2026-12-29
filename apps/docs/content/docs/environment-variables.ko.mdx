@@ -67,6 +67,18 @@ primary와 복제본의 연결 한도는 서로 독립적입니다. 모든 API �
 
 KMS로 래핑된 데이터 키 추가, 키 회전, 롤아웃 및 롤백 절차(`./agent_secrets encrypt|reencrypt|decrypt|status`)는 저장소의 `docs/agent-secret-encryption.md`에 정리되어 있습니다.
 
+## 뉴스 검색 공급자
+
+`설정 → 워크스페이스 → 도구 → 뉴스 엔진` 페이지는 서버에서 구성된 모든 공급자를 호출하고 결과를 통합한 뒤 중복을 제거하며 공급자 상태를 표시합니다. 하나 이상의 키를 설정하고 변경 후 API를 재시작하세요.
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
+| `TAVILY_API_KEY` | 비어 있음 | Tavily 검색 활성화 |
+| `BRAVE_SEARCH_API_KEY` | 비어 있음 | Brave News 검색 활성화 |
+| `NEWS_API_KEY` | 비어 있음 | NewsAPI 검색 활성화 |
+| `BOCHA_API_KEY` | 비어 있음 | Bocha 웹 검색 활성화 |
+| `NEWS_SEARCH_TIMEOUT` | `8s` | 공급자 병렬 검색 요청의 Go duration 제한 |
+
 ## 공개 주소와 브라우저 접근
 
 | 변수 | 기본값 | 설명 |

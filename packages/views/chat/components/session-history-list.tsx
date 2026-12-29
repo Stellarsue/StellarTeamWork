@@ -20,6 +20,9 @@ type ListContext = { footer?: ReactNode };
  */
 export const SESSION_LIST_VIRTUALIZE_AFTER = 60;
 
+/** Height of a compact chat history row in the sidebar and history popover. */
+export const CHAT_SESSION_ROW_HEIGHT = 44;
+
 // Keep component identities stable, including when there is no archive entry.
 // Passing an explicit undefined components prop breaks Virtuoso 4.18 builds.
 const COMPONENTS: Components<ChatSession, ListContext> = {
@@ -56,7 +59,7 @@ export function SessionHistoryList({
   renderRow,
   footer,
   maxHeight,
-  estimatedRowHeight = 56,
+  estimatedRowHeight = CHAT_SESSION_ROW_HEIGHT,
   animateExit = false,
 }: {
   sessions: ChatSession[];

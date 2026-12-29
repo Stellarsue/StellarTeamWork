@@ -67,6 +67,18 @@ Os limites de conexão do primário e da réplica são independentes. Calcule a 
 
 A adição de chaves de dados protegidas por KMS, rotação, rollout e rollback (`./agent_secrets encrypt|reencrypt|decrypt|status`) estão documentados em `docs/agent-secret-encryption.md` no repositório.
 
+## Provedores de pesquisa de notícias
+
+A página `Configurações → Workspace → Ferramentas → Mecanismo de notícias` chama no servidor todos os provedores configurados, combina os resultados, remove duplicados e informa o estado de cada provedor. Configure uma ou mais chaves e reinicie a API após qualquer alteração.
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `TAVILY_API_KEY` | vazio | Ativa a pesquisa Tavily |
+| `BRAVE_SEARCH_API_KEY` | vazio | Ativa a pesquisa Brave News |
+| `NEWS_API_KEY` | vazio | Ativa a pesquisa NewsAPI |
+| `BOCHA_API_KEY` | vazio | Ativa a pesquisa web Bocha |
+| `NEWS_SEARCH_TIMEOUT` | `8s` | Limite Go da solicitação de pesquisa paralela |
+
 ## URLs públicas e acesso pelo navegador
 
 | Variável | Padrão | Descrição |

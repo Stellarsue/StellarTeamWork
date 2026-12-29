@@ -13,6 +13,7 @@ import {
   Lock,
   MessagesSquare,
   Mic,
+  Newspaper,
   Palette,
   Plug,
   Search,
@@ -61,6 +62,7 @@ import { PluginsTab } from "./plugins-tab";
 import { McpTab } from "./mcp-tab";
 import { MulticaMcpTab } from "./multica-mcp-tab";
 import { BillingTab } from "./billing-tab";
+import { NewsEngineTab } from "./news-engine-tab";
 import {
   SETTINGS_ANCHOR_ATTR,
   SettingsHeaderContext,
@@ -82,6 +84,12 @@ export interface ExtraSettingsTab {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   content: React.ReactNode;
+  /**
+   * When true, the host-provided page is only available to workspace owners
+   * and admins. Account-management pages use this to keep the page out of the
+   * navigation and prevent a direct URL from mounting its content for members.
+   */
+  adminOnly?: boolean;
 }
 
 interface SettingsPageProps {
@@ -89,6 +97,8 @@ interface SettingsPageProps {
   extraDeviceTabs?: ExtraSettingsTab[];
   /** Account settings supplied by the host platform. */
   extraAccountTabs?: ExtraSettingsTab[];
+  /** Workspace settings supplied by the host platform. */
+  extraWorkspaceTabs?: ExtraSettingsTab[];
 }
 
 type SettingsEntry = ExtraSettingsTab & {
@@ -132,12 +142,17 @@ const SETTINGS_HEADER_RAIL = cn(
 const FLASH_MS = 1600;
 const ANCHOR_WAIT_MS = 1500;
 
-export function SettingsPage({ extraDeviceTabs = [], extraAccountTabs = [] }: SettingsPageProps = {}) {
+export function SettingsPage({
+  extraDeviceTabs = [],
+  extraAccountTabs = [],
+  extraWorkspaceTabs = [],
+}: SettingsPageProps = {}) {
   const { t } = useT("settings");
   const reduceMotion = useReducedMotion();
   const workspace = useCurrentWorkspace();
   const workspaceName = workspace?.name ?? t(($) => $.page.workspace_fallback);
   const { role, isLoading: roleLoading } = useCurrentMember(workspace?.id ?? "");
+  const isAdmin = role === "owner" || role === "admin";
   const isMember = role === "member";
   // A guest (MUL-9420) has personal settings only.
   const isGuest = role === "guest";
@@ -160,6 +175,12 @@ export function SettingsPage({ extraDeviceTabs = [], extraAccountTabs = [] }: Se
     options: { wide?: boolean; adminOnly?: boolean } = {},
   ): SettingsEntry => ({ value, label, icon, content, ...options });
 
+  const accountEntries = extraAccountTabs.filter(
+    (item) => !item.adminOnly || isAdmin,
+  );
+  const workspaceEntries = extraWorkspaceTabs.filter(
+    (item) => !item.adminOnly || isAdmin,
+  );
   const scopeGroups: SettingsScopeGroup[] = [
     {
       key: "personal",
@@ -295,14 +316,32 @@ export function SettingsPage({ extraDeviceTabs = [], extraAccountTabs = [] }: Se
               : []),
           ],
         },
+        {
+          key: "tools",
+          label: t(($) => $.page.groups.tools),
+          entries: [
+            entry("news-engine", t(($) => $.page.tabs.news_engine), Newspaper, <NewsEngineTab />, {
+              wide: true,
+            }),
+          ],
+        },
+        ...(workspaceEntries.length
+          ? [
+              {
+                key: "rag",
+                label: t(($) => $.page.groups.rag),
+                entries: workspaceEntries as SettingsEntry[],
+              },
+            ]
+          : []),
       ],
     },
-    ...(extraAccountTabs.length
+    ...(accountEntries.length
       ? [
           {
             key: "account" as const,
             label: t(($) => $.page.groups.user_management),
-            subgroups: [{ key: "account", entries: extraAccountTabs as SettingsEntry[] }],
+            subgroups: [{ key: "account", entries: accountEntries as SettingsEntry[] }],
           },
         ]
       : []),
@@ -338,6 +377,33 @@ export function SettingsPage({ extraDeviceTabs = [], extraAccountTabs = [] }: Se
     if (wakeupsMoved) replace(wakeupsTarget);
     else if (appsMoved) replace(appsTarget);
   }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, replace]);
+  // Host-provided account pages may be admin-only. Once membership is known,
+  // send a member who followed a stale/direct URL back to Profile before the
+  // page can mount. While the role is loading, keep the page hidden and wait
+  // for the authoritative result rather than briefly exposing it.
+  const requestedAdminOnlyAccountTab = extraAccountTabs.some(
+    (item) => item.value === location.tab && item.adminOnly,
+  );
+  const requestedAdminOnlyWorkspaceTab = extraWorkspaceTabs.some(
+    (item) => item.value === location.tab && item.adminOnly,
+  );
+  useEffect(() => {
+    if (
+      !roleLoading &&
+      (requestedAdminOnlyAccountTab || requestedAdminOnlyWorkspaceTab) &&
+      !isAdmin
+    ) {
+      replace(settingsHref(navigation.pathname, navigation.searchParams, "profile"));
+    }
+  }, [
+    isAdmin,
+    navigation.pathname,
+    navigation.searchParams,
+    replace,
+    requestedAdminOnlyAccountTab,
+    requestedAdminOnlyWorkspaceTab,
+    roleLoading,
+  ]);
   const candidate =
     location.tab === "billing" && !billingEnabled ? "workspace" : location.tab;
   const active =

@@ -187,6 +187,11 @@ func deleteChatSession(ctx context.Context, qtx *db.Queries, session db.ChatSess
 	if err := qtx.DeleteLegacyLarkChatSessionRows(ctx, session.ID); err != nil {
 		return out, ChatDeleteStepError{"failed to delete chat session binding", err}
 	}
+	if err := qtx.DeleteRagSessionData(ctx, db.DeleteRagSessionDataParams{
+		WorkspaceID: session.WorkspaceID, ChatSessionID: session.ID,
+	}); err != nil {
+		return out, ChatDeleteStepError{"failed to delete chat session rag data", err}
+	}
 
 	if err := qtx.DeleteChatSession(ctx, db.DeleteChatSessionParams{
 		ID:          session.ID,

@@ -1702,6 +1702,25 @@ func (h *Handler) deleteWorkspaceDataTimed(ctx context.Context, wsID pgtype.UUID
 			run:  func() error { return qtx.DeleteWorkspaceLeafData(ctx, wsID) },
 		},
 		{
+			// RAG tables use application-managed soft references so their
+			// cleanup stays explicit and independent from chat/project deletes.
+			name: "delete rag data",
+			run: func() error {
+				for _, statement := range []string{
+					"DELETE FROM rag_retrieval_run WHERE workspace_id = $1",
+					"DELETE FROM rag_chunk WHERE workspace_id = $1",
+					"DELETE FROM rag_scope_source WHERE workspace_id = $1",
+					"DELETE FROM rag_source WHERE workspace_id = $1",
+					"DELETE FROM rag_scope WHERE workspace_id = $1",
+				} {
+					if _, err := tx.Exec(ctx, statement, wsID); err != nil {
+						return err
+					}
+				}
+				return nil
+			},
+		},
+		{
 			name: "delete autopilot runs",
 			run:  func() error { return qtx.DeleteWorkspaceAutopilotRuns(ctx, wsID) },
 		},

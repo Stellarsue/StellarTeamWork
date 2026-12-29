@@ -12,6 +12,7 @@ import {
   SettingsSection,
   SettingsTab,
 } from "./settings-layout";
+import { WorkspaceAccountAssignment } from "./workspace-account-assignment";
 
 export type AccountManagementVariant = "desktop" | "web";
 
@@ -85,6 +86,8 @@ export function AccountManagementSettingsTab({
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
+
+      <WorkspaceAccountAssignment />
 
       <SettingsSection title={copy.addSection}>
         <SettingsCard>

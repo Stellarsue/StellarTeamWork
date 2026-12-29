@@ -133,8 +133,105 @@ import type {
   WorkspaceMcpServer,
   AccountDeletionBlocker,
   AccountDeletionPreflight,
+  RagDebugResponse,
+  NewsArticle,
+  NewsProviderStatus,
+  NewsSearchResponse,
 } from "../types";
 import type { CreateFeedbackResponse } from "../feedback/types";
+
+const RagDebugHitSchema: z.ZodType<RagDebugResponse["hits"][number]> = z.preprocess(
+  (raw) => {
+    const value = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+    const citation = value.citation && typeof value.citation === "object"
+      ? value.citation as Record<string, unknown>
+      : {};
+    return {
+      source_id: citation.source_id ?? value.source_id ?? null,
+      source_type: citation.source_type ?? value.source_type ?? "",
+      scope_key: citation.scope_key ?? value.scope_key ?? "",
+      title: citation.title ?? value.title ?? "",
+      content: value.text ?? value.content ?? "",
+      score: citation.score ?? value.score ?? 0,
+    };
+  },
+  z.object({
+    source_id: z.string().nullable().default(null).catch(null),
+    source_type: z.string().default("").catch(""),
+    scope_key: z.string().default("").catch(""),
+    title: z.string().default("").catch(""),
+    content: z.string().default("").catch(""),
+    score: z.number().default(0).catch(0),
+  }).loose(),
+);
+
+export const RagDebugResponseSchema: z.ZodType<RagDebugResponse> = z.object({
+  query: z.string().default("").catch(""),
+  policy_revision: z.string().default("").catch(""),
+  scope_keys: z.array(z.string()).default([]).catch([]),
+  hits: z.array(RagDebugHitSchema).default([]).catch([]),
+  token_count: z.number().default(0).catch(0),
+  status: z.string().default("unknown").catch("unknown"),
+}).loose();
+
+export const EMPTY_RAG_DEBUG_RESPONSE: RagDebugResponse = {
+  query: "",
+  policy_revision: "",
+  scope_keys: [],
+  hits: [],
+  token_count: 0,
+  status: "unknown",
+};
+
+const NewsArticleSchema = z.object({
+  title: z.string().default("").catch(""),
+  url: z.string().default("").catch(""),
+  description: z.string().default("").catch(""),
+  content: z.string().default("").catch(""),
+  source: z.string().default("").catch(""),
+  published_at: z.string().default("").catch(""),
+  image_url: z.string().default("").catch(""),
+  provider: z.string().default("").catch(""),
+}).loose().transform((article): NewsArticle => ({
+  title: article.title,
+  url: article.url,
+  description: article.description,
+  content: article.content,
+  source: article.source,
+  publishedAt: article.published_at,
+  imageUrl: article.image_url,
+  provider: article.provider,
+}));
+
+const NewsProviderStatusSchema = z.object({
+  name: z.string().default("").catch(""),
+  provider: z.string().default("").catch(""),
+  status: z.string().default("unknown").catch("unknown"),
+  count: z.number().int().nonnegative().default(0).catch(0),
+  error: z.string().optional(),
+  duration_ms: z.number().int().nonnegative().default(0).catch(0),
+}).loose().transform((status): NewsProviderStatus => ({
+  name: status.name,
+  provider: status.provider,
+  status: status.status,
+  count: status.count,
+  ...(status.error ? { error: status.error } : {}),
+  durationMs: status.duration_ms,
+}));
+
+export const NewsSearchResponseSchema: z.ZodType<NewsSearchResponse> = z.object({
+  query: z.string().default("").catch(""),
+  articles: z.array(NewsArticleSchema).default([]).catch([]),
+  providers: z.array(NewsProviderStatusSchema).default([]).catch([]),
+  total: z.number().int().nonnegative().default(0).catch(0),
+}).loose();
+
+export const EMPTY_NEWS_SEARCH_RESPONSE: NewsSearchResponse = {
+  query: "",
+  articles: [],
+  providers: [],
+  total: 0,
+};
 
 export const PluginConfigFieldSchema = z.object({
   key: z.string(),

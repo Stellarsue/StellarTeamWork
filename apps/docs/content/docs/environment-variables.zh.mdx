@@ -67,6 +67,18 @@ MULTICA_PUBLIC_URL=https://api.multica.example.com
 
 添加 KMS 封装的数据密钥、轮换、上线与回滚步骤（`./agent_secrets encrypt|reencrypt|decrypt|status`）见仓库中的 `docs/agent-secret-encryption.md`。
 
+## 新闻检索服务
+
+设置中的“工作区 → 工具 → 新闻引擎”会在服务端调用所有已配置渠道，合并结果、去重并返回渠道状态。可配置一个或多个渠道密钥，修改后请重启 API 服务。
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `TAVILY_API_KEY` | 空 | 启用 Tavily 检索 |
+| `BRAVE_SEARCH_API_KEY` | 空 | 启用 Brave News 检索 |
+| `NEWS_API_KEY` | 空 | 启用 NewsAPI 检索 |
+| `BOCHA_API_KEY` | 空 | 启用 Bocha 网页检索 |
+| `NEWS_SEARCH_TIMEOUT` | `8s` | 多渠道并发检索的 Go duration 超时 |
+
 ## 对外地址与浏览器访问
 
 | 变量 | 默认值 | 说明 |

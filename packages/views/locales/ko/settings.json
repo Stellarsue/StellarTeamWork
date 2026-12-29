@@ -727,15 +727,19 @@
       "workflows": "워크플로",
       "voice_input": "음성 입력",
       "multica_mcp": "Multica MCP",
-      "accounts": "계정"
+      "accounts": "계정",
+      "rag_debug": "RAG 디버그",
+      "news_engine": "News engine"
     },
     "groups": {
       "personal": "개인",
       "workspace": "워크스페이스",
       "issues": "태스크 및 워크플로",
       "connections": "연결 및 확장",
+      "rag": "RAG",
       "device": "이 기기",
-      "user_management": "계정 관리"
+      "user_management": "계정 관리",
+      "tools": "Tools"
     },
     "navigate": "설정 페이지로 이동",
     "search": "설정 검색",
@@ -744,6 +748,36 @@
     "search_results_other": "결과 {{count}}개",
     "admin_only": "소유자와 관리자만 변경할 수 있습니다"
   },
+  "rag_debug": {
+  "title": "RAG debug",
+  "description": "Run a scoped retrieval query and inspect which sources are returned for a chat session.",
+  "query_title": "Query retrieval",
+  "query_description": "The request uses the session project and folder policy. Results stay within the current workspace.",
+  "session_id": "Chat session ID",
+  "session_id_hint": "Use the ID of the conversation you want to inspect.",
+  "query_label": "Query",
+  "query_hint": "Enter the question or keywords to send to retrieval.",
+  "query_placeholder": "What should this conversation know?",
+  "top_k": "Result count",
+  "top_k_hint": "Maximum number of source chunks to return.",
+  "max_tokens": "Token budget",
+  "max_tokens_hint": "Maximum context tokens for the retrieval response.",
+  "run": "Run query",
+  "running": "Running…",
+  "failed": "The RAG query could not be completed.",
+  "required_error": "Enter both a chat session ID and a query.",
+  "workspace_missing": "Select a workspace before running a RAG query.",
+  "result_title": "Retrieval result",
+  "result_description": "The response includes the policy scopes and source chunks used by the backend.",
+  "status": "Status",
+  "policy_revision": "Policy revision",
+  "scope_keys": "Scope keys",
+  "token_count": "Context tokens",
+  "hits_title": "Source chunks ({{count}})",
+  "untitled_hit": "Untitled source",
+  "no_hits": "No source chunks matched this query."
+} ,
+
   "account_management": {
     "description": "이 데스크톱 앱에서 여러 Multica 계정에 로그인하고 브라우저 로그인 흐름으로 계정을 전환합니다.",
     "current_section": "현재 계정",
@@ -2677,5 +2711,32 @@
     "endpoint_badge": "Streamable HTTP · OAuth 2.1 · 키 불필요",
     "endpoint_hint": "표준 MCP OAuth 2.1을 지원하는 모든 클라이언트(OpenCode, Claude Code, Codex, Cursor, Claude.ai, Windsurf, Cline 등)에 이 URL을 입력하면 브라우저에서 바로 승인할 수 있습니다.",
     "quick_setup_title": "클라이언트 빠른 설정"
+  },
+  "news_engine": {
+    "title": "News engine",
+    "description": "Test the configured news providers and inspect the aggregated results.",
+    "search_title": "Search news",
+    "query_label": "Keywords",
+    "query_hint": "Use a topic, question, or phrase to search across configured providers.",
+    "query_placeholder": "For example, latest AI agent news",
+    "language_label": "Language",
+    "language_zh": "중국어",
+    "language_en": "영어",
+    "language_ja": "일본어",
+    "time_range_label": "Time range",
+    "limit_label": "Result limit",
+    "time_day": "Past day",
+    "time_week": "Past week",
+    "time_month": "Past month",
+    "time_year": "Past year",
+    "search_button": "Search news",
+    "searching": "Searching...",
+    "search_failed": "News search failed",
+    "providers_title": "Providers",
+    "provider_results": "results",
+    "no_provider_status": "No provider status returned.",
+    "results_title": "Results",
+    "no_results": "No results found.",
+    "empty_state": "Enter a query to test the news engine."
   }
 }

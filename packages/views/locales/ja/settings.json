@@ -727,15 +727,19 @@
       "workflows": "ワークフロー",
       "voice_input": "音声入力",
       "multica_mcp": "Multica MCP",
-      "accounts": "アカウント"
+      "accounts": "アカウント",
+      "rag_debug": "RAG デバッグ",
+      "news_engine": "News engine"
     },
     "groups": {
       "personal": "個人",
       "workspace": "ワークスペース",
       "issues": "タスクとワークフロー",
       "connections": "接続と拡張機能",
+      "rag": "RAG",
       "device": "このデバイス",
-      "user_management": "アカウント管理"
+      "user_management": "アカウント管理",
+      "tools": "Tools"
     },
     "navigate": "設定ページへ移動",
     "search": "設定を検索",
@@ -744,6 +748,36 @@
     "search_results_other": "{{count}} 件の結果",
     "admin_only": "オーナーと管理者のみ変更できます"
   },
+  "rag_debug": {
+  "title": "RAG debug",
+  "description": "Run a scoped retrieval query and inspect which sources are returned for a chat session.",
+  "query_title": "Query retrieval",
+  "query_description": "The request uses the session project and folder policy. Results stay within the current workspace.",
+  "session_id": "Chat session ID",
+  "session_id_hint": "Use the ID of the conversation you want to inspect.",
+  "query_label": "Query",
+  "query_hint": "Enter the question or keywords to send to retrieval.",
+  "query_placeholder": "What should this conversation know?",
+  "top_k": "Result count",
+  "top_k_hint": "Maximum number of source chunks to return.",
+  "max_tokens": "Token budget",
+  "max_tokens_hint": "Maximum context tokens for the retrieval response.",
+  "run": "Run query",
+  "running": "Running…",
+  "failed": "The RAG query could not be completed.",
+  "required_error": "Enter both a chat session ID and a query.",
+  "workspace_missing": "Select a workspace before running a RAG query.",
+  "result_title": "Retrieval result",
+  "result_description": "The response includes the policy scopes and source chunks used by the backend.",
+  "status": "Status",
+  "policy_revision": "Policy revision",
+  "scope_keys": "Scope keys",
+  "token_count": "Context tokens",
+  "hits_title": "Source chunks ({{count}})",
+  "untitled_hit": "Untitled source",
+  "no_hits": "No source chunks matched this query."
+} ,
+
   "account_management": {
     "description": "このデスクトップアプリで複数の Multica アカウントにログインし、ブラウザーのログインフローで切り替えます。",
     "current_section": "現在のアカウント",
@@ -2677,5 +2711,32 @@
     "endpoint_badge": "Streamable HTTP · OAuth 2.1 · キー不要",
     "endpoint_hint": "標準の MCP OAuth 2.1 に対応する任意のクライアント（OpenCode、Claude Code、Codex、Cursor、Claude.ai、Windsurf、Cline など）にこの URL を設定すると、ブラウザで認可できます。",
     "quick_setup_title": "クライアント別クイック設定"
+  },
+  "news_engine": {
+    "title": "News engine",
+    "description": "Test the configured news providers and inspect the aggregated results.",
+    "search_title": "Search news",
+    "query_label": "Keywords",
+    "query_hint": "Use a topic, question, or phrase to search across configured providers.",
+    "query_placeholder": "For example, latest AI agent news",
+    "language_label": "Language",
+    "language_zh": "中国語",
+    "language_en": "英語",
+    "language_ja": "日本語",
+    "time_range_label": "Time range",
+    "limit_label": "Result limit",
+    "time_day": "Past day",
+    "time_week": "Past week",
+    "time_month": "Past month",
+    "time_year": "Past year",
+    "search_button": "Search news",
+    "searching": "Searching...",
+    "search_failed": "News search failed",
+    "providers_title": "Providers",
+    "provider_results": "results",
+    "no_provider_status": "No provider status returned.",
+    "results_title": "Results",
+    "no_results": "No results found.",
+    "empty_state": "Enter a query to test the news engine."
   }
 }

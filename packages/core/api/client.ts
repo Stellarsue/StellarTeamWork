@@ -174,6 +174,10 @@ import type {
   ChatWakeup,
   ChatWakeupTiming,
   ChatPendingTask,
+  RagDebugResponse,
+  DebugWorkspaceRagRequest,
+  NewsSearchRequest,
+  NewsSearchResponse,
   PrioritizeQueuedChatTaskResponse,
   PendingChatTasksResponse,
   HasPendingChatTasksResponse,
@@ -392,6 +396,10 @@ import {
   ChatSessionListSchema,
   ChatFolderListSchema,
   ChatFolderSchema,
+  RagDebugResponseSchema,
+  EMPTY_RAG_DEBUG_RESPONSE,
+  NewsSearchResponseSchema,
+  EMPTY_NEWS_SEARCH_RESPONSE,
   PrioritizeQueuedChatTaskResponseSchema,
   SendChatMessageResponseSchema,
   StartMikaOnboardingResponseSchema,
@@ -5136,6 +5144,48 @@ export class ApiClient {
       method: "POST",
       headers: workspaceHeader(workspace),
       body: JSON.stringify(data),
+    });
+  }
+
+  /** Run a workspace-scoped RAG query for the settings/debug inspector. */
+  async debugWorkspaceRag(
+    workspaceId: string,
+    request: DebugWorkspaceRagRequest,
+  ): Promise<RagDebugResponse> {
+    const body: Record<string, string | number> = {
+      session_id: request.sessionId,
+      query: request.query,
+    };
+    if (request.topK !== undefined) body.top_k = request.topK;
+    if (request.maxTokens !== undefined) body.max_tokens = request.maxTokens;
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${encodeURIComponent(workspaceId)}/rag/debug`,
+      { method: "POST", body: JSON.stringify(body) },
+    );
+    return parseWithFallback(raw, RagDebugResponseSchema, EMPTY_RAG_DEBUG_RESPONSE, {
+      endpoint: "POST /api/workspaces/{id}/rag/debug",
+    });
+  }
+
+  /** Search configured server-side news providers for the settings tester. */
+  async searchNews(request: NewsSearchRequest): Promise<NewsSearchResponse> {
+    const { signal, ...payload } = request;
+    const body: Record<string, unknown> = {
+      query: payload.query,
+    };
+    for (const [key, value] of Object.entries(payload)) {
+      if (key !== "query" && value !== undefined) {
+        const wireKey = key === "maxResults" ? "max_results" : key;
+        body[wireKey] = value;
+      }
+    }
+    const raw = await this.fetch<unknown>("/api/news/search", {
+      method: "POST",
+      body: JSON.stringify(body),
+      ...(signal ? { signal } : {}),
+    });
+    return parseWithFallback(raw, NewsSearchResponseSchema, EMPTY_NEWS_SEARCH_RESPONSE, {
+      endpoint: "POST /api/news/search",
     });
   }
 

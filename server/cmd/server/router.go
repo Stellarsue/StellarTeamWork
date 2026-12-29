@@ -46,6 +46,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/mcpoauth"
 	obsmetrics "github.com/multica-ai/multica/server/internal/metrics"
 	"github.com/multica-ai/multica/server/internal/middleware"
+	"github.com/multica-ai/multica/server/internal/news"
 	"github.com/multica-ai/multica/server/internal/projectaccess"
 	"github.com/multica-ai/multica/server/internal/publicmcp"
 	"github.com/multica-ai/multica/server/internal/realtime"
@@ -519,6 +520,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		GitExtraCACerts:                gitca.Load(slog.Default()),
 	}
 	h := handler.New(queries, pool, hub, bus, emailSvc, store, cfSigner, analyticsClient, signupConfig, daemonHub)
+	h.NewsEngine = news.NewFromEnv()
 	invitationRateLimits := handler.DefaultInvitationRateLimits()
 	invitationRateLimits.Actor.Limit = envNonNegativeInt("RATE_LIMIT_INVITATION_ACTOR_10M", invitationRateLimits.Actor.Limit)
 	invitationRateLimits.Workspace.Limit = envNonNegativeInt("RATE_LIMIT_INVITATION_WORKSPACE_24H", invitationRateLimits.Workspace.Limit)
@@ -2044,6 +2046,9 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		r.Get("/api/theme-store/themes/{themeId}/package", h.GetStoreThemePackage)
 		r.Get("/api/theme-store/themes/{themeId}/screenshots/{mode}", h.GetStoreThemeScreenshot)
 		r.Get("/api/me", h.GetMe)
+		// News search is a user-scoped, human-only endpoint. The engine keeps
+		// provider credentials server-side and aggregates configured sources.
+		r.With(handler.RequireHumanActor).Post("/api/news/search", h.SearchNews)
 		// A task token authenticates as its runtime owner whoever triggered
 		// the run. The profile is who the person is, so changing it needs that
 		// owner behind the run (RequireSelf) or a human credential; the other
@@ -2174,6 +2179,10 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					// steered by the content it works on.
 					r.With(handler.RequireHumanActor).Put("/", h.UpdateWorkspace)
 					r.With(handler.RequireHumanActor).Patch("/", h.UpdateWorkspace)
+					// RAG retrieval debugging can inspect only a session selected by
+					// the caller and still derives its project/folder scopes on the
+					// server. Keep this admin-only because it exposes indexed content.
+					r.With(handler.RequireHumanActor).Post("/rag/debug", h.DebugWorkspaceRAG)
 					// Who belongs to the workspace, and with what role, is decided by a
 					// human: an agent run would otherwise manage members with its
 					// runtime owner's authority.
@@ -2744,6 +2753,10 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Post("/", h.CreateProject)
 				r.Route("/{id}", func(r chi.Router) {
 					r.Get("/", h.GetProject)
+					r.Get("/rag", h.GetProjectRAG)
+					r.With(handler.RequireHumanActor).Patch("/rag", h.UpdateProjectRAG)
+					r.Get("/rag/sources", h.ListProjectRAGSources)
+					r.With(handler.RequireHumanActor).Post("/rag/sources", h.CreateProjectRAGSource)
 					r.Get("/progress", h.GetProjectProgress)
 					r.Get("/activity", h.ListProjectActivity)
 					r.Put("/", h.UpdateProject)
@@ -3063,6 +3076,11 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Get("/", h.ListChatSessions)
 				r.Route("/{sessionId}", func(r chi.Router) {
 					r.Get("/", h.GetChatSession)
+					r.Get("/rag", h.ListChatRAGScopes)
+					r.With(handler.RequireHumanActor).Patch("/rag", h.UpdateChatRAGScope)
+					r.Get("/rag/sources", h.ListChatRAGSources)
+					r.With(handler.RequireHumanActor).Post("/rag/sources", h.CreateChatRAGSource)
+					r.With(handler.RequireHumanActor).Post("/rag/debug", h.DebugChatRAG)
 					r.Patch("/", h.UpdateChatSession)
 					r.Post("/copy", h.CopyChatSession)
 					r.Patch("/pin", h.SetChatSessionPinned)
@@ -3095,6 +3113,10 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Route("/{folderId}", func(r chi.Router) {
 					r.Patch("/", h.RenameChatFolder)
 					r.Delete("/", h.DeleteChatFolder)
+					r.Get("/rag", h.GetChatFolderRAG)
+					r.With(handler.RequireHumanActor).Patch("/rag", h.UpdateChatFolderRAG)
+					r.Get("/rag/sources", h.ListChatFolderRAGSources)
+					r.With(handler.RequireHumanActor).Post("/rag/sources", h.CreateChatFolderRAGSource)
 				})
 			})
 

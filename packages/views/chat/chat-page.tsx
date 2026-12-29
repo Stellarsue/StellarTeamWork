@@ -30,6 +30,7 @@ import {
   type ChatMessageEnterTransition,
 } from "./components/chat-message-list";
 import { ChatInput } from "./components/chat-input";
+import { ChatAgentExecutionControls } from "./components/chat-agent-execution-controls";
 import { ChatQueue } from "./components/chat-queue";
 import { ChatWakeupStrip, useChatWakeups } from "./components/chat-wakeups";
 import { ChatThreadList } from "./components/chat-thread-list";
@@ -534,6 +535,13 @@ export function ChatPage() {
           onProjectChange={changeProjectContext}
           isProjectUpdating={c.isProjectUpdating}
           focusRequest={c.focusInputRequest}
+          rightAdornment={
+            <ChatAgentExecutionControls
+              agent={c.activeAgent}
+              userId={c.user?.id}
+              enabled={!c.isAgentArchived && !c.isAgentAccessRevoked}
+            />
+          }
           annotations={annotations}
         />
       </ReplyComposer>

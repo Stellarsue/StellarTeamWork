@@ -67,6 +67,18 @@ primary とレプリカの接続上限は独立しています。全 API プロ�
 
 KMS ラップ済みデータ鍵の追加、ローテーション、ロールアウト、ロールバック手順（`./agent_secrets encrypt|reencrypt|decrypt|status`）はリポジトリの `docs/agent-secret-encryption.md` に記載されています。
 
+## ニュース検索プロバイダー
+
+`設定 → ワークスペース → ツール → ニュースエンジン` は、サーバー上で設定済みのすべてのプロバイダーを呼び出し、結果を統合して重複を除去し、プロバイダーの状態を表示します。1 つ以上のキーを設定し、変更後に API を再起動してください。
+
+| 変数 | デフォルト | 説明 |
+|---|---|---|
+| `TAVILY_API_KEY` | 空 | Tavily 検索を有効化 |
+| `BRAVE_SEARCH_API_KEY` | 空 | Brave News 検索を有効化 |
+| `NEWS_API_KEY` | 空 | NewsAPI 検索を有効化 |
+| `BOCHA_API_KEY` | 空 | Bocha ウェブ検索を有効化 |
+| `NEWS_SEARCH_TIMEOUT` | `8s` | プロバイダー並列検索の Go duration 上限 |
+
 ## 公開アドレスとブラウザアクセス
 
 | 変数 | デフォルト | 説明 |

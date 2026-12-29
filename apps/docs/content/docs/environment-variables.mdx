@@ -67,6 +67,18 @@ The primary and replica connection limits are independent. Budget their sum acro
 
 Adding KMS-wrapped data keys, rotation, rollout, and rollback (`./agent_secrets encrypt|reencrypt|decrypt|status`) are documented in `docs/agent-secret-encryption.md` in the repository.
 
+## News search providers
+
+The `Settings → Workspace → Tools → News engine` page calls every configured provider on the server, combines results, removes duplicates, and reports provider status. Configure one or more provider keys and restart the API after changing them.
+
+| Variable | Default | Description |
+|---|---|---|
+| `TAVILY_API_KEY` | empty | Enables Tavily search |
+| `BRAVE_SEARCH_API_KEY` | empty | Enables Brave News search |
+| `NEWS_API_KEY` | empty | Enables NewsAPI search |
+| `BOCHA_API_KEY` | empty | Enables Bocha web search |
+| `NEWS_SEARCH_TIMEOUT` | `8s` | Go duration limit for the provider fan-out request |
+
 ## Public URLs and browser access
 
 | Variable | Default | Description |

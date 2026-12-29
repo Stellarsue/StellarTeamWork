@@ -44,7 +44,6 @@ import {
 } from "@multica/core/chat/mutations";
 import { useChatStore } from "@multica/core/chat";
 import type { Agent, ChatFolder, ChatSession, PendingChatTasksResponse } from "@multica/core/types";
-import { ActorAvatar } from "../../common/actor-avatar";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
 import {
   RowActionsMenu,
@@ -57,7 +56,7 @@ import { resolveClickIntent, useOptionalNavigation } from "../../navigation";
 import { createLogger } from "@multica/core/logger";
 import { removeChatMessageFromCaches } from "@multica/core/realtime";
 import { useLocale, useT } from "../../i18n";
-import { SessionHistoryList } from "./session-history-list";
+import { CHAT_SESSION_ROW_HEIGHT, SessionHistoryList } from "./session-history-list";
 import { SessionRenameInput } from "./session-rename-input";
 
 const apiLogger = createLogger("chat.api");
@@ -480,19 +479,11 @@ export function ChatThreadList({
         className={cn(
           // Fixed height so nothing (hover actions, confirm prompts) can change
           // the row size and make the list jump. Content is vertically centered.
-          "group/row relative flex h-14 min-w-0 cursor-default items-center gap-3 rounded-md px-2 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
+          "group/row relative flex h-11 min-w-0 cursor-default items-center rounded-md px-2 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
           isCurrent ? "bg-accent" : "hover:bg-accent/50",
           isConfirmingAction && "bg-destructive/5 hover:bg-destructive/5",
         )}
       >
-        {/* Thin ring keeps photo + fallback avatars reading as the same circle
-            (the fallback's faint bg otherwise looks smaller). */}
-        {agent ? (
-          <ActorAvatar actorType="agent" actorId={agent.id} size="lg" enableHoverCard className="ring-1 ring-inset ring-border" />
-        ) : (
-          <span className="size-8 shrink-0" />
-        )}
-
         <div className="min-w-0 flex-1">
           {/* Line 1: name + time (time stays put; hover actions overlay below) */}
           <div className="flex items-center gap-1.5">
@@ -749,7 +740,7 @@ export function ChatThreadList({
           <Virtuoso
             style={{ height: "100%" }}
             data={items}
-            defaultItemHeight={56}
+            defaultItemHeight={CHAT_SESSION_ROW_HEIGHT}
             increaseViewportBy={200}
             computeItemKey={(_, item) =>
               item.kind === "folder" ? `folder:${item.folder.id}` : `session:${item.session.id}`
@@ -758,7 +749,7 @@ export function ChatThreadList({
               item.kind === "folder" ? (
                 renderFolderHeader(item.folder)
               ) : (
-                <div className="ml-2 border-l border-surface-border pl-1">
+                <div className="ml-3 border-l border-surface-border/70 pl-2">
                   {renderRow(item.session)}
                 </div>
               )

@@ -67,7 +67,8 @@ func directModelInput(task Task) protocol.DirectModelRequest {
 		}
 	}
 	add(&input, task.IssueIdentifier, task.HandoffNote, task.TriggerCommentContent, task.DocTitle, task.DocThreadQuote,
-		task.DocCommentContent, task.AutopilotTitle, task.AutopilotDescription, task.QuickCreatePrompt, task.ChatMessage)
+		task.DocCommentContent, task.AutopilotTitle, task.AutopilotDescription, task.QuickCreatePrompt, task.ChatMessage,
+		chatRAGPromptBlock(task.ChatRAGContext))
 	if len(input) == 0 && task.ChatIntro {
 		add(&input, "Introduce yourself briefly.")
 	}

@@ -67,6 +67,18 @@ Les limites de connexions du primaire et du réplica sont indépendantes. Dimens
 
 L'ajout de clés de données encapsulées par KMS, la rotation, le déploiement et le retour arrière (`./agent_secrets encrypt|reencrypt|decrypt|status`) sont documentés dans `docs/agent-secret-encryption.md` dans le dépôt.
 
+## Fournisseurs de recherche d’actualités
+
+La page `Paramètres → Espace de travail → Outils → Moteur d’actualités` appelle côté serveur tous les fournisseurs configurés, fusionne les résultats, supprime les doublons et affiche leur état. Configurez au moins une clé et redémarrez l’API après toute modification.
+
+| Variable | Valeur par défaut | Description |
+|---|---|---|
+| `TAVILY_API_KEY` | vide | Active la recherche Tavily |
+| `BRAVE_SEARCH_API_KEY` | vide | Active la recherche Brave News |
+| `NEWS_API_KEY` | vide | Active la recherche NewsAPI |
+| `BOCHA_API_KEY` | vide | Active la recherche web Bocha |
+| `NEWS_SEARCH_TIMEOUT` | `8s` | Durée Go maximale de la requête parallèle |
+
 ## URL publiques et accès depuis le navigateur
 
 | Variable | Valeur par défaut | Description |
