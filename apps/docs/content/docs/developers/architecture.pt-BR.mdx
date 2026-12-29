@@ -1,9 +1,9 @@
 ---
 title: Arquitetura do projeto
-description: Entenda como os clientes, o serviço em Go, o daemon de execução e os pacotes compartilhados de frontend do Multica trabalham juntos.
+description: Entenda como os clientes, o serviço em Go, o daemon de execução e os pacotes compartilhados de frontend do Stellarsue trabalham juntos.
 ---
 
-O Multica é composto por um backend em Go, múltiplos clientes e um daemon que roda nos computadores de execução. O PostgreSQL armazena os dados de colaboração; o daemon reivindica tarefas internas e aciona as ferramentas locais de código com IA.
+O Stellarsue é composto por um backend em Go, múltiplos clientes e um daemon que roda nos computadores de execução. O PostgreSQL armazena os dados de colaboração; o daemon reivindica tarefas internas e aciona as ferramentas locais de código com IA.
 
 Esta página voltada à implementação usa **task** para o agendador interno, a API e a entidade de banco de dados por trás de uma **Execução** do produto. A interface e a documentação do produto chamam isso de Execução; identificadores como `TaskService` e `task_id` permanecem inalterados por compatibilidade.
 
@@ -19,7 +19,7 @@ Web / Desktop / Mobile / CLI
      daemon local ─── ferramentas de código com IA
 ```
 
-Para uma explicação voltada ao produto, consulte [Como o Multica funciona](/how-multica-works). Esta página foca em como o código está organizado em camadas.
+Para uma explicação voltada ao produto, consulte [Como o Stellarsue funciona](/how-multica-works). Esta página foca em como o código está organizado em camadas.
 
 ## Estrutura do repositório
 
@@ -100,7 +100,7 @@ O PostgreSQL é a fonte de verdade para os dados de negócios. O Redis é opcion
 
 ## Conexões em tempo real
 
-O Multica possui dois caminhos WebSocket distintos:
+O Stellarsue possui dois caminhos WebSocket distintos:
 
 - `internal/realtime/` envia atualizações de tarefas, comentários, caixa de entrada e outras mudanças para os clientes dos usuários.
 - `internal/daemonws/` conecta daemons para acordar runtimes e executar RPC do daemon.

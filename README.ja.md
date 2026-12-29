@@ -4,12 +4,12 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/logo-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.gif">
-  <img alt="Multica" src="docs/assets/logo-light.gif" width="240">
+  <img alt="Stellarsue" src="docs/assets/logo-light.gif" width="240">
 </picture>
 
 **コーディングエージェントのためのチームワークスペース。**
 
-Multica は、チームがすでに使っている Antigravity、Claude Code、Codex などのコーディングエージェントを
+Stellarsue は、チームがすでに使っている Antigravity、Claude Code、Codex などのコーディングエージェントを
 1 つの共有ボードにつなぎます。タスクを割り当て、定期チェックをバックグラウンドで動かし、すべての差分をチームで
 レビュー。自分のマシンでもクラウドでも動き、ソース公開・セルフホスト可能、ベンダーロックインはありません。
 
@@ -33,14 +33,14 @@ Multica は、チームがすでに使っている Antigravity、Claude Code、C
   </a>
 </p>
 
-[Web サイト](https://multica.ai) · [ドキュメント](https://multica.ai/docs/ja) · [クイックスタート](https://multica.ai/docs/ja/cloud-quickstart) · [ダウンロード](https://multica.ai/download) · [ビジョン](VISION.md) · [セルフホスト](https://multica.ai/docs/ja/self-host-quickstart) · [Discord](https://discord.gg/W8gYBn226t) · [X](https://x.com/MulticaAI)
+[Web サイト](https://multica.ai) · [ドキュメント](https://multica.ai/docs/ja) · [クイックスタート](https://multica.ai/docs/ja/cloud-quickstart) · [ダウンロード](https://multica.ai/download) · [ビジョン](VISION.md) · [セルフホスト](https://multica.ai/docs/ja/self-host-quickstart) · [Discord](https://discord.gg/W8gYBn226t) · [X](https://x.com/StellarsueAI)
 
 **[English](README.md) | [简体中文](README.zh.md) | 日本語 | [Português (Brasil)](README.pt-BR.md)**
 
 </div>
 
 <p align="center">
-  <img src="apps/docs/public/images/docs/workspace-overview.webp" alt="エージェントと人間のチームメイトが、列をまたいで仕事を動かしている Multica のボード" width="100%">
+  <img src="apps/docs/public/images/docs/workspace-overview.webp" alt="エージェントと人間のチームメイトが、列をまたいで仕事を動かしている Stellarsue のボード" width="100%">
 </p>
 
 <p align="center">
@@ -49,18 +49,18 @@ Multica は、チームがすでに使っている Antigravity、Claude Code、C
 
 ---
 
-## Multica とは？
+## Stellarsue とは？
 
 Antigravity、Claude Code、Codex などのエージェントをすでに複数使っているかもしれません。それぞれが別のターミナルタブで動き、
 セッションが終わるとすべて忘れてしまうので、同じ説明を今日だけでもう 4 回も繰り返しています。
 エージェントを増やすほど、1 日のうち子守りに取られる時間が増えていきます。
 
-Multica は、こうしたエージェントとチームメイトを 1 つのワークスペースにまとめます。タスクを割り当てられたエージェントは
+Stellarsue は、こうしたエージェントとチームメイトを 1 つのワークスペースにまとめます。タスクを割り当てられたエージェントは
 自分で着手し、チームが管理するランタイム上で作業し、途中経過をコメントで残し、終わったら結果を
 レビューに回します。意図、実行、判断、差分はすべて同じタスクに紐付いたままなので、
 誰もコンテキストを組み立て直す必要はありません。そして、人が承認するまで、何もマージされません。
 
-### Multica が向いているケース
+### Stellarsue が向いているケース
 
 次のような場合に向いています。
 
@@ -69,14 +69,14 @@ Multica は、こうしたエージェントとチームメイトを 1 つのワ
 - **チームで複数のエージェント CLI を併用している**。Antigravity を使う人もいれば Claude Code、Codex、Cursor を使う人もいて、
   ベンダーごとにアプリを分けずに 1 つのボードにまとめたい。
 - **エージェントを自分たちが管理するマシンで動かしたい**。ノートパソコン、ビルドサーバー、VM で、すでに契約しているツールの
-  アカウントを使い、Multica 自体もセルフホストできます。
+  アカウントを使い、Stellarsue 自体もセルフホストできます。
 - **繰り返し発生する作業がある**。トリアージ、監査、依存関係の更新などを、スケジュールや webhook で実行したい。
 
 次のような場合は、おそらく別のツールが合っています。
 
 - 1 人の開発者として数個のエージェントを並べて動かし、タスクごとに差分ビューアーとターミナルが欲しい場合は、ローカルの worktree 管理ツールが向いています。
 - 共有ボードや複数ツールの併用は不要で、単一ベンダーの閉じたクラウドエージェントだけを使いたい場合。
-- 計画が業務の中心である場合。Multica にはプロジェクト、ワークフロー、ガントビューはありますが、スプリント、サイクル、ロードマップはありません。
+- 計画が業務の中心である場合。Stellarsue にはプロジェクト、ワークフロー、ガントビューはありますが、スプリント、サイクル、ロードマップはありません。
 
 ほかのツールとの比較：[Linear と Jira](https://multica.ai/docs/ja/compare/linear-jira) ·
 [OpenHands、Devin、Factory](https://multica.ai/docs/ja/compare/openhands-devin-factory) ·
@@ -89,14 +89,14 @@ Multica は、こうしたエージェントとチームメイトを 1 つのワ
 *Antigravity、Claude Code、Codex、Cursor。どれか 1 つを選ぶ必要はありません。すべてつなぎましょう。*
 
 <p align="center">
-  <img src="docs/assets/readme/team.webp" alt="Multica のエージェントページ。Builder はオンラインでタスクに取り組んでおり、その横に最近の実行、ランタイム、成功率が表示されています" width="100%">
+  <img src="docs/assets/readme/team.webp" alt="Stellarsue のエージェントページ。Builder はオンラインでタスクに取り組んでおり、その横に最近の実行、ランタイム、成功率が表示されています" width="100%">
 </p>
 
 - **[使い慣れたエージェント CLI](#対応するエージェント-cli) →** Antigravity、Claude Code、Codex、Cursor、Copilot、OpenCode など。
 - **[チームメイトとしてのエージェント](https://multica.ai/docs/ja/agents) →** 名前を付けてランタイムを選ぶと、ほかのメンバーと同じようにボードに現れます。
 - **[スクワッド](https://multica.ai/docs/ja/squads) →** エージェントと人を 1 つのチームにまとめ、リーダーが仕事を振り分けます。
 - **[スキル](https://multica.ai/docs/ja/skills) →** 解決した問題を、すべてのエージェントが再利用できるプレイブックにします。
-- **[自分のランタイム](https://multica.ai/docs/ja/daemon-runtimes) →** デーモンは手元のパソコンやサーバーで開発ツールを実行します。Multica に送信される実行ログには、コードの一部が含まれることがあります。
+- **[自分のランタイム](https://multica.ai/docs/ja/daemon-runtimes) →** デーモンは手元のパソコンやサーバーで開発ツールを実行します。Stellarsue に送信される実行ログには、コードの一部が含まれることがあります。
 
 ## 仕事を引き渡す。
 
@@ -137,30 +137,30 @@ Multica は、こうしたエージェントとチームメイトを 1 つのワ
 - **[セキュリティモデル](https://multica.ai/docs/ja/security-model) →** エージェントが何にアクセスでき、何にアクセスできないか。
 - **[Slack、Feishu/Lark、DingTalk、WeCom、Telegram、WeChat](https://multica.ai/docs/ja/channels) →** チームが普段やり取りしている場所から、エージェントに作業を頼み、その進み具合を追えます。WeChat は接続用 QR コードをスキャンしたアカウントからの DM のみ受け付けます。Feishu/Lark の新しい接続は、現在は中国本土の Feishu でのみ利用できます。DingTalk、WeCom、Telegram、WeChat は[コミュニティによるメンテナンス](https://multica.ai/docs/ja/community-maintained)です。
 - **Web、[デスクトップ](https://multica.ai/docs/ja/desktop-app)、[モバイル](https://multica.ai/docs/ja/mobile-app) →** macOS、Windows、Linux、iPhone、iPad で同じワークスペースを使えます。iOS アプリは現在ソースからビルドする形で、まだ App Store では提供していません。
-- **[CLI と API](https://multica.ai/docs/ja/cli) →** すべての機能をスクリプトから操作できます。エージェントも、あなたと同じ CLI で Multica を操作します。
+- **[CLI と API](https://multica.ai/docs/ja/cli) →** すべての機能をスクリプトから操作できます。エージェントも、あなたと同じ CLI で Stellarsue を操作します。
 
 ---
 
 ## はじめに
 
 - **クラウド** — **[multica.ai](https://multica.ai)** でサインアップしてください。ターミナルは必要ありません。
-- **デスクトップ** — macOS、Windows、Linux 向けの **[Multica Desktop](https://multica.ai/download)** をダウンロードしてください。
+- **デスクトップ** — macOS、Windows、Linux 向けの **[Stellarsue Desktop](https://multica.ai/download)** をダウンロードしてください。
   ログインすると、このコンピューターが自動的に接続され、インストール済みのコーディングツールが検出されます。
 - **セルフホスト** — スタック全体を自前のインフラで動かします。手順は下記をご覧ください。
 
 | | クラウド | デスクトップ | セルフホスト |
 | --- | --- | --- | --- |
 | 概要 | multica.ai でホストされるワークスペースをブラウザで使う | デーモンを内蔵した macOS、Windows、Linux 向けアプリ | サーバー、Web アプリ、データベースを自前のインフラで動かす |
-| ワークスペースのデータの保存先 | Multica クラウド | デスクトップの接続先サーバー。既定はクラウドで、[セルフホストのインスタンス](https://multica.ai/docs/ja/desktop-app#セルフホストインスタンスへの接続)にも接続できます | 自社のサーバー |
+| ワークスペースのデータの保存先 | Stellarsue クラウド | デスクトップの接続先サーバー。既定はクラウドで、[セルフホストのインスタンス](https://multica.ai/docs/ja/desktop-app#セルフホストインスタンスへの接続)にも接続できます | 自社のサーバー |
 | エージェントが動く場所 | CLI で接続したコンピューター | デスクトップを動かしているコンピューターと、接続したほかのコンピューター | 自社のサーバーに接続したコンピューター |
-| サーバーの運用者 | Multica | 接続先サーバーの運用者 | 自社（アップグレードとバックアップを含む） |
+| サーバーの運用者 | Stellarsue | 接続先サーバーの運用者 | 自社（アップグレードとバックアップを含む） |
 | 選ぶ場面 | 何もホストせずにすぐ始めたい | ターミナルを使わずに自分のコンピューターでエージェントを動かしたい | ワークスペースのデータを自社のインフラに置く必要がある |
 
 組織内で利用するためのセルフホストは無料です。詳しくは[ライセンス](#ライセンス)をご覧ください。
 
 前提条件は 1 つだけです。エージェントを動かすマシンに、Antigravity、Claude Code、Codex、Cursor などの
 [対応するエージェント CLI](#対応するエージェント-cli) を 1 つ以上インストールし、サインインしておいてください。
-Multica はそれらを呼び出して動かしますが、CLI 自体は同梱していません。
+Stellarsue はそれらを呼び出して動かしますが、CLI 自体は同梱していません。
 
 <details>
 <summary><b>すべてをセルフホストする</b></summary>
@@ -212,7 +212,7 @@ GHCR から公式イメージを取得するため、Docker が必要です。�
 
 ## 対応するエージェント CLI
 
-Multica はモデルを同梱していません。インストールと認証を済ませたエージェント CLI をそのまま動かします。
+Stellarsue はモデルを同梱していません。インストールと認証を済ませたエージェント CLI をそのまま動かします。
 31 種類に対応しており、プロバイダーの切り替えは移行作業ではなく、ドロップダウンで選び直すだけです。
 デーモンはマシン上の対応 CLI をすべて検出し、同じワークスペース内でもエージェントごとに別の CLI を使えます。
 
@@ -247,7 +247,7 @@ Gemini CLI には対応していません。組み込みツールから削除さ
 | やりたいこと | 最初に読むもの |
 | --- | --- |
 | 今日からエージェントに何かをさせたい | [クイックスタート](https://multica.ai/docs/ja/cloud-quickstart) · [チュートリアル](https://multica.ai/docs/ja/tutorial) |
-| 各部分がどう組み合わさっているかを理解したい | [コアコンセプト](https://multica.ai/docs/ja/concepts) · [Multica の仕組み](https://multica.ai/docs/ja/how-multica-works) |
+| 各部分がどう組み合わさっているかを理解したい | [コアコンセプト](https://multica.ai/docs/ja/concepts) · [Stellarsue の仕組み](https://multica.ai/docs/ja/how-multica-works) |
 | チームでエージェントを共有したい | [エージェントプールの共有](https://multica.ai/docs/ja/team-agent-pool) · [メンバーとロール](https://multica.ai/docs/ja/members-roles) · [スクワッド](https://multica.ai/docs/ja/squads) |
 | エージェントを作成して設定したい | [エージェント](https://multica.ai/docs/ja/agents) · [エージェントの作成](https://multica.ai/docs/ja/agents-create) · [スキル](https://multica.ai/docs/ja/skills) |
 | エージェントに仕事を渡したい | [エージェントに仕事を任せる](https://multica.ai/docs/ja/triggering-agents) · [タスクの割り当て](https://multica.ai/docs/ja/assigning-issues) · [メンション](https://multica.ai/docs/ja/mentioning-agents) |
@@ -255,7 +255,7 @@ Gemini CLI には対応していません。組み込みツールから削除さ
 | Git やチャットのツールを接続したい | [GitHub](https://multica.ai/docs/ja/github-integration) · [セルフホストの Git](https://multica.ai/docs/ja/vcs-integration) · [チャネル](https://multica.ai/docs/ja/channels) |
 | 自分のインフラストラクチャで動かしたい | [セルフホスト](SELF_HOSTING.md) · [セキュリティモデル](https://multica.ai/docs/ja/security-model) · [環境変数](https://multica.ai/docs/ja/environment-variables) |
 | スクリプトから操作したい | [CLI リファレンス](https://multica.ai/docs/ja/cli) · [CLI とデーモンのガイド](CLI_AND_DAEMON.md) · [認証トークン](https://multica.ai/docs/ja/auth-tokens) |
-| Antigravity、Claude Code、Codex、Cursor から Multica を操作したい | [Multica MCP](https://multica.ai/docs/ja/multica-mcp) · [Multica CLI skill](https://github.com/multica-ai/multica-cli) |
+| Antigravity、Claude Code、Codex、Cursor から Stellarsue を操作したい | [Stellarsue MCP](https://multica.ai/docs/ja/multica-mcp) · [Stellarsue CLI skill](https://github.com/multica-ai/multica-cli) |
 | ほかのツールと比較したい | [Linear と Jira](https://multica.ai/docs/ja/compare/linear-jira) · [OpenHands、Devin、Factory](https://multica.ai/docs/ja/compare/openhands-devin-factory) · [worktree 管理ツール](https://multica.ai/docs/ja/compare/worktree-managers) |
 | エージェントが止まっている理由を突き止めたい | [実行](https://multica.ai/docs/ja/tasks) · [トラブルシューティング](https://multica.ai/docs/ja/troubleshooting) |
 
@@ -322,7 +322,7 @@ make dev
 
 ---
 
-## なぜ「Multica」なのか？
+## なぜ「Stellarsue」なのか？
 
 **Mult**iplexed **I**nformation and **C**omputing **A**gent の略です。これは、1960 年代のオペレーティングシステムで、
 タイムシェアリングを導入し、複数の人が 1 台のマシンをあたかもそれぞれが独占しているかのように使えるようにした

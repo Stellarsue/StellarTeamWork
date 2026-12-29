@@ -1,4 +1,4 @@
-/* Multica design tokens — shared across Web + Desktop */
+/* Stellarsue design tokens — shared across Web + Desktop */
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -38,6 +38,7 @@
     --color-priority-high: var(--priority-high);
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
+    --color-stellarsue-blue: var(--stellarsue-blue);
     --color-multica-ink: var(--multica-ink);
     --color-multica-paper: var(--multica-paper);
     --color-accent-foreground: var(--accent-foreground);
@@ -276,10 +277,10 @@
     --sidebar-ring: oklch(0.705 0.015 286.067);
     --brand: oklch(0.56079497 0.19449888 256.41258418);
     --brand-foreground: oklch(0.985 0 0);
-    /* The logo's only two colours (brand guidelines v3.1). Pure black and
-       white in both themes: the logo never takes a grey, a tint, or the UI
-       accent, so there is no dark-mode override for these. */
-    --multica-ink: #0b0b0c;
+    /* Stellarsue uses a soft sky-blue mark with a white star. Keep the legacy
+       token names as aliases so older surfaces retain the same appearance. */
+    --stellarsue-blue: #8ecbff;
+    --multica-ink: var(--stellarsue-blue);
     --multica-paper: #ffffff;
     --success: oklch(0.55 0.16 145);
     --warning: oklch(0.75 0.16 85);

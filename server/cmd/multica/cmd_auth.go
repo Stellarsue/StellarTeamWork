@@ -41,7 +41,7 @@ func validateLoginTokenPrefix(token string) error {
 
 var authCmd = &cobra.Command{
 	Use:   "auth",
-	Short: "Authenticate multica with Multica",
+	Short: "Authenticate the Stellarsue CLI",
 }
 
 var authStatusCmd = &cobra.Command{
@@ -574,7 +574,7 @@ const callbackSuccessHTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Multica — Authenticated</title>
+<title>Stellarsue — Authenticated</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   @media (prefers-color-scheme: dark) {
@@ -599,7 +599,7 @@ const callbackSuccessHTML = `<!DOCTYPE html>
     <div class="icon-wrap">
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
     </div>
-    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -39.5 421.36 115.5" role="img" aria-label="Multica" height="19.5" width="71"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M8 76V31A23 23 0 0 1 54 31V76M54 31A23 23 0 0 1 100 31V76"/><path d="M128 0V45A23 23 0 0 0 174 45M174 0V76"/><path d="M202 -30V76"/><path d="M239.6 -19.8V76M219.6 8H259.6"/><path d="M277.8 0V76"/><path d="M274.92 -23L274.92 -38.739A16 16 0 0 1 280.68 -38.739L280.68 -23ZM275.764 -25.036L286.892 -36.165A16 16 0 0 1 290.965 -32.092L279.836 -20.964ZM277.8 -25.88L293.539 -25.88A16 16 0 0 1 293.539 -20.12L277.8 -20.12ZM279.836 -25.036L290.965 -13.908A16 16 0 0 1 286.892 -9.835L275.764 -20.964ZM280.68 -23L280.68 -7.261A16 16 0 0 1 274.92 -7.261L274.92 -23ZM279.836 -20.964L268.708 -9.835A16 16 0 0 1 264.635 -13.908L275.764 -25.036ZM277.8 -20.12L262.061 -20.12A16 16 0 0 1 262.061 -25.88L277.8 -25.88ZM275.764 -20.964L264.635 -32.092A16 16 0 0 1 268.708 -36.165L279.836 -25.036Z" fill="currentColor" stroke="none"/><path d="M344.103 14.737A23 23 0 0 0 304.84 31V45A23 23 0 0 0 344.103 61.263"/><path d="M367.36 31A23 23 0 0 1 413.36 31V45A23 23 0 0 1 367.36 45ZM413.36 0V76"/></g></svg></div>
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -38.5 736 114.5" role="img" aria-label="Stellarsue" height="19.5" width="125"><g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M38.7 38L38.7 8.182A30 30 0 0 1 45.3 8.182L45.3 38ZM39.667 35.667L60.751 14.582A30 30 0 0 1 65.418 19.249L44.333 40.333ZM42 34.7L71.818 34.7A30 30 0 0 1 71.818 41.3L42 41.3ZM44.333 35.667L65.418 56.751A30 30 0 0 1 60.751 61.418L39.667 40.333ZM45.3 38L45.3 67.818A30 30 0 0 1 38.7 67.818L38.7 38ZM44.333 40.333L23.249 61.418A30 30 0 0 1 18.582 56.751L39.667 35.667ZM42 41.3L12.182 41.3A30 30 0 0 1 12.182 34.7L42 34.7ZM39.667 40.333L18.582 19.249A30 30 0 0 1 23.249 14.582L44.333 35.667Z" fill="currentColor" stroke="none"/><path d="M150 -12C136 -22 108 -22 102 -6C96 10 108 19 128 24C146 29 154 40 148 56C140 78 108 82 98 64"/><path d="M197 -24V76M171 10H223"/><path d="M244 42H294C294 17 278 6 266 6C250 6 242 20 242 40C242 62 256 76 276 76C284 76 291 73 296 67"/><path d="M326 -30V76"/><path d="M368 -30V76"/><path d="M402 30C410 8 444 8 452 30V76M452 50H422C404 50 402 76 422 76C436 76 452 68 452 56"/><path d="M476 76V8M476 28C484 8 508 4 524 20"/><path d="M588 12C576 2 548 2 542 18C536 34 548 39 566 42C584 45 592 52 586 66C578 84 548 82 538 68"/><path d="M610 8V48C610 66 620 76 632 76C644 76 660 66 660 48V8"/><path d="M680 42H730C730 17 714 6 702 6C686 6 678 20 678 40C678 62 692 76 712 76C720 76 727 73 732 67"/></g></svg></div>
     <h1>Authentication successful</h1>
     <p>You can close this tab and return to the terminal.</p>
     <p class="hint">Your CLI session is now authenticated.</p>

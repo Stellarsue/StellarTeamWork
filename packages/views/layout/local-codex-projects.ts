@@ -26,7 +26,7 @@ export interface LocalCodexThread {
   sourceId?: string;
   /** Original Codex thread id, used when rendering a server-only record. */
   localThreadId?: string;
-  /** Multica project containing the server-side copy, when known. */
+  /** Stellarsue project containing the server-side copy, when known. */
   workspaceProjectId?: string | null;
 }
 
@@ -153,17 +153,19 @@ type LocalCodexBridgeResponse = {
 
 let localCodexBridgeWindow: Window | null = null;
 let localCodexBridgeReady: Promise<void> | null = null;
+let localCodexBridgeError: Error | null = null;
 
 function resetLocalCodexBridge(): void {
   const bridgeWindow = localCodexBridgeWindow;
   localCodexBridgeWindow = null;
   localCodexBridgeReady = null;
+  localCodexBridgeError = null;
   if (bridgeWindow && !bridgeWindow.closed) bridgeWindow.close();
 }
 
 /**
  * Open the loopback bridge during the user's click gesture. A top-level
- * loopback window is allowed by Chromium even when the Multica page itself is
+ * loopback window is allowed by Chromium even when the Stellarsue page itself is
  * plain HTTP. An iframe is rejected by the browser's local-network checks.
  */
 export function primeLocalCodexBridge(): void {
@@ -171,17 +173,21 @@ export function primeLocalCodexBridge(): void {
   if (!needsLoopbackBridge(gatewayUrl) || typeof window === "undefined") return;
   if (localCodexBridgeWindow && !localCodexBridgeWindow.closed && localCodexBridgeReady) return;
 
+  localCodexBridgeError = null;
   const gatewayOrigin = new URL(gatewayUrl).origin;
   const bridgeUrl = localCodexRequestUrl(gatewayUrl, "bridge");
-  // Edge can reject an off-screen 1x1 popup even when the call happens in a
-  // user gesture. Retry as a regular named tab in the same gesture so the
-  // bridge still works under stricter popup heuristics.
-  const bridgeWindow =
-    window.open(bridgeUrl, "multica-local-codex-bridge", "popup,width=1,height=1,left=-10000,top=-10000") ||
-    window.open(bridgeUrl, "multica-local-codex-bridge");
+  // This must be opened from a user gesture. Do not fall back to a regular
+  // tab when the browser rejects the popup features. A visible bridge tab is
+  // surprising and can look like the login flow was redirected.
+  const bridgeWindow = window.open(
+    bridgeUrl,
+    "multica-local-codex-bridge",
+    "popup,width=1,height=1,left=-10000,top=-10000",
+  );
   if (!bridgeWindow) {
     localCodexBridgeWindow = null;
-    localCodexBridgeReady = Promise.reject(new Error("浏览器阻止了本地 Codex 桥接窗口"));
+    localCodexBridgeError = new Error("浏览器阻止了本地 Codex 桥接窗口，请允许此站点使用弹出窗口后重试");
+    localCodexBridgeReady = Promise.reject(localCodexBridgeError);
     void localCodexBridgeReady.catch(() => undefined);
     return;
   }
@@ -205,7 +211,8 @@ export function primeLocalCodexBridge(): void {
     timeout = window.setTimeout(() => {
       window.removeEventListener("message", onMessage);
       resetLocalCodexBridge();
-      reject(new Error("本地 Codex Gateway 桥接窗口加载超时"));
+      localCodexBridgeError = new Error("本地 Codex Gateway 桥接窗口加载超时，请重试");
+      reject(localCodexBridgeError);
     }, 10_000);
   });
   void localCodexBridgeReady.catch(() => undefined);
@@ -221,10 +228,11 @@ async function requestViaLoopbackBridge(
 ): Promise<Response> {
   if (typeof window === "undefined") throw new Error("本地 Codex 桥接页面不可用");
   const gatewayOrigin = new URL(gatewayUrl).origin;
-  primeLocalCodexBridge();
   const bridgeWindow = localCodexBridgeWindow;
   const bridgeReady = localCodexBridgeReady;
-  if (!bridgeWindow || !bridgeReady) throw new Error("本地 Codex 桥接窗口不可用");
+  if (!bridgeWindow || bridgeWindow.closed || !bridgeReady) {
+    throw localCodexBridgeError ?? new Error("请点击扫描或刷新按钮启动本地 Codex，然后再重试");
+  }
   try {
     await bridgeReady;
   } catch (error) {
@@ -421,7 +429,7 @@ async function requestLocalCodex(route: string, body: Record<string, unknown> = 
         credentials: "omit",
         headers: {
           "Content-Type": "application/json",
-          "X-Multica-Local": "1",
+          "X-Stellarsue-Local": "1",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(body),
@@ -437,7 +445,7 @@ async function requestLocalCodex(route: string, body: Record<string, unknown> = 
 
 async function throwLocalCodexError(response: Response): Promise<never> {
   if (response.status === 401) {
-    throw new Error("本地 Codex 读取需要先登录 Multica");
+    throw new Error("本地 Codex 读取需要先登录 Stellarsue");
   }
   if (response.status === 403) {
     throw new Error("本地 Codex Gateway 拒绝了当前网页来源，请检查 Gateway 配置");
@@ -626,7 +634,7 @@ async function resolveLocalCodexProjectIds(project: Project, index: LocalCodexIn
 
   // Older imported projects may have no stored mapping and no local directory
   // resource. A unique name match still lets their Codex history be attached
-  // to the intended Multica project without mixing similarly named projects.
+  // to the intended Stellarsue project without mixing similarly named projects.
   if (ids.size === 0) {
     const title = normalizedProjectName(project.title);
     const sameName = index.projects.filter((localProject) => normalizedProjectName(localProject.name) === title);
@@ -647,7 +655,7 @@ export async function syncLocalCodexProject(project: Project): Promise<number> {
       .map((thread) => [thread.id, thread] as const),
   );
   // A previous sync can have stored the local project while leaving the
-  // Multica project unset. Reuse the server's local-thread identifiers to
+  // Stellarsue project unset. Reuse the server's local-thread identifiers to
   // rebind those records even when the reader now reports the thread as
   // projectless.
   try {
@@ -729,8 +737,11 @@ export function rememberLocalCodexProjectLink(multicaProjectId: string, localPro
   return links;
 }
 
-export function localCodexThreadHref(thread: LocalCodexThread): string {
+export function localCodexThreadHref(
+  thread: LocalCodexThread,
+  baseHref = "/auth/local-codex/",
+): string {
   const params = new URLSearchParams({ thread: thread.id });
   if (thread.project) params.set("project", thread.project);
-  return `/auth/local-codex/#${params.toString()}`;
+  return `${baseHref.replace(/\/+$/, "")}/#${params.toString()}`;
 }

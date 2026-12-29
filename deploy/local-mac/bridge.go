@@ -5,14 +5,15 @@ import (
 	"strings"
 )
 
-// localCodexBridgeTemplate is loaded in a same-origin loopback iframe when a
+// localCodexBridgeTemplate is loaded in a same-origin loopback window when a
 // remote page is served over plain HTTP. Browsers reject a non-secure page's
-// direct requests to the more-private loopback address. The iframe itself is a
+// direct requests to the more-private loopback address. The window itself is a
 // loopback origin, so its request to the Gateway is same-origin and can safely
 // return the small JSON response through postMessage.
 const localCodexBridgeTemplate = `<!doctype html>
 <meta charset="utf-8">
-<title>Multica Local Codex bridge</title>
+<title>Stellarsue</title>
+<style>html,body{width:1px;height:1px;margin:0;overflow:hidden;background:transparent}</style>
 <script>
 (() => {
   const expectedOrigin = __PUBLIC_ORIGIN__;

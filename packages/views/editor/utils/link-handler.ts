@@ -32,6 +32,7 @@ const WORKSPACE_ROUTE_SEGMENTS = new Set([
   "autopilots",
   "agents",
   "chat",
+  "local-codex",
   "inbox",
   "my-issues",
   "runtimes",

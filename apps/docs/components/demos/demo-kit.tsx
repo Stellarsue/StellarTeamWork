@@ -9,7 +9,7 @@ import type { Lang } from "@/lib/i18n";
 import { demoChromeCopy } from "@/lib/translations";
 import { CLIP_MANIFEST } from "./clip-manifest";
 
-// Shared primitives for the three native demo mediums in Multica Docs:
+// Shared primitives for the three native demo mediums in Stellarsue Docs:
 //   1. EditorialClip    — real English product recordings + localized chapter scrubber
 //   2. EditorialFigure  — architectural SVG schematics aligned with the warm-paper palette
 //   3. EditorialUtility — borderless prose-embedded decision tools & matrices

@@ -52,7 +52,7 @@ vi.mock("sonner", () => ({
   },
 }));
 
-import { MulticaMcpTab, buildCursorDeepLink } from "./multica-mcp-tab";
+import { StellarsueMcpTab, buildCursorDeepLink } from "./multica-mcp-tab";
 
 function renderTab() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -61,12 +61,12 @@ function renderTab() {
   );
   return renderWithI18n(
     <Wrapper>
-      <MulticaMcpTab />
+      <StellarsueMcpTab />
     </Wrapper>,
   );
 }
 
-describe("MulticaMcpTab", () => {
+describe("StellarsueMcpTab", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.getBaseUrl.mockReturnValue("https://api.multica.ai");

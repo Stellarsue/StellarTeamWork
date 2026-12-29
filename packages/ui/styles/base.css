@@ -1,5 +1,5 @@
 /* =============================================================================
- * Multica shared base styles — imported by all apps
+ * Stellarsue shared base styles — imported by all apps
  * ============================================================================= */
 
 /* The UI locale is Chinese, Japanese or Korean. Han, kana and Hangul fill the
@@ -106,7 +106,7 @@
   color: var(--shiki-dark) !important;
 }
 
-/* Multica brand motion — brand guidelines v5 §08. One move: a 45° turn, which
+/* Stellarsue brand motion. One move is a 45° turn, which
  * lands the eight-armed star back on itself. Only the tile and the star
  * overshoot (pop); nothing else does. Delays are set inline by the components
  * so a sequence stays readable in one place. */
@@ -117,6 +117,12 @@
 @keyframes multica-arm-fade { from { opacity: 1; } to { opacity: 0.16; } }
 @keyframes multica-star-in { from { transform: scale(0) rotate(-135deg); } }
 @keyframes multica-star-enter { from { transform: rotate(-45deg) scale(0.6); opacity: 0; } }
+.stellarsue-pop { animation: multica-pop 220ms cubic-bezier(.34,1.56,.64,1) both; }
+.stellarsue-write { stroke-dasharray: 1 1; animation: multica-write .5s cubic-bezier(.65,0,.35,1) both; }
+.stellarsue-settle { animation: multica-settle .9s cubic-bezier(.34,1.56,.64,1) both; }
+.stellarsue-arm-grow { animation: multica-arm-grow .45s cubic-bezier(.34,1.56,.64,1) both; transform-box: fill-box; transform-origin: 0% 50%; }
+.stellarsue-arm-fade { animation: multica-arm-fade 800ms linear infinite alternate; }
+.stellarsue-star-in { animation: multica-star-in .9s cubic-bezier(.34,1.56,.64,1) backwards; transform-box: fill-box; transform-origin: 50% 50%; }
 .multica-pop {
   transform-box: fill-box;
   transform-origin: 50% 50%;

@@ -133,6 +133,11 @@ import {
   NotificationGate,
   parseNativeNotificationPayload,
 } from "./notification-gate";
+import {
+  startLocalCodexAgent,
+  stopLocalCodexAgent,
+  type LocalCodexAgentController,
+} from "./local-codex-agent";
 
 configureLinuxFileDialogs(app.commandLine);
 
@@ -230,6 +235,7 @@ let authSessionGeneration = 0;
 let currentThemeMode: ThemeMode = "system";
 let appMenuController: ApplicationMenuController | null = null;
 let daemonTrayController: DaemonTrayController | null = null;
+let localCodexAgentController: LocalCodexAgentController | null = null;
 
 function themePreferencesFile(): string {
   return themePreferencesPath(app.getPath("userData"));
@@ -240,7 +246,7 @@ function isWindowDark(): boolean {
 }
 
 /**
- * OS menu bar / taskbar appearance is independent of Multica's in-app theme
+ * OS menu bar / taskbar appearance is independent of Stellarsue's in-app theme
  * (e.g. a user running Light mode inside a Dark macOS/Windows system bar).
  */
 function isSystemTrayDark(): boolean {
@@ -525,7 +531,7 @@ function loadRenderer(window: BrowserWindow): void {
 }
 
 function installLocaleRefresh(window: BrowserWindow): void {
-  // Electron has no dedicated OS-language event. Check whenever any Multica
+  // Electron has no dedicated OS-language event. Check whenever any Stellarsue
   // window regains focus, then broadcast so all open windows remain aligned.
   window.on("focus", () => {
     const current = getSystemLocale();
@@ -872,10 +878,10 @@ function createIssueWindow(context: IssueWindowContext): void {
 // without fighting for the shared single-instance lock. The suffix is
 // appended to the app name + userData path, so each worktree gets its own
 // lock file. Default (no env var) keeps behavior unchanged — the common
-// single-worktree case still lands at "Multica Canary".
+// single-worktree case still lands at "Stellarsue Canary".
 const DEV_APP_NAME = process.env.DESKTOP_APP_SUFFIX
-  ? `Multica Canary ${process.env.DESKTOP_APP_SUFFIX}`
-  : "Multica Canary";
+  ? `Stellarsue Canary ${process.env.DESKTOP_APP_SUFFIX}`
+  : "Stellarsue Canary";
 
 if (is.dev) {
   app.setName(DEV_APP_NAME);
@@ -884,10 +890,10 @@ if (is.dev) {
   // Pin the production app name in code. Electron's Linux WM_CLASS is set
   // from app.getName() when the first BrowserWindow is realized; the
   // packaged ASAR's package.json `productName` already steers app.getName()
-  // to "Multica", but anchoring it here makes WM_CLASS ↔ StartupWMClass
+  // to "Stellarsue", but anchoring it here makes WM_CLASS ↔ StartupWMClass
   // (declared in electron-builder.yml) survive a regression in
   // productName / the build pipeline. Must run before requestSingleInstanceLock().
-  app.setName("Multica");
+  app.setName("Stellarsue");
 }
 
 // --- Protocol registration -----------------------------------------------
@@ -962,6 +968,10 @@ if (!gotTheLock) {
         appUrl: viteEnv.VITE_APP_URL,
       },
     });
+
+    if (runtimeConfigResult.ok) {
+      localCodexAgentController = await startLocalCodexAgent(runtimeConfigResult.config);
+    }
 
     electronApp.setAppUserModelId(
       is.dev ? "ai.multica.desktop.dev" : "ai.multica.desktop",
@@ -1540,6 +1550,8 @@ if (!gotTheLock) {
     app.on("will-quit", () => {
       daemonTrayController?.destroy();
       daemonTrayController = null;
+      stopLocalCodexAgent(localCodexAgentController);
+      localCodexAgentController = null;
     });
     // macOS quitAndInstall closes every window before before-quit fires.
     if (process.platform === "darwin") {

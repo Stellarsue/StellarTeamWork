@@ -308,7 +308,7 @@ function loadLabel(source: ContextReceiptSource, t: T) {
       const evidence = source.load === "verified_other_version" && source.verified_version
         ? t(($) => $.transcript.context_load_verified_other_version, { version: source.verified_version })
         : t(($) => $.transcript.context_load_unverified);
-      // Repository instructions can already exist before Multica writes the brief.
+      // Repository instructions can already exist before Stellarsue writes the brief.
       if (source.delivery !== "file" || source.kind !== "runtime_brief") return evidence;
       return (
         <>

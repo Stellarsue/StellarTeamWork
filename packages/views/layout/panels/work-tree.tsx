@@ -212,7 +212,7 @@ interface ProjectsSectionProps {
   activeChatSessionId?: string | null;
   /** Read-only conversations from the imported local Codex project. */
   localCodexThreads?: readonly LocalCodexThread[];
-  /** Maps a Multica project id to its imported local Codex project id. */
+  /** Maps a Stellarsue project id to its imported local Codex project id. */
   localCodexProjectLinks?: Readonly<Record<string, string>>;
 }
 
@@ -874,7 +874,7 @@ function LocalCodexThreadList({
         {threads.map((thread) => (
           <PanelLink
             key={thread.id}
-            href={localCodexThreadHref(thread)}
+            href={localCodexThreadHref(thread, shell?.localCodexHref)}
             label={thread.title}
             description={thread.model ?? undefined}
             active={shell?.selectedLocalCodexThread?.id === thread.id}

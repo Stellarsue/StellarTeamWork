@@ -11,7 +11,7 @@ import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const INK = "#0b0b0c";
+export const INK = "#8ecbff";
 export const PAPER = "#ffffff";
 const CLI_WORDMARK_HEIGHT = 19.5;
 
@@ -26,7 +26,7 @@ export function svgs(brand) {
     return `<path ${attrs} transform="${iconStarTransform(scale)}" d="${starPath(stroke)}"/>`;
   };
   const wordmark = (color, extra = "") =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK.viewBox}" role="img" aria-label="Multica"${extra}><g fill="none" stroke="${color}" stroke-width="${WORDMARK_STROKE}">${WORDMARK.letters.map((l) => `<path d="${l.d}"/>${l.star ? `<path d="${l.star}" fill="${color}" stroke="none"/>` : ""}`).join("")}</g></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK.viewBox}" role="img" aria-label="Stellarsue"${extra}><g fill="none" stroke="${color}" stroke-width="${WORDMARK_STROKE}" stroke-linecap="round" stroke-linejoin="round">${WORDMARK.letters.map((l) => `${l.d ? `<path d="${l.d}"/>` : ""}${l.star ? `<path d="${l.star}" fill="${color}" stroke="none"/>` : ""}`).join("")}</g></svg>`;
   const tile = (px, { bleed = false, bg = INK, fg = PAPER } = {}) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${px}" height="${px}"><rect width="100" height="100"${bleed ? "" : ` rx="${ICON_TILE_RADIUS}"`} fill="${bg}"/>${star(px, `fill="${fg}"`)}</svg>`;
 
@@ -34,8 +34,8 @@ export function svgs(brand) {
   return {
     tile,
     wordmark,
-    favicon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Multica"><style>.t{fill:${INK}}.m{fill:${PAPER}}@media (prefers-color-scheme:dark){.t{fill:${PAPER}}.m{fill:${INK}}}</style><rect class="t" width="100" height="100" rx="${ICON_TILE_RADIUS}"/>${star(16, `class="m"`)}</svg>\n`,
-    pwaIcon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Multica">
+    favicon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Stellarsue"><rect width="100" height="100" rx="${ICON_TILE_RADIUS}" fill="${INK}"/>${star(16, `fill="${PAPER}"`)}</svg>\n`,
+    pwaIcon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Stellarsue">
   <!--
     Full-bleed source for the generated home-screen icons (apple-touch-icon.png,
     icon-maskable-512.png). Full-bleed because both surfaces mask the artwork
@@ -55,7 +55,7 @@ function mobileBlock({ WORDMARK, WORDMARK_STROKE }) {
     "const LETTERS = [",
     ...WORDMARK.letters.map((l) => `  "${l.d}",`),
     "];",
-    "/** The star on the i, filled. */",
+    "/** The Stellarsue star mark, filled. */",
     "const STAR =",
     `  "${star}";`,
   ].join("\n");

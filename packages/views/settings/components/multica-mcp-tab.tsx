@@ -42,7 +42,7 @@ import {
   SettingsTab,
   SettingsViewTabs,
 } from "./settings-layout";
-import { MulticaMcpLogs } from "./multica-mcp-logs";
+import { StellarsueMcpLogs } from "./multica-mcp-logs";
 import { isMcpOnlyToken } from "./tokens-tab";
 
 type McpSettingsView = "connect" | "logs";
@@ -220,7 +220,7 @@ function toUnifiedConnections(
   });
 }
 
-export function MulticaMcpTab() {
+export function StellarsueMcpTab() {
   const { t } = useT("settings");
   const locale = useLocale();
   const workspace = useCurrentWorkspace();
@@ -475,7 +475,7 @@ export function MulticaMcpTab() {
       ) : null}
 
       {activeView === "logs" && workspace ? (
-        <MulticaMcpLogs
+        <StellarsueMcpLogs
           key={workspace.id}
           focusedCommentId={focusedCommentId}
           onClearFocusedComment={clearFocusedComment}

@@ -1805,6 +1805,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 	r.With(authRL).Post("/auth/send-code", h.SendCode)
 	r.With(authVerifyRL).Post("/auth/verify-code", h.VerifyCode)
 	r.With(authVerifyRL).Post("/auth/password-login", h.PasswordLogin)
+	r.With(authRL).Post("/auth/password-signup", h.PasswordSignup)
 	r.With(authRL).Post("/auth/google", h.GoogleLogin)
 	// `multica login --remote` redeems its one-time code here (MUL-11130).
 	// Public because the CLI has no credential yet; redeeming also needs the

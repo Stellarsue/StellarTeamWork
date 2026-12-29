@@ -12,7 +12,7 @@ const copy = {
   zh: {
     title: "管理并复用工作区 Skills",
     chapters: ["工作区 Skills 列表", "SKILL.md 与文件", "挂载的智能体"],
-    caption: "每个 Skill 以 SKILL.md 为核心打包可复用方法；挂载给智能体后，Multica 会在执行时自动同步到运行时。",
+    caption: "每个 Skill 以 SKILL.md 为核心打包可复用方法；挂载给智能体后，Stellarsue 会在执行时自动同步到运行时。",
   },
   "zh-Hant": {
     title: "管理並複用工作區 Skills",

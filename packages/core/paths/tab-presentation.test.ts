@@ -199,6 +199,13 @@ describe("resolveTabPresentation — containers keep their icon, title tracks se
       title: { kind: "nav", navKey: "chat" },
     });
   });
+
+  it("local Codex uses the shared message icon and localized title", () => {
+    expect(present("/acme/local-codex")).toEqual({
+      visual: { kind: "icon", icon: "MessageSquare" },
+      title: { kind: "nav", navKey: "local_codex" },
+    });
+  });
 });
 
 describe("resolveTabPresentation — flow and unknown", () => {

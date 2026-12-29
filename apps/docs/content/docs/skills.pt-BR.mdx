@@ -29,7 +29,7 @@ Na página **Skills** do espaço de trabalho, escolha **Nova skill**. Quatro op�
 | **Importar de URL** | Importar uma skill publicada no GitHub, ClawHub ou Skills.sh. |
 | **Copiar de um runtime** | Escanear skills em um computador conectado e copiar as selecionadas para o espaço de trabalho. |
 
-Copiar de um runtime cria um retrato dos arquivos naquele momento. Alterações posteriores nos arquivos locais não atualizam automaticamente a versão do espaço de trabalho; reimporte ou edite no Multica.
+Copiar de um runtime cria um retrato dos arquivos naquele momento. Alterações posteriores nos arquivos locais não atualizam automaticamente a versão do espaço de trabalho; reimporte ou edite no Stellarsue.
 
 O mesmo formato de arquivo compactado funciona pela CLI:
 
@@ -98,17 +98,17 @@ Apenas membros com permissão para modificar o agente podem adicionar, remover o
 
 ## Skills do espaço de trabalho e skills do repositório
 
-Skills do espaço de trabalho ficam armazenadas no Multica — ideais para skills que a equipe mantém em conjunto e adiciona a diferentes agentes.
+Skills do espaço de trabalho ficam armazenadas no Stellarsue — ideais para skills que a equipe mantém em conjunto e adiciona a diferentes agentes.
 
-Algumas ferramentas de código com IA também leem skills de nível de projeto diretamente do repositório de código, como `.claude/skills/` ou `.agents/skills/`. Esses arquivos continuam sendo gerenciados pelo repositório; o Multica não os registra automaticamente como skills do espaço de trabalho. O suporte depende da ferramenta utilizada — consulte [Comparação de ferramentas de código com IA](/providers).
+Algumas ferramentas de código com IA também leem skills de nível de projeto diretamente do repositório de código, como `.claude/skills/` ou `.agents/skills/`. Esses arquivos continuam sendo gerenciados pelo repositório; o Stellarsue não os registra automaticamente como skills do espaço de trabalho. O suporte depende da ferramenta utilizada — consulte [Comparação de ferramentas de código com IA](/providers).
 
-A aba **Skills** do agente pode exibir skills locais do runtime instaladas em um computador conectado. No Multica, a desativação por agente está disponível para Claude Code e Codex e exige permissão para modificar o agente.
+A aba **Skills** do agente pode exibir skills locais do runtime instaladas em um computador conectado. No Stellarsue, a desativação por agente está disponível para Claude Code e Codex e exige permissão para modificar o agente.
 
-No Oh-My-Pi, a lista herdada e as cópias do runtime seguem o perfil selecionado e os filtros efetivos de skills do comando do runtime. A descoberta é executada em um diretório vazio e cobre a configuração de nível de usuário; configurações de projeto e skills explicitamente atribuídas no Multica ficam separadas. Se o OMP não conseguir retornar sua lista de skills, a atualização relata um erro.
+No Oh-My-Pi, a lista herdada e as cópias do runtime seguem o perfil selecionado e os filtros efetivos de skills do comando do runtime. A descoberta é executada em um diretório vazio e cobre a configuração de nível de usuário; configurações de projeto e skills explicitamente atribuídas no Stellarsue ficam separadas. Se o OMP não conseguir retornar sua lista de skills, a atualização relata um erro.
 
 ### Verificar entrega de skills e chamadas de ferramentas [#skill-execution]
 
-No registro de execução da tarefa, abra a execução e selecione **Registro de contexto** para ver as skills do espaço de trabalho. O status **Gravado em disco** indica que o Multica gravou o pacote completo da skill no caminho exibido. Como o registro é gerado antes da inicialização, ele não confirma se o runtime leu ou usou a skill. **Não entregue** indica falha na entrega.
+No registro de execução da tarefa, abra a execução e selecione **Registro de contexto** para ver as skills do espaço de trabalho. O status **Gravado em disco** indica que o Stellarsue gravou o pacote completo da skill no caminho exibido. Como o registro é gerado antes da inicialização, ele não confirma se o runtime leu ou usou a skill. **Não entregue** indica falha na entrega.
 
 As linhas de ferramentas mostram as chamadas relatadas pelo runtime. Se o OpenCode executar um script de skill diretamente, o registro pode mostrar apenas o comando de shell. Verifique a saída da ferramenta para ver o que foi executado.
 
@@ -119,7 +119,7 @@ Qualquer membro do espaço de trabalho pode criar ou importar uma skill. O criad
 A exclusão é permanente e remove a skill de todos os agentes ao mesmo tempo.
 
 <Callout type="warning">
-Skills importadas de fontes externas podem conter scripts, comandos ou instruções inseguras. O Multica não revisa, assina nem executa essas skills em sandbox para você. O conteúdo importado é entregue aos agentes como está, portanto a origem precisa ser confiável.
+Skills importadas de fontes externas podem conter scripts, comandos ou instruções inseguras. O Stellarsue não revisa, assina nem executa essas skills em sandbox para você. O conteúdo importado é entregue aos agentes como está, portanto a origem precisa ser confiável.
 </Callout>
 
 ## Próximos passos

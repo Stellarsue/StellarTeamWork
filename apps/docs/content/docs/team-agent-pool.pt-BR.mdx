@@ -7,7 +7,7 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 Este guia é voltado para equipes com vários desenvolvedores que querem compartilhar agentes de código com IA em vez de cada pessoa rodar o seu em um terminal isolado. Ele conecta recursos documentados em páginas separadas: [funções](/members-roles), [Acesso](/agents#permissions-and-access) de agentes, [compartilhamento de runtimes](/daemon-runtimes#private-and-public-runtimes), [squads](/squads) e [fluxos de trabalho](/workflows).
 
-Em um espaço de trabalho do Multica, membros e agentes trabalham nas mesmas tarefas. Qualquer tarefa pode ser atribuída a uma pessoa, a um agente ou a um squad; os agentes publicam o progresso em comentários, movem a tarefa para `in_review` quando concluem a entrega, e cada execução fica registrada na tarefa.
+Em um espaço de trabalho do Stellarsue, membros e agentes trabalham nas mesmas tarefas. Qualquer tarefa pode ser atribuída a uma pessoa, a um agente ou a um squad; os agentes publicam o progresso em comentários, movem a tarefa para `in_review` quando concluem a entrega, e cada execução fica registrada na tarefa.
 
 ## O que cada peça faz
 
@@ -25,10 +25,10 @@ Em um espaço de trabalho do Multica, membros e agentes trabalham nas mesmas tar
 
 ## Exemplo: uma equipe de engenharia com 10 pessoas
 
-As etapas abaixo configuram uma equipe de dez desenvolvedores compartilhando três agentes. Ajuste os nomes e quantidades à realidade da sua equipe. No Multica Cloud, convidados, compartilhamento de runtimes com membros específicos e a opção **Pessoas específicas** no controle de **Acesso** dos agentes exigem o plano Business; veja [Planos e faturamento](/billing#business-features).
+As etapas abaixo configuram uma equipe de dez desenvolvedores compartilhando três agentes. Ajuste os nomes e quantidades à realidade da sua equipe. No Stellarsue Cloud, convidados, compartilhamento de runtimes com membros específicos e a opção **Pessoas específicas** no controle de **Acesso** dos agentes exigem o plano Business; veja [Planos e faturamento](/billing#business-features).
 
 1. **Crie o espaço de trabalho e convide as pessoas.** Um `owner` ou `admin` convida os desenvolvedores como `member` e um ou dois líderes técnicos como `admin`. Um prestador de serviço que deva acompanhar apenas um projeto entra como [convidado](/members-roles#guests) com esse projeto compartilhado.
-2. **Conecte os computadores.** Abra o [Multica Desktop](/desktop-app) no computador pessoal. Em uma máquina compartilhada, como uma VM na nuvem, execute `multica setup`. O daemon registra um runtime para cada ferramenta compatível. O proprietário compartilha cada runtime separadamente para que os colegas possam criar agentes nele. As execuções usam a conta conectada à ferramenta nessa máquina.
+2. **Conecte os computadores.** Abra o [Stellarsue Desktop](/desktop-app) no computador pessoal. Em uma máquina compartilhada, como uma VM na nuvem, execute `multica setup`. O daemon registra um runtime para cada ferramenta compatível. O proprietário compartilha cada runtime separadamente para que os colegas possam criar agentes nele. As execuções usam a conta conectada à ferramenta nessa máquina.
 3. **Crie os agentes compartilhados.** Por exemplo, um agente **Frontend** no Claude Code, um agente **Backend** no Codex e um agente **Reviewer** em outra ferramenta, todos na máquina compartilhada. Forneça instruções e as [skills](/skills) da equipe. Defina o Acesso como **Todo o espaço de trabalho** para agentes que qualquer pessoa possa usar e como **Pessoas específicas** para um agente que guarda credenciais sensíveis.
 4. **Adicione um squad.** Coloque os três agentes em um squad com um agente líder. As pessoas atribuem a tarefa ao squad, e o líder escolhe quem trabalha nela.
 5. **Configure a revisão.** Em um projeto, escolha um [fluxo de trabalho](/workflows) como **Entrega**: Desenvolvimento fica com um agente de engenharia, Revisão com o agente Reviewer e QA com um membro humano.
@@ -83,7 +83,7 @@ Um membro comum não vê os agentes **Somente eu** de outras pessoas. O uso dess
 
 ## Relacionados
 
-- [Multica vs Linear e Jira](/compare/linear-jira) — quando uma equipe deve manter seu rastreador atual e quando migrar o trabalho de agentes para o Multica.
+- [Stellarsue vs Linear e Jira](/compare/linear-jira) — quando uma equipe deve manter seu rastreador atual e quando migrar o trabalho de agentes para o Stellarsue.
 - [Membros e funções](/members-roles) — convites, convidados e alterações de função.
 - [Agentes](/agents) — configuração de agentes e regras completas de Acesso.
 - [Squads](/squads) — como o líder roteia o trabalho e quando ele é acordado.

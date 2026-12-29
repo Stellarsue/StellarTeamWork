@@ -26,9 +26,9 @@
     "cancel": "取消"
   },
   "fab": {
-    "running": "Multica 正在工作...",
+    "running": "Stellarsue 正在工作...",
     "unread_other": "{{count}} 條未讀對話",
-    "default": "問 Multica"
+    "default": "問 Stellarsue"
   },
   "bar": {
     "history": "對話記錄",

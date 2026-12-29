@@ -3684,6 +3684,16 @@ export const EMPTY_USER: User = {
   updated_at: "",
 };
 
+export const LoginResponseSchema = z.object({
+  token: z.string().default(""),
+  user: UserSchema,
+}).loose();
+
+export const EMPTY_LOGIN_RESPONSE = {
+  token: "",
+  user: EMPTY_USER,
+};
+
 // Account deletion (`/api/me/deletion/*`, MUL-10578). Lenient like the rest:
 // unknown blocker kinds pass through as strings and still block. A preflight
 // that fails to parse falls back to "cannot delete" — for an irreversible
@@ -6000,7 +6010,7 @@ export const WorkspacePinnedSchema = z.object({
   pinned_at: z.iso.datetime({ offset: true }).nullable().catch(null),
 });
 
-// Public MCP OAuth 2.1 grant list (consumed by Settings -> Multica MCP on Web & Desktop).
+// Public MCP OAuth 2.1 grant list (consumed by Settings -> Stellarsue MCP on Web & Desktop).
 // Uses loose() and tolerant defaults so future fields never break older desktop clients.
 export const McpOAuthGrantSchema = z.object({
   id: z.string(),

@@ -7,7 +7,7 @@ import { EditorialFigure, useDemoCopy } from "./demo-kit";
 const copy = {
   en: {
     kicker: "EXECUTION BOUNDARY",
-    title: "How a run moves between Multica and your computer",
+    title: "How a run moves between Stellarsue and your computer",
     leftZone: "MULTICA · RECORDS & COORDINATES",
     rightZone: "YOUR COMPUTER · EXECUTES LOCALLY",
     nodes: {
@@ -18,8 +18,8 @@ const copy = {
       writeback: "05 · Progress, comments & PRs stream back",
     },
     steps: [
-      { label: "01 Context", detail: "The issue holds the prompt and discussion; Multica pairs it with the agent's instructions, skills, and model." },
-      { label: "02 Queue", detail: "Triggering creates a run in Multica's queue, bound to the agent's configured runtime." },
+      { label: "01 Context", detail: "The issue holds the prompt and discussion; Stellarsue pairs it with the agent's instructions, skills, and model." },
+      { label: "02 Queue", detail: "Triggering creates a run in Stellarsue's queue, bound to the agent's configured runtime." },
       { label: "03 Claim", detail: "The online daemon on your computer claims the run and prepares the local workspace." },
       { label: "04 Execute", detail: "Your local AI coding tool (Claude Code, Codex, etc.) edits files and runs tests using your local credentials." },
       { label: "05 Write back", detail: "Live logs, comments, status updates, and linked PRs stream back to the original issue." },
@@ -27,7 +27,7 @@ const copy = {
   },
   zh: {
     kicker: "执行边界",
-    title: "一次运行如何在 Multica 与你的电脑之间流转",
+    title: "一次运行如何在 Stellarsue 与你的电脑之间流转",
     leftZone: "MULTICA · 记录与协调",
     rightZone: "你的电脑 · 本地执行",
     nodes: {
@@ -38,8 +38,8 @@ const copy = {
       writeback: "05 · 进度日志、评论与 PR 实时写回任务",
     },
     steps: [
-      { label: "01 上下文", detail: "任务保存描述与讨论，Multica 结合智能体的指令、Skills 与模型配置组装上下文。" },
-      { label: "02 入队", detail: "触发后在 Multica 创建一条运行并进入队列，绑定到该智能体配置的运行时。" },
+      { label: "01 上下文", detail: "任务保存描述与讨论，Stellarsue 结合智能体的指令、Skills 与模型配置组装上下文。" },
+      { label: "02 入队", detail: "触发后在 Stellarsue 创建一条运行并进入队列，绑定到该智能体配置的运行时。" },
       { label: "03 领取", detail: "你电脑上的在线守护进程领取运行，检出仓库或准备本地工作目录。" },
       { label: "04 本地执行", detail: "本机 AI 编程工具（Claude Code、Codex 等）使用本地凭据修改代码并运行命令。" },
       { label: "05 结果回写", detail: "实时执行日志、评论、状态变更与 PR 链接同步写回原任务时间线。" },
@@ -47,7 +47,7 @@ const copy = {
   },
   "zh-Hant": {
     kicker: "執行邊界",
-    title: "一次執行如何在 Multica 與你的電腦之間流轉",
+    title: "一次執行如何在 Stellarsue 與你的電腦之間流轉",
     leftZone: "MULTICA · 記錄與協調",
     rightZone: "你的電腦 · 本機執行",
     nodes: {
@@ -58,8 +58,8 @@ const copy = {
       writeback: "05 · 進度日誌、評論與 PR 即時寫回任務",
     },
     steps: [
-      { label: "01 上下文", detail: "任務保存描述與討論，Multica 結合智能體的指令、Skills 與模型組裝上下文。" },
-      { label: "02 入列", detail: "觸發後在 Multica 建立一條執行並進入佇列，綁定至該智能體設定的執行環境。" },
+      { label: "01 上下文", detail: "任務保存描述與討論，Stellarsue 結合智能體的指令、Skills 與模型組裝上下文。" },
+      { label: "02 入列", detail: "觸發後在 Stellarsue 建立一條執行並進入佇列，綁定至該智能體設定的執行環境。" },
       { label: "03 領取", detail: "你電腦上的線上守護行程領取執行並準備本機工作目錄。" },
       { label: "04 本機執行", detail: "本機 AI 程式設計工具使用本機憑證修改檔案並執行命令。" },
       { label: "05 結果回寫", detail: "即時執行日誌、評論、狀態更新與 PR 同步寫回原任務時間線。" },
@@ -67,7 +67,7 @@ const copy = {
   },
   ja: {
     kicker: "EXECUTION BOUNDARY",
-    title: "Multica とローカル PC の間の実行フロー",
+    title: "Stellarsue とローカル PC の間の実行フロー",
     leftZone: "MULTICA · 記録と調整",
     rightZone: "あなたの PC · ローカル実行",
     nodes: {
@@ -87,7 +87,7 @@ const copy = {
   },
   ko: {
     kicker: "EXECUTION BOUNDARY",
-    title: "Multica와 내 컴퓨터 사이의 실행 흐름",
+    title: "Stellarsue와 내 컴퓨터 사이의 실행 흐름",
     leftZone: "MULTICA · 기록 및 조율",
     rightZone: "내 컴퓨터 · 로컬 실행",
     nodes: {
@@ -107,7 +107,7 @@ const copy = {
   },
   fr: {
     kicker: "FRONTIÈRE D'EXÉCUTION",
-    title: "Circulation d'une exécution entre Multica et votre ordinateur",
+    title: "Circulation d'une exécution entre Stellarsue et votre ordinateur",
     leftZone: "MULTICA · ENREGISTRE ET COORDONNE",
     rightZone: "VOTRE ORDINATEUR · EXÉCUTE LOCALEMENT",
     nodes: {
@@ -127,7 +127,7 @@ const copy = {
   },
   "pt-BR": {
     kicker: "FRONTEIRA DE EXECUÇÃO",
-    title: "Como uma execução trafega entre o Multica e seu computador",
+    title: "Como uma execução trafega entre o Stellarsue e seu computador",
     leftZone: "MULTICA · REGISTRA E COORDENA",
     rightZone: "SEU COMPUTADOR · EXECUTA LOCALMENTE",
     nodes: {
@@ -138,8 +138,8 @@ const copy = {
       writeback: "05 · Progresso, comentários e PRs retornam",
     },
     steps: [
-      { label: "01 Contexto", detail: "A tarefa guarda o prompt e a discussão; o Multica combina tudo com as instruções, skills e o modelo do agente." },
-      { label: "02 Fila", detail: "O acionamento cria uma execução na fila do Multica, vinculada ao runtime configurado para o agente." },
+      { label: "01 Contexto", detail: "A tarefa guarda o prompt e a discussão; o Stellarsue combina tudo com as instruções, skills e o modelo do agente." },
+      { label: "02 Fila", detail: "O acionamento cria uma execução na fila do Stellarsue, vinculada ao runtime configurado para o agente." },
       { label: "03 Coleta", detail: "O daemon online no seu computador assume a execução e prepara o ambiente de trabalho local." },
       { label: "04 Execução", detail: "Sua ferramenta de código com IA local (Claude Code, Codex etc.) edita arquivos e roda testes usando suas credenciais locais." },
       { label: "05 Retorno", detail: "Logs ao vivo, comentários, atualizações de status e PRs vinculados retornam para a tarefa original." },

@@ -520,13 +520,98 @@ jobs:
       - name: Verify published chart
         run: helm show chart "$OCI_REGISTRY/multica" --version "$CHART_VERSION"
 
+  # Build the Local Codex Agent on native runners. PyInstaller cannot produce
+  # a reliable cross-architecture executable, so each artifact is built on
+  # the operating system and CPU it will run on. Desktop packaging downloads
+  # these artifacts before electron-builder runs.
+  local-codex-agent:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            arch: x64
+          - os: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+          - os: windows-latest
+            platform: windows
+            arch: x64
+          - os: windows-11-arm
+            platform: windows
+            arch: arm64
+          - os: macos-13
+            platform: mac
+            arch: x64
+          - os: macos-14
+            platform: mac
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Build Local Codex Agent
+        env:
+          LOCAL_CODEX_AGENT_OUTPUT: ${{ github.workspace }}/deploy/local-agent/dist/${{ matrix.platform }}-${{ matrix.arch }}
+        run: |
+          python -m pip install --disable-pip-version-check pyinstaller
+          python deploy/local-agent/build.py
+
+      - name: Upload Local Codex Agent artifact
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: local-codex-agent-${{ matrix.platform }}-${{ matrix.arch }}
+          path: deploy/local-agent/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # Publish standalone Agent binaries as release assets too. Web-only users
+  # can download one binary and run the matching user-level installer without
+  # installing Go, Python, or the two legacy local services.
+  publish-local-codex-agent:
+    needs: [verify, release, local-codex-agent]
+    if: github.repository_owner == 'multica-ai'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Local Codex Agent artifacts
+        uses: actions/download-artifact@v4.3.0
+        with:
+          path: deploy/local-agent/dist
+          pattern: local-codex-agent-*
+          merge-multiple: true
+
+      - name: Upload Local Codex Agent release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ needs.verify.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r binary; do
+            relative="${binary#deploy/local-agent/dist/}"
+            platform_arch="${relative%%/*}"
+            extension=""
+            if [[ "$binary" == *.exe ]]; then extension=".exe"; fi
+            asset="multica-local-codex-agent-${platform_arch}${extension}"
+            gh release upload "$TAG_NAME" "$binary#$asset" --clobber
+          done < <(find deploy/local-agent/dist -type f -name 'multica-local-codex-agent*' -print | sort)
+
   # Build the Desktop installers for Linux and Windows and upload them to
   # the GitHub Release that the `release` job above just published. macOS
   # Desktop continues to ship via the manual `release-desktop` skill so it
   # can be signed + notarized with Apple Developer credentials that are
   # not (yet) wired into CI.
   desktop:
-    needs: release
+    needs: [release, local-codex-agent]
     strategy:
       fail-fast: false
       matrix:
@@ -571,6 +656,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Download Local Codex Agent artifacts
+        uses: actions/download-artifact@v4.3.0
+        with:
+          path: deploy/local-agent/dist
+          pattern: local-codex-agent-*
+          merge-multiple: true
+
       - name: Package Desktop installers (${{ matrix.target }})
         working-directory: apps/desktop
         env:
@@ -585,6 +677,7 @@ jobs:
           # trust boundary. Set CSC_LINK in repo secrets to enable
           # Windows signing later.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          MULTICA_REQUIRE_LOCAL_CODEX_AGENT: "1"
         run: node scripts/package.mjs --${{ matrix.target }} --x64 --arm64 --publish always
 
   promote:

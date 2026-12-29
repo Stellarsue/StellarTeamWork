@@ -5,21 +5,21 @@ description: Comprendre les sessions de connexion du navigateur, les jetons d'ac
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-Au quotidien, dans Multica, vous manipulez principalement deux types d'identifiants : les sessions de connexion du navigateur et les jetons d'accès personnels. Les sessions du navigateur servent au web et à Desktop ; les jetons d'accès personnels servent au CLI, au daemon, aux scripts et à l'API.
+Au quotidien, dans Stellarsue, vous manipulez principalement deux types d'identifiants : les sessions de connexion du navigateur et les jetons d'accès personnels. Les sessions du navigateur servent au web et à Desktop ; les jetons d'accès personnels servent au CLI, au daemon, aux scripts et à l'API.
 
 ## Sessions de connexion du navigateur
 
-Après une connexion par code de vérification envoyé par e-mail ou via Google, Multica stocke un JWT dans un cookie HttpOnly nommé `multica_auth`. Le navigateur l'envoie automatiquement ; JavaScript ne peut pas le lire directement.
+Après une connexion par code de vérification envoyé par e-mail ou via Google, Stellarsue stocke un JWT dans un cookie HttpOnly nommé `multica_auth`. Le navigateur l'envoie automatiquement ; JavaScript ne peut pas le lire directement.
 
 Par défaut, une session dure 30 jours, mais il ne s'agit pas d'un compte à rebours depuis la connexion : une session utilisée en continu est réémise avant son expiration, si bien que rester connecté n'oblige pas à se reconnecter à intervalles réguliers. Elle n'est réémise qu'une fois passée la moitié de sa durée de vie ; une session inutilisée peut donc prendre fin moins de 30 jours après sa dernière utilisation. Les administrateurs d'instances auto-hébergées peuvent ajuster cette durée de vie avec `AUTH_TOKEN_TTL` ; voir [Configuration de la connexion et de l'inscription](/auth-setup#durée-de-vie-des-sessions). La déconnexion efface les cookies d'authentification et CSRF du navigateur courant.
 
-Les cookies du navigateur ne sont pas faits pour être copiés dans des scripts ou dans le CLI ; utilisez un jeton d'accès personnel pour accéder à Multica depuis un terminal.
+Les cookies du navigateur ne sont pas faits pour être copiés dans des scripts ou dans le CLI ; utilisez un jeton d'accès personnel pour accéder à Stellarsue depuis un terminal.
 
 ## Jetons d'accès personnels
 
 Un jeton d'accès personnel (PAT) commence par `mul_` et représente votre compte. Il peut accéder à tous les espaces de travail et à toutes les API auxquels vous avez accès : protégez-le comme un mot de passe.
 
-Lorsque vous créez un jeton dans **Paramètres → Jetons d'API**, vous indiquez un nom et choisissez une expiration de 30 jours, 90 jours ou 1 an, ou « Sans expiration » ; 90 jours est présélectionné. Le jeton complet n'est affiché qu'une seule fois ; une fois fermé, Multica ne conserve que :
+Lorsque vous créez un jeton dans **Paramètres → Jetons d'API**, vous indiquez un nom et choisissez une expiration de 30 jours, 90 jours ou 1 an, ou « Sans expiration » ; 90 jours est présélectionné. Le jeton complet n'est affiché qu'une seule fois ; une fois fermé, Stellarsue ne conserve que :
 
 - le hachage du jeton ;
 - les premiers caractères, pour l'identifier ;
@@ -27,7 +27,7 @@ Lorsque vous créez un jeton dans **Paramètres → Jetons d'API**, vous indique
 
 La valeur complète ne peut pas être récupérée. Si vous la perdez, révoquez l'ancien jeton et créez-en un nouveau.
 
-Les jetons statiques `mul_` limités à [Multica MCP](/multica-mcp) (`mcp:read` ou `mcp:read` + `mcp:write`, liés à un seul espace de travail) sont créés et révoqués dans **Paramètres → Multica MCP** plutôt que dans **Paramètres → Jetons d'API**, et ne peuvent pas accéder aux endpoints REST, daemon ou WebSocket généraux.
+Les jetons statiques `mul_` limités à [Stellarsue MCP](/multica-mcp) (`mcp:read` ou `mcp:read` + `mcp:write`, liés à un seul espace de travail) sont créés et révoqués dans **Paramètres → Stellarsue MCP** plutôt que dans **Paramètres → Jetons d'API**, et ne peuvent pas accéder aux endpoints REST, daemon ou WebSocket généraux.
 
 <Callout type="warning">
 Ne mettez pas de PAT dans des dépôts, des tâches, des commentaires, des captures d'écran ou des journaux, et ne le passez pas directement dans des commandes shell qui sont conservées.
@@ -42,7 +42,7 @@ Lorsque vous exécutez `multica login`, le CLI ouvre le navigateur sur une étap
 ~/.multica/profiles/<name>/config.json
 ```
 
-Le daemon se connecte à Multica avec ce même PAT. Un PAT `mul_` doté d'une date d'expiration est renouvelé automatiquement lorsqu'il lui reste moins de 7 jours, ce qui le prolonge jusqu'à 90 jours à compter de ce moment. Un renouvellement en échec laisse le jeton inchangé ; une fois un jeton expiré ou révoqué, exécutez de nouveau `multica login`.
+Le daemon se connecte à Stellarsue avec ce même PAT. Un PAT `mul_` doté d'une date d'expiration est renouvelé automatiquement lorsqu'il lui reste moins de 7 jours, ce qui le prolonge jusqu'à 90 jours à compter de ce moment. Un renouvellement en échec laisse le jeton inchangé ; une fois un jeton expiré ou révoqué, exécutez de nouveau `multica login`.
 
 Sur une machine dont le navigateur ne peut pas atteindre ce callback, comme une session SSH, un conteneur ou une VM cloud, exécutez `multica login --remote`. Le CLI affiche une URL ; autorisez la demande dans un navigateur sur n'importe quel appareil, collez dans le terminal le code à usage unique affiché par la page, et le CLI crée le même PAT valable 90 jours. Le code est lié à un challenge PKCE généré par cette exécution du CLI ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)) : seul le CLI qui a affiché l'URL peut l'utiliser. Il ne fonctionne qu'une fois et expire après 5 minutes. Une fois la connexion réussie, l'URL ne sert plus : l'autoriser à nouveau indique que le lien a déjà été utilisé au lieu d'afficher un nouveau code. N'autorisez que les demandes que vous avez lancées vous-même.
 
@@ -82,7 +82,7 @@ Les requêtes API sont limitées par appelant selon un seau percé : un seau con
 - **Exécutions d'agents** : le jeton temporaire de chaque exécution a son propre seau.
 - **Échecs d'authentification**, par adresse IP.
 
-Sur Multica Cloud, la limite des jetons d'accès personnels dépend de l'offre de l'espace de travail. Les instances auto-hébergées ne sont pas limitées tant qu'un administrateur ne fixe pas de limites ; voir [Variables d'environnement](/environment-variables).
+Sur Stellarsue Cloud, la limite des jetons d'accès personnels dépend de l'offre de l'espace de travail. Les instances auto-hébergées ne sont pas limitées tant qu'un administrateur ne fixe pas de limites ; voir [Variables d'environnement](/environment-variables).
 
 Chaque réponse comptée porte ces en-têtes :
 
@@ -106,9 +106,9 @@ Attendez la durée de `Retry-After` avant la requête suivante ; le CLI affiche 
 
 Si un jeton a pu fuiter, révoquez-le immédiatement dans **Paramètres → Jetons d'API**. Une fois révoqué, le PAT ne peut plus jamais être utilisé, et les autres machines et scripts qui l'avaient enregistré perdent également l'accès.
 
-## Jetons OAuth 2.1 de Multica MCP
+## Jetons OAuth 2.1 de Stellarsue MCP
 
-Les clients MCP externes connectés via [Multica MCP](/multica-mcp) OAuth 2.1 reçoivent un jeton d'accès `moa_` valable 1 heure et un jeton de rafraîchissement rotatif `mor_` valable 30 jours (la réutilisation d'un jeton de rafraîchissement déjà renouvelé ou révoqué révoque immédiatement toute la famille d'autorisations). Les jetons `moa_` fonctionnent uniquement sur les endpoints MCP et sont refusés sur les routes REST et daemon. Déconnectez un client à tout moment dans **Paramètres → Multica MCP → Connexions** pour révoquer immédiatement son autorisation et ses jetons.
+Les clients MCP externes connectés via [Stellarsue MCP](/multica-mcp) OAuth 2.1 reçoivent un jeton d'accès `moa_` valable 1 heure et un jeton de rafraîchissement rotatif `mor_` valable 30 jours (la réutilisation d'un jeton de rafraîchissement déjà renouvelé ou révoqué révoque immédiatement toute la famille d'autorisations). Les jetons `moa_` fonctionnent uniquement sur les endpoints MCP et sont refusés sur les routes REST et daemon. Déconnectez un client à tout moment dans **Paramètres → Stellarsue MCP → Connexions** pour révoquer immédiatement son autorisation et ses jetons.
 
 ## Jetons temporaires pour les exécutions d'agents
 
@@ -130,7 +130,7 @@ Les installations Cloud, auto-hébergées et Desktop classiques n'ont jamais bes
 
 ## Étapes suivantes
 
-- [Multica MCP](/multica-mcp) — connecter des clients MCP externes via OAuth 2.1 ou des jetons statiques dédiés.
+- [Stellarsue MCP](/multica-mcp) — connecter des clients MCP externes via OAuth 2.1 ou des jetons statiques dédiés.
 - [Utiliser le CLI](/cli) — `login`, `auth status` et configuration des profils.
 - [Daemon et runtimes](/daemon-runtimes) — où a lieu le renouvellement des PAT.
 - [Configuration de la connexion et de l'inscription](/auth-setup) — configuration côté serveur de la durée de vie des sessions et des restrictions d'inscription.

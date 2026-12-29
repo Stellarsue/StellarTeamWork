@@ -101,7 +101,7 @@ vi.mock("@multica/ui/components/common/theme-provider", () => ({
   useTheme: () => ({ theme: "system" }),
 }));
 vi.mock("@multica/ui/components/common/multica-icon", () => ({
-  MulticaIcon: () => <div data-testid="app-loading" />,
+  StellarsueIcon: () => <div data-testid="app-loading" />,
 }));
 vi.mock("@multica/ui/components/ui/sonner", () => ({ Toaster: () => null }));
 vi.mock("sonner", () => ({ toast: { error: state.toastError } }));

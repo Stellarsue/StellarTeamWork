@@ -27,7 +27,7 @@ export interface NormalizedDelegatedFailureTimeline {
 
 /**
  * Omit childless delegated-failure recovery outbox comments from the timeline
- * so they neither render as `Multica` comment cards nor inflate Comments or
+ * so they neither render as `Stellarsue` comment cards nor inflate Comments or
  * unread counts (MUL-10854). Legacy rows that already have child replies stay
  * in the comment tree so those replies remain attached.
  */

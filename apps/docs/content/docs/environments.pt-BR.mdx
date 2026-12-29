@@ -33,7 +33,7 @@ Ficam de fora:
 - servidores que já pertencem a um ambiente declarado, que são listados uma única vez sob aquele ambiente;
 - servidores de execuções que não pertencem a uma tarefa, como sessões de chat.
 
-Um aplicativo desktop (por exemplo, um app Electron) é listado uma vez como aplicativo em vez de como uma lista de portas. Ele não tem URL; no Multica Desktop na mesma máquina, **Alternar para janela** o traz para a frente. Suas portas de depuração remota não são oferecidas como links.
+Um aplicativo desktop (por exemplo, um app Electron) é listado uma vez como aplicativo em vez de como uma lista de portas. Ele não tem URL; no Stellarsue Desktop na mesma máquina, **Alternar para janela** o traz para a frente. Suas portas de depuração remota não são oferecidas como links.
 
 Um servidor detectado continua aparecendo depois que a execução termina, enquanto continuar escutando. Membros podem pará-lo pela barra lateral, mas o daemon não sabe como ele foi iniciado, portanto ele não tem log nem pode ser reiniciado. Para ter isso, declare-o.
 
@@ -200,7 +200,7 @@ Cada ambiente mostra seu estado, quando começou ou terminou e quem o iniciou. O
 - **Iniciar**: clique em **+** ao lado de **Ambientes**. O menu lista os ambientes que a última execução em cada máquina declarou e inicia o que você escolher no código daquela execução. Também oferece pedir a um agente, por exemplo quando aquele código já foi limpo: o agente prepara o código e executa `multica env start`, ou descobre como iniciar o projeto se nada estiver declarado. Enquanto a tarefa não tiver ambientes, a seção fica oculta; assim que uma execução tiver declarado um, use a linha **Adicionar …** na parte inferior da barra lateral, como **Adicionar ambiente** ou **Adicionar despertar ou ambiente**. Para pedir a um agente que inicie um ambiente em uma tarefa cujas execuções não declararam nenhum, mencione o agente em um comentário.
 - **Parar, reiniciar, ver logs**: abra o menu **Mais ações** de um ambiente. **Reiniciar** lê novamente a declaração no checkout, portanto o checkout e o `.multica/environments.toml` precisam ainda existir. Um servidor detectado oferece apenas **Parar**, após confirmação.
 
-Iniciar, parar e reiniciar exigem um membro do espaço de trabalho que tenha acesso à tarefa e permissão para usar o runtime daquela máquina (veja [Daemon e runtimes](/daemon-runtimes)). A máquina precisa estar online e com uma versão recente do Multica compatível com controles de ambiente; caso contrário, os botões explicam o que está faltando. Ler logs exige apenas acesso à tarefa.
+Iniciar, parar e reiniciar exigem um membro do espaço de trabalho que tenha acesso à tarefa e permissão para usar o runtime daquela máquina (veja [Daemon e runtimes](/daemon-runtimes)). A máquina precisa estar online e com uma versão recente do Stellarsue compatível com controles de ambiente; caso contrário, os botões explicam o que está faltando. Ler logs exige apenas acesso à tarefa.
 
 ### Logs [#logs]
 
@@ -211,7 +211,7 @@ Quando um ambiente trava, suas últimas duas linhas de saída são salvas com el
 O log completo permanece na máquina, em `<workspaces root>/.environments/v1/`, e é mantido por sete dias após o ambiente terminar. `multica env start` e `multica env list` imprimem o caminho dele.
 
 <Callout type="warning">
-Qualquer pessoa com acesso à tarefa pode ler os logs de um ambiente. O Multica oculta segredos reconhecíveis das linhas que envia e exclui leituras de log após dez minutos, mas não conte com isso: mantenha credenciais fora da saída dos seus servidores.
+Qualquer pessoa com acesso à tarefa pode ler os logs de um ambiente. O Stellarsue oculta segredos reconhecíveis das linhas que envia e exclui leituras de log após dez minutos, mas não conte com isso: mantenha credenciais fora da saída dos seus servidores.
 </Callout>
 
 ## Estados [#states]
@@ -228,7 +228,7 @@ Enquanto o daemon está parado, ele não supervisiona nada; ambientes cujos proc
 
 ## Deixe um agente escrever o arquivo [#agent]
 
-Os agentes conhecem o formato: a skill de plataforma nativa do Multica, que todo agente recebe, documenta `.multica/environments.toml` e como verificá-lo. Peça em uma tarefa, por exemplo:
+Os agentes conhecem o formato: a skill de plataforma nativa do Stellarsue, que todo agente recebe, documenta `.multica/environments.toml` e como verificá-lo. Peça em uma tarefa, por exemplo:
 
 > Adicione um `.multica/environments.toml` para que o aplicativo web deste repositório possa ser iniciado com `multica env start`. Inicie-o uma vez para confirmar que funciona e depois abra um PR.
 

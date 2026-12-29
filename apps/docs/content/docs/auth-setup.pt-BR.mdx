@@ -6,7 +6,7 @@ description: Configure códigos de verificação por e-mail, login com Google, o
 import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-O Multica autentica usuários com códigos de verificação por e-mail por padrão; o OAuth do Google pode ser adicionado em seguida. As restrições de cadastro definem apenas se novas contas podem ser criadas — usuários existentes continuam podendo entrar, a menos que você também configure uma lista de permissão de acesso para toda a instância com `ACCESS_ALLOWED_EMAILS`.
+O Stellarsue autentica usuários com códigos de verificação por e-mail por padrão; o OAuth do Google pode ser adicionado em seguida. As restrições de cadastro definem apenas se novas contas podem ser criadas — usuários existentes continuam podendo entrar, a menos que você também configure uma lista de permissão de acesso para toda a instância com `ACCESS_ALLOWED_EMAILS`.
 
 ## Account and password sign-in
 
@@ -14,9 +14,11 @@ A self-hosted instance can use one operator account with a password. Set `SELF_H
 
 Proprietários e administradores do espaço de trabalho também podem criar contas adicionais com nome de usuário e senha em **Configurações → Gerenciamento de contas → Contas**. Essas contas são armazenadas no banco de dados com senhas em hash e podem entrar imediatamente. Somente proprietários e administradores podem abrir essa página.
 
+Quando o cadastro aberto está habilitado, a página de login também mostra **Criar uma conta**. O usuário informa um nome de conta e uma senha e entra imediatamente após o cadastro, sem envio de e-mail. Essa entrada segue as mesmas restrições de `ALLOW_SIGNUP`, `ALLOWED_EMAILS` e `ALLOWED_EMAIL_DOMAINS`.
+
 ## Códigos de verificação por e-mail [#email-verification-codes]
 
-Depois que o usuário informa um endereço de e-mail, o Multica envia um código de verificação de 6 dígitos (no máximo um código a cada 60 segundos por e-mail; solicitar um novo código invalida códigos anteriores não utilizados). O código vale por 10 minutos e permite até 5 tentativas de verificação; 10 falhas consecutivas entre códigos bloqueiam a verificação para esse e-mail por 15 minutos. Os códigos são armazenados como resumos HMAC-SHA256 vinculados ao e-mail (`MULTICA_VERIFICATION_CODE_SECRET`, ou derivados de `JWT_SECRET` quando não definido). Após a confirmação, o navegador recebe um cookie de login.
+Depois que o usuário informa um endereço de e-mail, o Stellarsue envia um código de verificação de 6 dígitos (no máximo um código a cada 60 segundos por e-mail; solicitar um novo código invalida códigos anteriores não utilizados). O código vale por 10 minutos e permite até 5 tentativas de verificação; 10 falhas consecutivas entre códigos bloqueiam a verificação para esse e-mail por 15 minutos. Os códigos são armazenados como resumos HMAC-SHA256 vinculados ao e-mail (`MULTICA_VERIFICATION_CODE_SECRET`, ou derivados de `JWT_SECRET` quando não definido). Após a confirmação, o navegador recebe um cookie de login.
 
 O e-mail pode ser enviado via Resend ou SMTP. Quando ambos estão configurados, `SMTP_HOST` tem prioridade.
 
@@ -67,7 +69,7 @@ Modos de conexão comuns:
 | STARTTLS | `SMTP_PORT=587`; faz upgrade para TLS por padrão quando o servidor suporta |
 | TLS implícito | Defina `SMTP_TLS=implicit` ou use `SMTP_PORT=465` sem definir `SMTP_TLS` |
 
-Deixe `SMTP_USERNAME` vazio para dispensar a autenticação. Use TLS se o relay remoto exigir autenticação. Se o relay anunciar `LOGIN`, mas não `PLAIN`, o Multica usa `LOGIN` diretamente. Caso contrário, tenta `PLAIN` primeiro. Só tenta de novo com `LOGIN` se o relay oferecer esse método e indicar que não aceita `PLAIN`. Uma senha incorreta não gera nova tentativa.
+Deixe `SMTP_USERNAME` vazio para dispensar a autenticação. Use TLS se o relay remoto exigir autenticação. Se o relay anunciar `LOGIN`, mas não `PLAIN`, o Stellarsue usa `LOGIN` diretamente. Caso contrário, tenta `PLAIN` primeiro. Só tenta de novo com `LOGIN` se o relay oferecer esse método e indicar que não aceita `PLAIN`. Uma senha incorreta não gera nova tentativa.
 
 Se `SMTP_FROM_EMAIL` não estiver definido, o valor recai em `RESEND_FROM_EMAIL`. CAs privadas ou certificados autoassinados exigem adicionar a CA ao trust store do contêiner; `SMTP_TLS_INSECURE=true` pula a verificação de certificado e só deve ser usado temporariamente em uma rede interna confiável.
 
@@ -108,7 +110,7 @@ Crie um cliente OAuth 2.0 no [Google Cloud Console](https://console.cloud.google
 </Step>
 <Step>
 
-Adicione a URL de callback do frontend do Multica em **URIs de redirecionamento autorizados** (**Authorized redirect URIs**):
+Adicione a URL de callback do frontend do Stellarsue em **URIs de redirecionamento autorizados** (**Authorized redirect URIs**):
 
 ```text
 https://multica.example.com/auth/callback

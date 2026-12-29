@@ -69,7 +69,7 @@ function hasVisibleLinkText(children: MdastNode[] | undefined): boolean {
 }
 
 /**
- * Extracts canonical Multica mentions from Markdown content using the CommonMark
+ * Extracts canonical Stellarsue mentions from Markdown content using the CommonMark
  * AST, ignoring fenced code blocks, top-level inline code spans, and image nodes
  * while preserving inline-code formatted link labels (e.g. ``[@`Alice`](mention://...)``)
  * — matching Go's `util.ParseMentions`.

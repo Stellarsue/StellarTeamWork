@@ -51,6 +51,8 @@ export type TabSubject =
   | { kind: "inbox"; selectedKey: string | null; view: "inbox" | "snoozed" | "archived" }
   /** The Chat container; `sessionId` is the `?session=` selection or null. */
   | { kind: "chat"; sessionId: string | null }
+  /** The standalone Local Codex transcript page. */
+  | { kind: "localCodex" }
   /** A creation flow that has not produced a resource yet. */
   | { kind: "flow"; flow: "create-agent" }
   /** An unrecognized URL. Never impersonate a real page. */
@@ -116,6 +118,8 @@ export function parseTabSubject(url: string): TabSubject {
       };
     case "chat":
       return { kind: "chat", sessionId: query.get("session") || null };
+    case "local-codex":
+      return { kind: "localCodex" };
     case "runtimes":
       if (!id) return { kind: "page", page: "runtimes" };
       // `/runtimes/:machineId/runtime/:runtimeId` — nested runtime.
@@ -186,6 +190,8 @@ export function tabSubjectKey(subject: TabSubject): string {
       return `inbox:${subject.view}:${subject.selectedKey ?? ""}`;
     case "chat":
       return `chat:${subject.sessionId ?? ""}`;
+    case "localCodex":
+      return "local-codex";
     case "flow":
       return `flow:${subject.flow}`;
     case "unknown":

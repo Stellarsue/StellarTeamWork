@@ -248,6 +248,11 @@ export function resolveTabPresentation(
           : { kind: "nav", navKey: "chat" };
       return { visual: { kind: "icon", icon: "MessageSquare" }, title };
     }
+    case "localCodex":
+      return {
+        visual: { kind: "icon", icon: "MessageSquare" },
+        title: { kind: "nav", navKey: "local_codex" },
+      };
     case "flow":
       return {
         visual: { kind: "icon", icon: "Bot" },

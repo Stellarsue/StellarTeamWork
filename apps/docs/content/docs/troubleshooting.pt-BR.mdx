@@ -7,7 +7,7 @@ import { Callout } from "fumadocs-ui/components/callout";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 
-Primeiro identifique em qual camada o problema está: no serviço do Multica, no daemon, no runtime ou na ferramenta de código com IA. Estes comandos costumam bastar para exibir o primeiro erro relevante:
+Primeiro identifique em qual camada o problema está: no serviço do Stellarsue, no daemon, no runtime ou na ferramenta de código com IA. Estes comandos costumam bastar para exibir o primeiro erro relevante:
 
 <Tabs items={["Qualquer instalação", "Serviço self-hosted"]}>
 <Tab value="Qualquer instalação">
@@ -50,7 +50,7 @@ Se a CLI não conseguir verificar o token, confira o erro informado antes de ent
 Causas comuns incluem:
 
 - A CLI ainda não fez login, ou o token salvo nesta máquina expirou.
-- O daemon está conectado ao serviço errado do Multica.
+- O daemon está conectado ao serviço errado do Stellarsue.
 - O computador de execução não consegue alcançar a API, ou DNS, TLS ou um firewall está bloqueando a conexão.
 - A conta atual não é mais membro do espaço de trabalho de destino.
 - Nenhuma ferramenta de código com IA suportada está instalada nesta máquina, impedindo o daemon de iniciar.
@@ -86,7 +86,7 @@ curl -iL --max-time 2 https://api.example.com/health
 
 `multica login` abre o navegador e o login na web é concluído, mas a CLI ainda falha com "Sign-in did not complete" ou "TLS handshake timed out". `multica --debug login` mostra `net/http: TLS handshake timeout` em `POST /api/tokens`, enquanto `curl.exe -I https://api.multica.ai` ou um navegador na mesma máquina conecta normalmente.
 
-A conexão TCP abre, mas o handshake TLS nunca termina. Clientes Go, incluindo a CLI e o daemon do Multica, enviam um compartilhamento de chave pós-quântico no TLS ClientHello por padrão, o que o deixa com cerca de 1,5 KB e o divide em dois pacotes. Alguns softwares de segurança, VPNs, roteadores e firewalls descartam esse tipo de handshake; o curl envia um ClientHello bem menor e passa normalmente.
+A conexão TCP abre, mas o handshake TLS nunca termina. Clientes Go, incluindo a CLI e o daemon do Stellarsue, enviam um compartilhamento de chave pós-quântico no TLS ClientHello por padrão, o que o deixa com cerca de 1,5 KB e o divide em dois pacotes. Alguns softwares de segurança, VPNs, roteadores e firewalls descartam esse tipo de handshake; o curl envia um ClientHello bem menor e passa normalmente.
 
 Confirme a causa tentando novamente com o compartilhamento de chave pós-quântico desativado:
 
@@ -108,12 +108,12 @@ multica --debug login
 </Tab>
 </Tabs>
 
-Se isso funcionar, execute `multica config set disable_tls_mlkem true` e depois reinicie o daemon ou o aplicativo Desktop. A partir daí, todos os comandos da CLI e o daemon, inclusive um daemon iniciado no login, deixam de enviar o compartilhamento de chave pós-quântico, e as execuções que o daemon inicia herdam `GODEBUG=tlsmlkem=0`. A configuração vale para um perfil: para um perfil nomeado, adicione `--profile <name>`, e para o daemon embutido no Desktop, adicione `--profile desktop-<host>`, igual à pasta em `~/.multica/profiles/`. Todas as conexões TLS desses processos, não só as com o servidor Multica, passam a usar apenas a troca de chaves clássica. Um `GODEBUG` que já define `tlsmlkem` tem prioridade. Aumentar `MULTICA_HTTP_TIMEOUT` não ajuda: ele não controla o handshake. A correção definitiva está na rede: atualize ou reconfigure o dispositivo ou software que descarta handshakes TLS fragmentados.
+Se isso funcionar, execute `multica config set disable_tls_mlkem true` e depois reinicie o daemon ou o aplicativo Desktop. A partir daí, todos os comandos da CLI e o daemon, inclusive um daemon iniciado no login, deixam de enviar o compartilhamento de chave pós-quântico, e as execuções que o daemon inicia herdam `GODEBUG=tlsmlkem=0`. A configuração vale para um perfil: para um perfil nomeado, adicione `--profile <name>`, e para o daemon embutido no Desktop, adicione `--profile desktop-<host>`, igual à pasta em `~/.multica/profiles/`. Todas as conexões TLS desses processos, não só as com o servidor Stellarsue, passam a usar apenas a troca de chaves clássica. Um `GODEBUG` que já define `tlsmlkem` tem prioridade. Aumentar `MULTICA_HTTP_TIMEOUT` não ajuda: ele não controla o handshake. A correção definitiva está na rede: atualize ou reconfigure o dispositivo ou software que descarta handshakes TLS fragmentados.
 
 </Accordion>
 <Accordion title={<>A CLI falha com <code>x509: certificate signed by unknown authority</code></>} id="x509-certificate-signed-by-unknown-authority" value="x509-certificate-signed-by-unknown-authority">
 
-Comandos `multica`, inclusive os que os agentes executam, falham com `tls: failed to verify certificate: x509: certificate signed by unknown authority`, enquanto curl, git ou um navegador no mesmo computador conectam normalmente. Um proxy entre o computador e a API do Multica, como um proxy corporativo ou o proxy local que algumas ferramentas de código com IA colocam na frente dos próprios comandos, assina de novo o tráfego HTTPS com a própria autoridade certificadora (CA), e a CLI do Multica não confia nessa CA.
+Comandos `multica`, inclusive os que os agentes executam, falham com `tls: failed to verify certificate: x509: certificate signed by unknown authority`, enquanto curl, git ou um navegador no mesmo computador conectam normalmente. Um proxy entre o computador e a API do Stellarsue, como um proxy corporativo ou o proxy local que algumas ferramentas de código com IA colocam na frente dos próprios comandos, assina de novo o tráfego HTTPS com a própria autoridade certificadora (CA), e a CLI do Stellarsue não confia nessa CA.
 
 No Windows e no macOS, a CLI e o daemon também confiam no arquivo de CA indicado em `SSL_CERT_FILE`, então ferramentas que publicam a CA do proxy ali, como o Antigravity CLI, funcionam sem configuração extra. Nos outros casos, defina `MULTICA_CA_BUNDLE` permanentemente com o caminho do arquivo PEM da CA para o usuário que executa a CLI e o daemon — no Windows, execute `[Environment]::SetEnvironmentVariable('MULTICA_CA_BUNDLE', 'C:\path\to\proxy-ca.pem', 'User')` e abra um novo terminal — e depois reinicie o daemon ou o aplicativo Desktop.
 
@@ -177,11 +177,11 @@ Execute a mesma ferramenta diretamente em um terminal no computador de execuçã
 </Accordion>
 <Accordion title="A ferramenta de código com IA dá timeout atrás de um proxy no macOS" id="ai-coding-tool-times-out-behind-a-macos-proxy" value="ai-coding-tool-times-out-behind-a-macos-proxy">
 
-Se uma ferramenta de código com IA como o Grok funciona no terminal mas dá timeout no Multica Desktop, verifique se o terminal exporta variáveis de proxy. No macOS, o daemon local e as ferramentas que ele inicia herdam variáveis de ambiente de quem os lançou. Abrir o Desktop pelo Dock não carrega as exportações do seu shell nem converte as configurações de proxy de Rede do macOS em variáveis de ambiente.
+Se uma ferramenta de código com IA como o Grok funciona no terminal mas dá timeout no Stellarsue Desktop, verifique se o terminal exporta variáveis de proxy. No macOS, o daemon local e as ferramentas que ele inicia herdam variáveis de ambiente de quem os lançou. Abrir o Desktop pelo Dock não carrega as exportações do seu shell nem converte as configurações de proxy de Rede do macOS em variáveis de ambiente.
 
-Para um único agente, adicione as variáveis de proxy de que a ferramenta precisa em [Variáveis de ambiente](/agents-create#environment-variables-and-credentials), por exemplo `HTTPS_PROXY=http://127.0.0.1:7897` para um proxy HTTP local. Use o endereço real do seu proxy. Se você hospeda o Multica localmente, adicione os hosts locais que devem conectar diretamente a `NO_PROXY`, por exemplo `localhost,127.0.0.1,::1`. Inicie uma nova execução para aplicar as alterações.
+Para um único agente, adicione as variáveis de proxy de que a ferramenta precisa em [Variáveis de ambiente](/agents-create#environment-variables-and-credentials), por exemplo `HTTPS_PROXY=http://127.0.0.1:7897` para um proxy HTTP local. Use o endereço real do seu proxy. Se você hospeda o Stellarsue localmente, adicione os hosts locais que devem conectar diretamente a `NO_PROXY`, por exemplo `localhost,127.0.0.1,::1`. Inicie uma nova execução para aplicar as alterações.
 
-Essas configurações se aplicam apenas ao processo da ferramenta daquele agente, não ao daemon. Se o daemon precisar do proxy para alcançar o servidor do Multica ou para buscar listas atualizadas de modelos (ele busca usando seu próprio ambiente), configure o ambiente de inicialização do daemon separadamente. Para um daemon que inicia no login, veja [Iniciar no login](/daemon-runtimes#autostart).
+Essas configurações se aplicam apenas ao processo da ferramenta daquele agente, não ao daemon. Se o daemon precisar do proxy para alcançar o servidor do Stellarsue ou para buscar listas atualizadas de modelos (ele busca usando seu próprio ambiente), configure o ambiente de inicialização do daemon separadamente. Para um daemon que inicia no login, veja [Iniciar no login](/daemon-runtimes#autostart).
 
 </Accordion>
 <Accordion title="Execuções travam no macOS após atualizar a CLI" id="runs-hang-on-macos-after-a-cli-upgrade" value="runs-hang-on-macos-after-a-cli-upgrade">
@@ -196,14 +196,14 @@ Para restaurar o acesso:
 2. Em um Mac que roda sem supervisão, conceda Acesso Total ao Disco ao novo binário. Imprima o caminho dele com `realpath "$(command -v multica)"` e, em **Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco**, remova a entrada antiga de `multica` e adicione esse caminho (pressione ⌘⇧G no seletor de arquivos para colá-lo).
 3. Reinicie o daemon da mesma forma que o iniciou: `multica daemon restart`, ou `launchctl kickstart -k gui/$(id -u)/<label>` para um LaunchAgent.
 
-Repita isso após cada atualização da CLI. A atualização automática vem ativada por padrão apenas para daemons conectados ao Multica Cloud; inicie o daemon com `--no-auto-update` para que atualizações aconteçam apenas quando você as executar. A CLI empacotada no [Multica Desktop](/desktop-app) é assinada com um Developer ID, portanto suas permissões sobrevivem às atualizações.
+Repita isso após cada atualização da CLI. A atualização automática vem ativada por padrão apenas para daemons conectados ao Stellarsue Cloud; inicie o daemon com `--no-auto-update` para que atualizações aconteçam apenas quando você as executar. A CLI empacotada no [Stellarsue Desktop](/desktop-app) é assinada com um Developer ID, portanto suas permissões sobrevivem às atualizações.
 
 </Accordion>
 <Accordion title="Execuções do Hermes reinstalam dependências após você usar a CLI do Hermes" id="hermes-runs-reinstall-dependencies-after-you-use-the-hermes-cli" value="hermes-runs-reinstall-dependencies-after-you-use-the-hermes-cli">
 
-Se você alternar entre a CLI do Hermes (ou o app desktop do Hermes) e execuções do Hermes no Multica, cada troca pode adicionar de 30 a 60 segundos à inicialização enquanto o Hermes reconstrói seu ambiente compartilhado de dependências Python. Cada reconstrução também deixa uma nova geração de ambiente em disco até o Hermes limpá-la.
+Se você alternar entre a CLI do Hermes (ou o app desktop do Hermes) e execuções do Hermes no Stellarsue, cada troca pode adicionar de 30 a 60 segundos à inicialização enquanto o Hermes reconstrói seu ambiente compartilhado de dependências Python. Cada reconstrução também deixa uma nova geração de ambiente em disco até o Hermes limpá-la.
 
-Isso acontece quando o seu próprio home do Hermes define `memory.provider` para um plugin que tem dependências Python. Cada execução do Multica usa seu próprio home do Hermes, compartilha suas dependências instaladas e desativa o provedor de memória externo para que a memória não seja compartilhada entre execuções. O Hermes calcula quais dependências precisa a partir dos plugins do home ativo, então o seu home e o home da execução divergem, e cada um trata a instalação do outro como desatualizada. O comportamento subjacente está registrado no upstream em [NousResearch/hermes-agent#137726](https://github.com/NousResearch/hermes-agent/issues/137726).
+Isso acontece quando o seu próprio home do Hermes define `memory.provider` para um plugin que tem dependências Python. Cada execução do Stellarsue usa seu próprio home do Hermes, compartilha suas dependências instaladas e desativa o provedor de memória externo para que a memória não seja compartilhada entre execuções. O Hermes calcula quais dependências precisa a partir dos plugins do home ativo, então o seu home e o home da execução divergem, e cada um trata a instalação do outro como desatualizada. O comportamento subjacente está registrado no upstream em [NousResearch/hermes-agent#137726](https://github.com/NousResearch/hermes-agent/issues/137726).
 
 Para confirmar, procure no [log do daemon](#log-locations) por `hermes is reinstalling its dependency environment before this task starts`. Um registro posterior `hermes dependency reinstall finished` informa, em `startup_delay_ms`, quanto tempo o Hermes levou do início até ficar pronto, incluindo a reinstalação.
 
@@ -252,7 +252,7 @@ docker compose -f docker-compose.selfhost.yml logs backend \
 - **Resend**: confirme se a chave de API é válida e se o domínio do endereço remetente está verificado.
 - **SMTP**: confirme host, porta, credenciais e endereço remetente, e use o log de erro para identificar se a falha ocorreu na etapa de conexão, TLS, autenticação ou entrega.
 
-Quando `SMTP_HOST` e Resend estão ambos configurados, o Multica prefere SMTP. Para configuração, veja [Login e cadastro](/auth-setup#email-verification-codes).
+Quando `SMTP_HOST` e Resend estão ambos configurados, o Stellarsue prefere SMTP. Para configuração, veja [Login e cadastro](/auth-setup#email-verification-codes).
 
 <Callout type="warning">
 Não dependa de códigos no log em produção e não habilite o código de teste local fixo.
@@ -340,7 +340,7 @@ netstat -ano | findstr :8080
 </Tab>
 </Tabs>
 
-Se for outro checkout do Multica, execute `make stop` naquele diretório primeiro. Caso contrário, encerre o programa conflitante normalmente ou altere a porta do serviço atual. As portas públicas 80/443 são usadas por um proxy reverso como Caddy ou Nginx.
+Se for outro checkout do Stellarsue, execute `make stop` naquele diretório primeiro. Caso contrário, encerre o programa conflitante normalmente ou altere a porta do serviço atual. As portas públicas 80/443 são usadas por um proxy reverso como Caddy ou Nginx.
 
 </Accordion>
 </Accordions>

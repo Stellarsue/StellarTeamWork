@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "@multica/ui/icons";
-import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
+import { StellarsueIcon } from "@multica/ui/components/common/multica-icon";
 import { CopyCheckIcon } from "@multica/ui/components/common/copy-check-icon";
 import {
   Card,
@@ -35,7 +35,7 @@ function LinkNotice({ title, description }: { title: string; description: string
       <Card className="w-full max-w-md shadow-floating">
         <CardHeader className="text-center">
           <div className="mx-auto mb-3">
-            <MulticaIcon size={36} />
+            <StellarsueIcon size={36} />
           </div>
           <CardTitle className="text-title-lg">{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
@@ -121,7 +121,7 @@ export function CliRemoteAuthorizePage({
       <Card className="w-full max-w-[424px] shadow-floating">
         <CardHeader className="items-center pb-2 text-center">
           <div className="mx-auto mb-3">
-            <MulticaIcon size={40} />
+            <StellarsueIcon size={40} />
           </div>
           <CardTitle className="text-title-lg">
             {code

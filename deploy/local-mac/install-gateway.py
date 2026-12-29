@@ -27,8 +27,8 @@ def env_value(name):
 def main():
     if sys.platform != "darwin" or os.getuid() == 0:
         raise SystemExit("Run as the developer account on macOS.")
-    parser = argparse.ArgumentParser(description="Install the direct Multica Codex gateway")
-    parser.add_argument("--backend-url", required=True, help="Remote Multica web/API origin")
+    parser = argparse.ArgumentParser(description="Install the direct Stellarsue Codex gateway")
+    parser.add_argument("--backend-url", required=True, help="Remote Stellarsue web/API origin")
     parser.add_argument("--public-origin", required=True, help="Origin opened in the browser")
     parser.add_argument(
         "--binary",

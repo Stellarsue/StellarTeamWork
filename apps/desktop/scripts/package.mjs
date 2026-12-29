@@ -34,7 +34,11 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopRoot = resolve(here, "..");
 const bundleCliScript = resolve(here, "bundle-cli.mjs");
+const bundleLocalCodexAgentScript = resolve(here, "bundle-local-codex-agent.mjs");
 const bundleVoiceEngineScript = resolve(here, "bundle-voice-engine.mjs");
+const localCodexAgentScriptExists = Boolean(
+  statSync(bundleLocalCodexAgentScript, { throwIfNoEntry: false })?.isFile(),
+);
 
 const PLATFORM_CONFIG = {
   mac: {
@@ -472,6 +476,35 @@ function main() {
         cwd: desktopRoot,
       },
     );
+
+    if (!localCodexAgentScriptExists) {
+      if (process.env.MULTICA_REQUIRE_LOCAL_CODEX_AGENT === "1") {
+        console.error(
+          `[package] Local Codex Agent bundler is missing at ${bundleLocalCodexAgentScript}`,
+        );
+        process.exit(1);
+      }
+      console.warn(
+        "[package] Local Codex Agent bundler is unavailable — continuing without local Codex support.",
+      );
+    } else {
+      console.log(`[package] bundling Local Codex Agent → ${formatTarget(target)}`);
+      execFileSync(
+        "node",
+        [
+          bundleLocalCodexAgentScript,
+          "--target-platform",
+          PLATFORM_CONFIG[target.platform].runtimePlatform,
+          "--target-arch",
+          target.arch,
+          ...(process.env.MULTICA_REQUIRE_LOCAL_CODEX_AGENT === "1" ? ["--required"] : []),
+        ],
+        {
+          stdio: "inherit",
+          cwd: desktopRoot,
+        },
+      );
+    }
 
     const builderArgs = builderArgsForTarget(target, parsed, version, {
       disableMacNotarize,

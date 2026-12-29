@@ -39,7 +39,7 @@ function makeOptions(
 ): BuildApplicationMenuOptions {
   return {
     platform: "darwin",
-    appName: "Multica",
+    appName: "Stellarsue",
     locale: "en",
     isDev: false,
     updateState: { status: "idle" },
@@ -163,7 +163,7 @@ describe("setupApplicationMenu", () => {
   it("rebuilds when locale or downloaded update state changes", () => {
     const controller = setupApplicationMenu({
       platform: "darwin",
-      appName: "Multica",
+      appName: "Stellarsue",
       initialLocale: "en",
       isDev: false,
       onCommand: vi.fn(),

@@ -61,19 +61,19 @@ describe("redactSecrets", () => {
       .toBe("retrying with --token [REDACTED_MULTICA_TOKEN] and moving on");
   });
 
-  it("redacts Multica credentials after escaped JSON whitespace", () => {
+  it("redacts Stellarsue credentials after escaped JSON whitespace", () => {
     const token = "mat_" + multicaTokenBody;
     expect(redactSecrets(JSON.stringify({ value: `line1\n${token}\t${token}` })))
       .toBe(JSON.stringify({ value: "line1\n[REDACTED_MULTICA_TOKEN]\t[REDACTED_MULTICA_TOKEN]" }));
   });
 
-  it("keeps the variable name and marker for Multica environment assignments", () => {
+  it("keeps the variable name and marker for Stellarsue environment assignments", () => {
     const result = redactSecrets("MULTICA_TOKEN=mat_" + multicaTokenBody);
     expect(result).toBe("MULTICA_TOKEN=[REDACTED_MULTICA_TOKEN]");
     expect(redactSecrets(result)).toBe(result);
   });
 
-  it("preserves incomplete Multica credentials and identifiers containing a token prefix", () => {
+  it("preserves incomplete Stellarsue credentials and identifiers containing a token prefix", () => {
     const input = "mat_" + multicaTokenBody.slice(1) + " prefix_mat_" + multicaTokenBody;
     expect(redactSecrets(input)).toBe(input);
   });
@@ -145,7 +145,7 @@ describe("redactSecrets", () => {
       [`OPENAI_API_KEY="${["sk-", "proj-", "a".repeat(24)].join("")}"`, "OPENAI_API_KEY=[REDACTED CREDENTIAL]"],
       [`DATABASE_URL="${["postgres://user:", "pass@host/db"].join("")}"`, "DATABASE_URL=[REDACTED CREDENTIAL]"],
       [`api_key="[REDACTED CREDENTIAL]"`, "api_key=[REDACTED CREDENTIAL]"],
-      // Only the exact markers Multica emits are kept.
+      // Only the exact markers Stellarsue emits are kept.
       [`API_KEY=[REDACTED_${["my_real", "_secret_key"].join("")}]`, "API_KEY=[REDACTED CREDENTIAL]"],
       ["api_key=[redacted]", "api_key=[REDACTED CREDENTIAL]"],
       [

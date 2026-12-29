@@ -12,7 +12,7 @@ A página **Análises** na barra lateral consolida o uso de agentes em todo o es
 
 A página tem duas abas, **Uso** e **Erros**, que compartilham os filtros no canto superior direito:
 
-- **Período**: `1d`, `7d`, `30d` (padrão), `90d`, `180d`, `365d`. `1d` significa hoje, a partir da meia-noite no seu fuso horário, e não as últimas 24 horas. No Multica Cloud, os períodos oferecidos dependem do plano; veja [Planos e faturamento](/billing#analytics-history).
+- **Período**: `1d`, `7d`, `30d` (padrão), `90d`, `180d`, `365d`. `1d` significa hoje, a partir da meia-noite no seu fuso horário, e não as últimas 24 horas. No Stellarsue Cloud, os períodos oferecidos dependem do plano; veja [Planos e faturamento](/billing#analytics-history).
 - **Projeto**: **Todos os projetos** por padrão. Com um projeto selecionado, apenas execuções das tarefas daquele projeto entram na contagem; execuções que não pertencem a nenhuma tarefa, como execuções de chat, ficam de fora.
 - **Atribuição** (exibido quando o espaço de trabalho tem squads): **Todas as atribuições** por padrão. Escolha **Apenas agentes individuais** para inspecionar execuções que não foram acionadas por nenhum squad, ou escolha um squad específico para restringir todos os gráficos, KPIs e listas em ambas as abas àquele squad — incluindo execuções do líder, execuções delegadas a membros e execuções em subtarefas criadas pelo squad.
 
@@ -77,7 +77,7 @@ Para saber o que cada código significa e como tratá-lo, veja [Execuções · R
 
 Todo custo em Análises é uma estimativa em USD, não uma fatura da ferramenta de código com IA nem do provedor de modelos:
 
-- O Multica traz uma tabela de preços públicos de modelos, precificados por milhão de tokens separadamente para entrada, saída, leitura de cache e escrita de cache, e multiplica por ela os tokens reportados.
+- O Stellarsue traz uma tabela de preços públicos de modelos, precificados por milhão de tokens separadamente para entrada, saída, leitura de cache e escrita de cache, e multiplica por ela os tokens reportados.
 - Quando a ferramenta de código com IA reporta seu próprio custo (como faz o Grok Build, por exemplo), esse valor é usado diretamente em vez de uma estimativa.
 - Tokens de modelos ausentes na tabela continuam sendo contados, mas seu custo entra como $0. Você pode [definir preços personalizados](#custom-prices) para esses modelos a partir do uso de um runtime.
 - Alguns modelos cobram uma tarifa mais alta quando um prompt ultrapassa certo tamanho. Os dados consolidados não conseguem distinguir o tamanho de cada requisição, então tudo é calculado pela tarifa padrão, e essas execuções podem ficar subestimadas.

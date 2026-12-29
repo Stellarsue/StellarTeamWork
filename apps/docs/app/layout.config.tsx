@@ -1,7 +1,7 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import { ArrowUpRight } from "@multica/ui/icons";
-import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
-import { MulticaWordmark } from "@multica/ui/components/common/multica-wordmark";
+import { StellarsueIcon } from "@multica/ui/components/common/multica-icon";
+import { StellarsueWordmark } from "@multica/ui/components/common/multica-wordmark";
 
 // GitHub mark — inlined SVG (lucide-react dropped the Github icon for brand
 // trademark reasons). Path matches apps/web/features/landing/components/
@@ -20,7 +20,7 @@ function GitHubMark() {
 }
 
 // External links shown at the top of the sidebar (and in the top nav on
-// desktop). Leading icon = brand identity (GitHub mark / Multica icon);
+// desktop). Leading icon = brand identity (GitHub mark / Stellarsue icon);
 // trailing ArrowUpRight = "opens externally" glyph, same pattern as
 // `packages/views/layout/help-launcher.tsx` from PR #1560.
 const externalLinkText = (label: string) => (
@@ -34,7 +34,7 @@ export const baseOptions: BaseLayoutProps = {
   nav: {
     title: (
       <span className="inline-flex items-center gap-2 font-semibold text-base">
-        <MulticaWordmark className="h-4" />
+        <StellarsueWordmark className="h-4" />
         Docs
       </span>
     ),
@@ -47,8 +47,8 @@ export const baseOptions: BaseLayoutProps = {
       external: true,
     },
     {
-      icon: <MulticaIcon />,
-      text: externalLinkText("Multica"),
+      icon: <StellarsueIcon />,
+      text: externalLinkText("Stellarsue"),
       url: "https://multica.ai",
       external: true,
     },

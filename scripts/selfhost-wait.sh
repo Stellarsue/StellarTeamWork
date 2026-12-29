@@ -100,7 +100,7 @@ if ! health_ok; then
 fi
 
 echo ""
-echo "✓ Multica is running!"
+echo "✓ Stellarsue is running!"
 echo "  Frontend: ${frontend_url}"
 echo "  Backend:  ${backend_url}"
 echo ""

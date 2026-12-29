@@ -20,7 +20,7 @@ Dois tipos de recurso são compatíveis hoje:
 
 ## Como os recursos entram em uma execução
 
-Quando um agente trabalha em uma tarefa dentro do projeto, o Multica adiciona o nome do projeto, a descrição do projeto e a lista de recursos ao contexto da execução e grava `.multica/project/resources.json` no diretório de trabalho.
+Quando um agente trabalha em uma tarefa dentro do projeto, o Stellarsue adiciona o nome do projeto, a descrição do projeto e a lista de recursos ao contexto da execução e grava `.multica/project/resources.json` no diretório de trabalho.
 
 A lista de repositórios vinculados ao espaço de trabalho é sempre incluída no contexto da execução. Repositórios vinculados ao projeto especificam adicionalmente o código e a ref padrão usados nessa frente de trabalho.
 
@@ -32,7 +32,7 @@ Abra o projeto, clique em **Adicionar** em **Recursos** e escolha **Repositório
 
 Colar uma URL de branch do GitHub (`https://github.com/owner/repo/tree/branch`) preenche separadamente a URL do repositório e a branch inicial. Nomes de branch codificados em URL são decodificados; parâmetros de consulta e âncoras de página são descartados. Confira a branch inicial antes de adicionar o repositório. Alterar a URL do repositório limpa a branch inicial anterior, a menos que a nova URL especifique uma.
 
-Os repositórios não se limitam ao GitHub: qualquer URL Git acessível pelo runtime funciona como recurso de repositório. Instalações self-hosted do Multica também podem conectar Forgejo, Gitea ou GitLab self-hosted em **Configurações → Código**; consulte [Hospedagem Git self-hosted](/vcs-integration).
+Os repositórios não se limitam ao GitHub: qualquer URL Git acessível pelo runtime funciona como recurso de repositório. Instalações self-hosted do Stellarsue também podem conectar Forgejo, Gitea ou GitLab self-hosted em **Configurações → Código**; consulte [Hospedagem Git self-hosted](/vcs-integration).
 
 Ao criar um projeto, você também pode escolher repositórios diretamente em **Repositórios**. Um projeto pode vincular vários repositórios do GitHub.
 
@@ -84,7 +84,7 @@ O diretório precisa ser um caminho absoluto, já existir e ter permissão de le
 Cada projeto pode vincular no máximo um diretório local por daemon. Computadores diferentes de uma equipe podem vincular cada um seu próprio diretório ao mesmo projeto.
 
 <Callout type="warning">
-No modo padrão `in_place`, um diretório local não é um ambiente isolado: o agente vê e modifica diretamente sua branch atual e seus arquivos não commitados, e o Multica não troca de branch, não faz stash, commit, push nem abre PRs automaticamente. O modo worktree funciona de forma diferente — veja [Como as execuções compartilham o diretório](#how-runs-share-the-directory) abaixo.
+No modo padrão `in_place`, um diretório local não é um ambiente isolado: o agente vê e modifica diretamente sua branch atual e seus arquivos não commitados, e o Stellarsue não troca de branch, não faz stash, commit, push nem abre PRs automaticamente. O modo worktree funciona de forma diferente — veja [Como as execuções compartilham o diretório](#how-runs-share-the-directory) abaixo.
 </Callout>
 
 <span id="how-tasks-share-the-directory" />
@@ -113,7 +113,7 @@ Cada execução recebe seu próprio [git worktree](https://git-scm.com/docs/git-
 
 O diretório precisa ser um repositório git com pelo menos um commit; se não for, as execuções falham com um erro explícito em vez de recuarem silenciosamente para execução serial.
 
-O runtime naquela máquina também precisa implementar esse modo. Ele declara isso ao se conectar, e o Multica valida a declaração em vez de um número de versão: uma build de desenvolvimento pode ter uma versão aparentemente recente sem conter a implementação. A declaração é verificada duas vezes. Salvar o recurso é recusado, com orientação para atualizar o app naquela máquina, enquanto o runtime dela não declarar a capacidade; e cada execução é verificada novamente no runtime que realmente a assume, de modo que uma máquina que sofreu downgrade depois de o recurso ser salvo tem suas execuções canceladas com justificativa em vez de executá-las silenciosamente no diretório original. Pedir `worktree` é pedir isolamento; o Multica nunca recorre silenciosamente à edição da sua cópia de trabalho.
+O runtime naquela máquina também precisa implementar esse modo. Ele declara isso ao se conectar, e o Stellarsue valida a declaração em vez de um número de versão: uma build de desenvolvimento pode ter uma versão aparentemente recente sem conter a implementação. A declaração é verificada duas vezes. Salvar o recurso é recusado, com orientação para atualizar o app naquela máquina, enquanto o runtime dela não declarar a capacidade; e cada execução é verificada novamente no runtime que realmente a assume, de modo que uma máquina que sofreu downgrade depois de o recurso ser salvo tem suas execuções canceladas com justificativa em vez de executá-las silenciosamente no diretório original. Pedir `worktree` é pedir isolamento; o Stellarsue nunca recorre silenciosamente à edição da sua cópia de trabalho.
 
 O que o agente vê e o que você recebe de volta:
 
@@ -127,7 +127,7 @@ Se esse estado não puder ser reproduzido com fidelidade — inclusive quando ho
 </Accordion>
 <Accordion title="O resultado é uma branch no seu repositório" id="result-is-a-branch">
 
-Há uma branch por conversa, e não uma por execução: `agent/<agent>/<issue>` para execuções de atribuição da tarefa, `agent/<agent>/<issue>-<thread>` para cada tópico de comentários na tarefa, `agent/<agent>/chat-<session>` para chats e `agent/<agent>/doc-<doc>` para discussões de documento. O painel **Detalhes da execução** mostra o nome da branch (e permite copiá-lo); você também pode encontrá-la com `git branch`. Revise com `git log` / `git diff` e faça merge ou cherry-pick por conta própria. O Multica nunca faz merge automaticamente.
+Há uma branch por conversa, e não uma por execução: `agent/<agent>/<issue>` para execuções de atribuição da tarefa, `agent/<agent>/<issue>-<thread>` para cada tópico de comentários na tarefa, `agent/<agent>/chat-<session>` para chats e `agent/<agent>/doc-<doc>` para discussões de documento. O painel **Detalhes da execução** mostra o nome da branch (e permite copiá-lo); você também pode encontrá-la com `git branch`. Revise com `git log` / `git diff` e faça merge ou cherry-pick por conta própria. O Stellarsue nunca faz merge automaticamente.
 
 `<agent>` vem do nome do agente: em minúsculas, com qualquer caractere fora de a–z e 0–9 substituído por `-`, até 30 caracteres. Um nome sem letras latinas nem dígitos vira `agent`. Assim, Ops helper trabalhando em OPS-21 gera `agent/ops-helper/ops-21`, enquanto um agente chamado 运营助手 gera `agent/agent/ops-21`. `<issue>` é o identificador da tarefa em minúsculas.
 
@@ -155,9 +155,9 @@ Quando você reescreve as mesmas linhas que o agente reescreveu, o git não cons
 Uma execução que deixar qualquer arquivo sem mesclar não entrega nada: ela falha, preserva o worktree e a execução seguinte oferece as mesmas edições novamente, garantindo que suas mudanças nunca sejam descartadas silenciosamente.
 
 </Accordion>
-<Accordion title="Somente branches controladas pelo Multica são continuadas" id="only-multica-branches-resume">
+<Accordion title="Somente branches controladas pelo Stellarsue são continuadas" id="only-multica-branches-resume">
 
-Continuar uma branch é decidido por um registro de propriedade, não pelo nome dela: o registro identifica a conversa e o commit em que a branch foi deixada. Uma branch criada por você que por acaso se chame `agent/<agent>/<issue>` nunca recebe checkout, nunca é alterada nem lida como execução anterior, assim como uma branch que não contenha mais o commit registrado. Portanto, excluir a branch do Multica e criar a sua própria com esse nome, ou movê-la à força para outro histórico, é seguro; a execução usa `agent/<agent>/<issue>-<id>` no lugar. Fazer commits em cima de uma branch entregue é o caso normal e mantém a continuidade: seu commit simplesmente aparece na execução seguinte.
+Continuar uma branch é decidido por um registro de propriedade, não pelo nome dela: o registro identifica a conversa e o commit em que a branch foi deixada. Uma branch criada por você que por acaso se chame `agent/<agent>/<issue>` nunca recebe checkout, nunca é alterada nem lida como execução anterior, assim como uma branch que não contenha mais o commit registrado. Portanto, excluir a branch do Stellarsue e criar a sua própria com esse nome, ou movê-la à força para outro histórico, é seguro; a execução usa `agent/<agent>/<issue>-<id>` no lugar. Fazer commits em cima de uma branch entregue é o caso normal e mantém a continuidade: seu commit simplesmente aparece na execução seguinte.
 
 Cada branch também começa com seu próprio commit de linha de base, marcando a árvore de onde a primeira execução partiu. Esse commit é o que identifica a branch posteriormente, e `git diff <baseline>..<branch>` mostra exatamente o trabalho do agente.
 
@@ -189,7 +189,7 @@ A branch dela é removida em vez de ficar como uma entrada vazia em `git branch`
 
 O worktree fica no diretório de trabalho do runtime e é recuperado na [rotina normal de limpeza](/daemon-runtimes#cleanup). O que persiste no seu repositório é a branch; uma ref oculta por branch em `refs/multica/local-state/`, registrando quem é o dono e como estava o seu diretório na última continuação; e uma ref oculta em `refs/multica/leftovers/` para cada execução que deixou alterações não commitadas após fazer commits próprios.
 
-As refs ocultas nunca aparecem em `git branch`; liste-as com `git for-each-ref refs/multica`. O Multica apaga cada uma junto com sua branch e remove quaisquer refs cuja branch você mesmo apagou da próxima vez que uma execução iniciar naquele repositório. Você também pode removê-las de uma vez com `git for-each-ref --format='%(refname)' refs/multica | xargs -n1 git update-ref -d`.
+As refs ocultas nunca aparecem em `git branch`; liste-as com `git for-each-ref refs/multica`. O Stellarsue apaga cada uma junto com sua branch e remove quaisquer refs cuja branch você mesmo apagou da próxima vez que uma execução iniciar naquele repositório. Você também pode removê-las de uma vez com `git for-each-ref --format='%(refname)' refs/multica | xargs -n1 git update-ref -d`.
 
 </Accordion>
 </Accordions>
@@ -205,7 +205,7 @@ As refs ocultas nunca aparecem em `git branch`; liste-as com `git for-each-ref r
 
 Além das alterações de código feitas pelo agente, o runtime também pode gravar no diretório os arquivos de instrução de que a ferramenta de código com IA atual precisa, além de `.multica/project/resources.json`. Adicione-os ao `.gitignore` se não quiser mantê-los sob controle de versão.
 
-O Multica nunca exclui um diretório local vinculado ao limpar ambientes de execução. As alterações do agente no diretório têm a mesma natureza de rodar uma ferramenta de código com IA no seu terminal por conta própria e exigem a mesma revisão.
+O Stellarsue nunca exclui um diretório local vinculado ao limpar ambientes de execução. As alterações do agente no diretório têm a mesma natureza de rodar uma ferramenta de código com IA no seu terminal por conta própria e exigem a mesma revisão.
 
 ## Gerenciar recursos com a CLI
 

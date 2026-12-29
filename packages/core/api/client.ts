@@ -443,6 +443,8 @@ import {
   EMPTY_SQUAD_MEMBER_STATUS_LIST,
   EMPTY_TIMELINE_ENTRIES,
   EMPTY_USER,
+  LoginResponseSchema,
+  EMPTY_LOGIN_RESPONSE,
   AccountDeletionPreflightSchema,
   EMPTY_ACCOUNT_DELETION_PREFLIGHT,
   EMPTY_LIST_WEBHOOK_DELIVERIES_RESPONSE,
@@ -826,6 +828,19 @@ function parseSearchIndexResponse<T>(raw: unknown, schema: ZodType, endpoint: st
 function parseRuntimeUpdate(raw: unknown, endpoint: string): RuntimeUpdate {
   const parsed = parseWithFallback<RuntimeUpdate | null>(raw, RuntimeUpdateSchema, null, { endpoint });
   if (parsed === null) throw new Error(`Malformed response from ${endpoint}`);
+  return parsed;
+}
+
+function parseLoginResponse(raw: unknown, endpoint: string): LoginResponse {
+  const parsed = parseWithFallback<LoginResponse>(
+    raw,
+    LoginResponseSchema,
+    EMPTY_LOGIN_RESPONSE,
+    { endpoint },
+  );
+  if (!parsed || !parsed.token || !parsed.user.id) {
+    throw new Error(`Malformed response from ${endpoint}`);
+  }
   return parsed;
 }
 
@@ -1595,24 +1610,39 @@ export class ApiClient {
   }
 
   async verifyCode(email: string, code: string): Promise<LoginResponse> {
-    return this.fetch("/auth/verify-code", {
+    const raw = await this.fetch<unknown>("/auth/verify-code", {
       method: "POST",
       body: JSON.stringify({ email, code }),
     });
+    return parseLoginResponse(raw, "POST /auth/verify-code");
   }
 
   async loginWithPassword(username: string, password: string): Promise<LoginResponse> {
-    return this.fetch("/auth/password-login", {
+    const raw = await this.fetch<unknown>("/auth/password-login", {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
+    return parseLoginResponse(raw, "POST /auth/password-login");
+  }
+
+  async registerWithPassword(
+    username: string,
+    password: string,
+    displayName?: string,
+  ): Promise<LoginResponse> {
+    const raw = await this.fetch<unknown>("/auth/password-signup", {
+      method: "POST",
+      body: JSON.stringify({ username, password, display_name: displayName }),
+    });
+    return parseLoginResponse(raw, "POST /auth/password-signup");
   }
 
   async googleLogin(code: string, redirectUri: string): Promise<LoginResponse> {
-    return this.fetch("/auth/google", {
+    const raw = await this.fetch<unknown>("/auth/google", {
       method: "POST",
       body: JSON.stringify({ code, redirect_uri: redirectUri }),
     });
+    return parseLoginResponse(raw, "POST /auth/google");
   }
 
   async logout(): Promise<void> {
@@ -4582,7 +4612,7 @@ export class ApiClient {
       : "";
     return this.fetch<unknown>(`/api/plugin-bridge/v1${request.path}${query}`, {
       method: request.method,
-      headers: { "X-Multica-Plugin-Installation": installationId },
+      headers: { "X-Stellarsue-Plugin-Installation": installationId },
       body: request.body === undefined ? undefined : JSON.stringify(request.body),
     });
   }
@@ -4603,7 +4633,7 @@ export class ApiClient {
   ): Promise<PluginHookResult> {
     const raw = await this.fetch<unknown>(`/api/plugin-bridge/v1/hooks/${encodeURIComponent(hookKey)}`, {
       method: "POST",
-      headers: { "X-Multica-Plugin-Installation": installationId },
+      headers: { "X-Stellarsue-Plugin-Installation": installationId },
       body: JSON.stringify({ trigger: request.trigger, issue_id: request.issueId, input: request.input }),
     });
     return parseWithFallback(raw, PluginHookResultSchema, {
@@ -7598,8 +7628,8 @@ export class ApiClient {
   }
 
   // redeemWecomBindingToken binds the WeCom aibot userid carried by the
-  // token to the logged-in Multica user. Called by the /wecom/bind redeem
-  // page after the user clicks through the "link your Multica account"
+  // token to the logged-in Stellarsue user. Called by the /wecom/bind redeem
+  // page after the user clicks through the "link your Stellarsue account"
   // prompt the bot sent in WeCom. Status codes:
   //   410 Gone      → invalid / expired / already consumed
   //   409 Conflict  → the WeCom user is already bound to a different user

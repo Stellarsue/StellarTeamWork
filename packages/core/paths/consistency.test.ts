@@ -22,6 +22,7 @@ describe("paths.workspace() shape", () => {
       ["newAgent", "agents/new"],
       ["newAgentManual", "agents/new/manual"],
       ["chat", "chat"],
+      ["localCodex", "local-codex"],
       ["accounting", "accounting"],
       ["squads", "squads"],
       ["inbox", "inbox"],

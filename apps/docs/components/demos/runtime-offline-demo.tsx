@@ -44,7 +44,7 @@ const copy = {
     status: { offline: "离线", online: "在线" },
     captions: {
       offline: "运行严格绑定到智能体配置的运行时。即使团队其他电脑在线，运行也会留在队列中等待，不会转移过去。",
-      online: "打开 Multica Desktop 或运行 multica daemon start 重新上线后，守护进程会自动领取队列中的运行并开始执行。",
+      online: "打开 Stellarsue Desktop 或运行 multica daemon start 重新上线后，守护进程会自动领取队列中的运行并开始执行。",
     },
   },
   "zh-Hant": {
@@ -64,7 +64,7 @@ const copy = {
     status: { offline: "離線", online: "線上" },
     captions: {
       offline: "執行嚴格綁定到智能體設定的執行環境。即使其他電腦在線上，執行也不會轉移過去。",
-      online: "重新開啟 Multica Desktop 或執行 multica daemon start 上線後，佇列中的執行會自動被領取。",
+      online: "重新開啟 Stellarsue Desktop 或執行 multica daemon start 上線後，佇列中的執行會自動被領取。",
     },
   },
   ja: {
@@ -124,7 +124,7 @@ const copy = {
     status: { offline: "Hors ligne", online: "En ligne" },
     captions: {
       offline: "L'exécution reste liée au runtime choisi et attend en file même si d'autres machines sont en ligne.",
-      online: "Dès que Multica Desktop ou multica daemon start se reconnecte, l'exécution en file démarre.",
+      online: "Dès que Stellarsue Desktop ou multica daemon start se reconnecte, l'exécution en file démarre.",
     },
   },
   "pt-BR": {
@@ -188,7 +188,7 @@ export function RuntimeOfflineDemo() {
           </marker>
         </defs>
 
-        {/* Left: Multica Queue */}
+        {/* Left: Stellarsue Queue */}
         <rect x="14" y="42" width="194" height="114" rx="5" fill="var(--background)" stroke="var(--border)" />
         <text x="28" y="63" fill="var(--muted-foreground)" fontFamily="var(--font-mono)" fontSize="9.5" letterSpacing="0.8">
           {t.queueTitle}

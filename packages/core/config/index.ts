@@ -70,6 +70,7 @@ interface ConfigState {
     workspaceCreationDisabled?: boolean;
     vcsIntegrationAvailable?: boolean;
   }) => void;
+  setPasswordLoginEnabled: (enabled: boolean) => void;
   setDaemonConfig: (config: {
     daemonServerUrl?: string;
     daemonAppUrl?: string;
@@ -128,6 +129,7 @@ export const configStore = createStore<ConfigState>((set) => ({
       workspaceCreationDisabled,
       vcsIntegrationAvailable,
     }),
+  setPasswordLoginEnabled: (passwordLoginEnabled) => set({ passwordLoginEnabled }),
   setDaemonConfig: ({
     daemonServerUrl = "",
     daemonAppUrl = "",

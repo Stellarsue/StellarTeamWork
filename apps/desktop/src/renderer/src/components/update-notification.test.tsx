@@ -117,7 +117,7 @@ function UpdateFlowTree({
           <div data-testid="canvas-whitespace">Canvas whitespace</div>
           <div data-slot="chat-bar">
             <button type="button" data-chat-anchor="new">
-              Ask Multica
+              Ask Stellarsue
             </button>
           </div>
           <div data-testid="rail-slot">
@@ -334,7 +334,7 @@ describe("UpdateNotification (two-stage bottom-right -> AppRail)", () => {
     ).toBeInTheDocument();
 
     // Clicking the chat bar trigger (temporary Floating Chat yield) must NOT dismiss Stage 1.
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Ask Multica" }), {
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Ask Stellarsue" }), {
       button: 0,
       pointerType: "mouse",
     });

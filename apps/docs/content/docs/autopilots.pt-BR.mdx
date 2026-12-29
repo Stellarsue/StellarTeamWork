@@ -8,7 +8,7 @@ import { AutopilotDemo } from "@/components/demos/autopilot-demo";
 
 Um resumo diário de progresso, uma verificação periódica de dependências, um agente acionado por um evento de um sistema externo: trabalhos que se repetem vão para uma automação.
 
-Cada automação armazena um Runbook, um responsável e um ou mais gatilhos. Quando acionada, o Multica cria uma tarefa ou executa o agente diretamente, e cada execução deixa um registro.
+Cada automação armazena um Runbook, um responsável e um ou mais gatilhos. Quando acionada, o Stellarsue cria uma tarefa ou executa o agente diretamente, e cada execução deixa um registro.
 
 ## Automações e despertar de tarefas [#vs-wakeups]
 
@@ -70,14 +70,14 @@ O cron não possui campo de segundos, e os fusos horários usam nomes IANA como 
 A prévia mostra os horários programados. Se o servidor definir uma duração positiva em [`MULTICA_AUTOPILOT_SCHEDULE_JITTER`](/environment-variables), cada gatilho cujo campo de minutos inclui `0` ou `30` recebe um atraso fixo. Por exemplo, com `4m`, cada ocorrência de `*/15 * * * *` recebe o mesmo atraso de menos de quatro minutos, inclusive nos minutos 15 e 45. O padrão é `0` (desativado).
 
 <Callout type="info">
-**Multica Cloud**: execuções iniciadas por programação ou webhook consomem a cota mensal do espaço de trabalho. A contagem recomeça no início de cada mês em UTC. Execuções iniciadas por um membro com **Executar agora** ficam fora da cota. Acima do limite, as execuções programadas são ignoradas até que haja execuções disponíveis novamente; a automação não é pausada. Veja [Planos e faturamento](/billing#autopilot-runs).
+**Stellarsue Cloud**: execuções iniciadas por programação ou webhook consomem a cota mensal do espaço de trabalho. A contagem recomeça no início de cada mês em UTC. Execuções iniciadas por um membro com **Executar agora** ficam fora da cota. Acima do limite, as execuções programadas são ignoradas até que haja execuções disponíveis novamente; a automação não é pausada. Veja [Planos e faturamento](/billing#autopilot-runs).
 </Callout>
 
 ![O editor de automações: Runbook, configurações de programação e uma prévia das próximas execuções](/images/docs/autopilot-schedule.webp)
 
 ## Executar a partir de um webhook
 
-Depois de adicionar um gatilho de webhook, o Multica gera uma URL exclusiva. Envie a ela um objeto ou array JSON para disparar a automação:
+Depois de adicionar um gatilho de webhook, o Stellarsue gera uma URL exclusiva. Envie a ela um objeto ou array JSON para disparar a automação:
 
 ```bash
 curl -X POST "$MULTICA_WEBHOOK_URL" \
@@ -92,14 +92,14 @@ Restrições para requisições de webhook:
 
 - o corpo deve ser um objeto ou array JSON válido, com até 256 KiB;
 - `Idempotency-Key` evita execuções duplicadas quando o remetente tenta novamente; entregas do GitHub também são deduplicadas por `X-GitHub-Delivery`;
-- sem uma chave de idempotência estável, o Multica não pode garantir que requisições repetidas rodem apenas uma vez;
+- sem uma chave de idempotência estável, o Stellarsue não pode garantir que requisições repetidas rodem apenas uma vez;
 - quando o gatilho está desabilitado ou o evento não corresponde, a entrega é registrada como ignorada e nenhuma execução é criada.
 
 ### Filtrar eventos [#event-filters]
 
 Quando uma mesma origem envia vários tipos de eventos, adicione filtros de eventos ao gatilho. Clique em **Adicionar regra** e informe um nome de evento mais uma lista opcional de ações; uma execução é disparada se qualquer regra corresponder, e um gatilho sem regras aceita todos os eventos. Para editar os filtros de um webhook, clique em **Editar webhook** na linha dele em **Gatilhos**.
 
-Por exemplo, com `workflow_run` como nome do evento e `completed, failed` como ações, apenas esses dois tipos de resultado de `workflow_run` são aceitos. O Multica reconhece o evento e a ação a partir de cabeçalhos de requisição e campos de payload comuns, incluindo `X-GitHub-Event` do GitHub e o campo `action` no corpo.
+Por exemplo, com `workflow_run` como nome do evento e `completed, failed` como ações, apenas esses dois tipos de resultado de `workflow_run` são aceitos. O Stellarsue reconhece o evento e a ação a partir de cabeçalhos de requisição e campos de payload comuns, incluindo `X-GitHub-Event` do GitHub e o campo `action` no corpo.
 
 Para o GitLab, o nome do evento é o valor do cabeçalho `X-Gitlab-Event` exatamente como o GitLab o envia, como `Merge Request Hook`, `Issue Hook` ou `Note Hook`, incluindo espaços e maiúsculas; o campo `object_kind` do payload (`merge_request`) não corresponde. Cada ação listada é comparada tanto com `object_attributes.action` quanto com `object_attributes.state`, e a regra corresponde se qualquer um dos valores estiver listado. Esta regra aceita merge requests novos, atualizados e reabertos, e ignora merges e fechamentos:
 
@@ -145,7 +145,7 @@ Apenas o criador da automação, proprietários/administradores do espaço de tr
 
 ### Referência de respostas de webhook
 
-Ao depurar um remetente, confira as respostas do Multica nesta tabela:
+Ao depurar um remetente, confira as respostas do Stellarsue nesta tabela:
 
 | Status HTTP | Status da resposta | Significado |
 |---|---|---|
@@ -158,9 +158,9 @@ Ao depurar um remetente, confira as respostas do Multica nesta tabela:
 | 404 | Mensagem de erro | O token na URL é inválido ou foi rotacionado. |
 | 413 | Mensagem de erro | O corpo excede 256 KiB. |
 | 429 | Mensagem de erro | Muitas requisições; tente novamente mais tarde conforme o cabeçalho de resposta `Retry-After`. |
-| 500 | Mensagem de erro | Erro interno do Multica; o remetente pode tentar novamente mais tarde. |
+| 500 | Mensagem de erro | Erro interno do Stellarsue; o remetente pode tentar novamente mais tarde. |
 
-Entregas ignoradas por regra de negócio — pausa, arquivamento e filtragem de eventos — retornam 200 em vez de 4xx, para que os remetentes não fiquem tentando indefinidamente. No Multica Cloud, uma entrega recebida depois que o espaço de trabalho usou todas as suas execuções de automação mensais também retorna 200 `ignored`, com `reason_code` `quota_exceeded`, e não cria execução.
+Entregas ignoradas por regra de negócio — pausa, arquivamento e filtragem de eventos — retornam 200 em vez de 4xx, para que os remetentes não fiquem tentando indefinidamente. No Stellarsue Cloud, uma entrega recebida depois que o espaço de trabalho usou todas as suas execuções de automação mensais também retorna 200 `ignored`, com `reason_code` `quota_exceeded`, e não cria execução.
 
 Ordem de inferência de evento e ação:
 
@@ -181,7 +181,7 @@ Uma entrega de webhook totalmente processada pode ser reproduzida (replay) a par
 
 Uma execução com falha no modo somente executar não é tentada novamente de forma automática; a próxima programação ainda dispara normalmente. O modo criar tarefa gera execuções regulares de tarefa, e falhas de infraestrutura seguem as regras em [Execuções](/tasks#failures-and-automatic-retries).
 
-O Multica verifica periodicamente se execuções recentes continuam falhando: quando os últimos 7 dias têm pelo menos 50 execuções concluídas ou com falha e uma taxa de falha de 90%, o sistema pausa a automação e notifica o criador dela; corrija a causa e retome manualmente.
+O Stellarsue verifica periodicamente se execuções recentes continuam falhando: quando os últimos 7 dias têm pelo menos 50 execuções concluídas ou com falha e uma taxa de falha de 90%, o sistema pausa a automação e notifica o criador dela; corrija a causa e retome manualmente.
 
 Pausar manualmente interrompe programações, webhooks e **Executar agora**. A exclusão, na prática, arquiva a automação: gatilhos futuros param e o histórico de execuções e entregas é preservado.
 

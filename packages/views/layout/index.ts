@@ -45,6 +45,7 @@ export {
   type LocalCodexThread,
 } from "./local-codex-projects";
 export { LocalCodexChangesCard } from "./local-codex-changes-card";
+export { LocalCodexPage } from "./local-codex-page";
 export { useDashboardGuard } from "./use-dashboard-guard";
 export { AppShellCanvasSkeleton, AppShellSkeleton } from "./workspace-loader";
 export { WorkspacePresencePrefetch } from "./workspace-presence-prefetch";

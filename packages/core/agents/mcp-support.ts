@@ -6,7 +6,7 @@
 // per-task preparers in `server/internal/daemon/execenv/` materialise MCP
 // config for CLIs that do not receive it through ExecOptions. The daemon
 // keeps the same list in `server/pkg/agent/managed_mcp_support.go` to decide
-// whether a run gets Multica's own MCP servers (Connected Apps, plugin hooks);
+// whether a run gets Stellarsue's own MCP servers (Connected Apps, plugin hooks);
 // a Go test fails when the two drift apart.
 const MCP_SUPPORTED_PROVIDERS = new Set([
   "antigravity",
@@ -43,10 +43,10 @@ export function providerSupportsMcpConfig(provider: string | undefined | null): 
 
 /**
  * Whether a server in the runtime's own MCP configuration beats a
- * same-named Multica server. Antigravity always loads
+ * same-named Stellarsue server. Antigravity always loads
  * ~/.gemini/config/mcp_config.json, and its entry wins the clash, so the
  * daemon fails such a run instead of letting the runtime entry stand in. For
- * every other provider the Multica server overrides the runtime one.
+ * every other provider the Stellarsue server overrides the runtime one.
  */
 export function providerRuntimeMcpWinsNameClash(
   provider: string | undefined | null,

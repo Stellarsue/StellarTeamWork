@@ -97,10 +97,11 @@ export function LoginPage({
   const { t } = useT("auth");
   const qc = useQueryClient();
   const reduceMotion = useReducedMotion();
-  const [step, setStep] = useState<"email" | "code" | "password" | "cli_confirm">("email");
+  const [step, setStep] = useState<"email" | "code" | "password" | "register" | "cli_confirm">("email");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [otpShakeKey, setOtpShakeKey] = useState(0);
@@ -128,6 +129,8 @@ export function LoginPage({
   // the app having lost their work for no reason.
   const sessionExpired = useAuthStore((state) => state.expired);
   const accessNotAllowed = useAuthStore((state) => state.accessNotAllowed);
+  const allowSignup = useConfigStore((s) => s.allowSignup);
+  const setPasswordLoginEnabled = useConfigStore((s) => s.setPasswordLoginEnabled);
   // The Terms of Service cover the hosted service only; a self-hosted
   // instance is governed by its operator, so it shows no consent line.
   const hostedService = useConfigStore((s) => s.daemonSetupTarget === "cloud");
@@ -231,6 +234,37 @@ export function LoginPage({
       }
     },
     [username, password, onSuccess, onTokenObtained, qc, t],
+  );
+
+  const handlePasswordSignup = useCallback(
+    async (e?: React.FormEvent) => {
+      e?.preventDefault();
+      if (!username || !password || !confirmPassword) {
+        setError(t(($) => $.errors.credentials_required));
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError(t(($) => $.register.password_mismatch));
+        return;
+      }
+      setLoading(true);
+      setError("");
+      try {
+        await useAuthStore
+          .getState()
+          .registerWithPassword(username, password);
+        const wsList = await api.listWorkspaces();
+        qc.setQueryData(workspaceKeys.list(), wsList);
+        setPasswordLoginEnabled(true);
+        onTokenObtained?.();
+        onSuccess();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t(($) => $.errors.register_failed));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [username, password, confirmPassword, onSuccess, onTokenObtained, qc, setPasswordLoginEnabled, t],
   );
 
   const handleVerify = useCallback(
@@ -358,6 +392,8 @@ export function LoginPage({
   const activeStep =
     step === "cli_confirm" && existingUser && cliCallback
       ? "cli_confirm"
+      : step === "register" && !cliCallback
+        ? "register"
       : passwordLoginEnabled && !cliCallback && step === "email"
         ? "password"
       : step === "code"
@@ -399,6 +435,74 @@ export function LoginPage({
                   setStep("email");
                 }}
               />
+            ) : activeStep === "register" ? (
+              <>
+                <CardHeader className="text-center">
+                  {logo && <div className="mx-auto mb-4">{logo}</div>}
+                  <CardTitle className="text-display-sm">
+                    {t(($) => $.register.title)}
+                  </CardTitle>
+                  <CardDescription>{t(($) => $.register.description)}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <form id="password-signup-form" onSubmit={handlePasswordSignup} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-username">{t(($) => $.common.username)}</Label>
+                      <Input
+                        id="signup-username"
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        autoFocus
+                        autoComplete="username"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-password">{t(($) => $.common.password)}</Label>
+                      <Input
+                        id="signup-password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="new-password"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-confirm-password">{t(($) => $.common.confirm_password)}</Label>
+                      <Input
+                        id="signup-confirm-password"
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        autoComplete="new-password"
+                        required
+                      />
+                    </div>
+                    {error && <p role="alert" className="text-body text-destructive">{error}</p>}
+                  </form>
+                </CardContent>
+                <CardFooter className="flex flex-col gap-3">
+                  <Button type="submit" form="password-signup-form" className="w-full" size="lg" disabled={!username || !password || !confirmPassword || loading}>
+                    {loading ? t(($) => $.register.registering) : t(($) => $.register.submit)}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => {
+                      setError("");
+                      setConfirmPassword("");
+                      setPassword("");
+                      setUsername("");
+                      setStep(passwordLoginEnabled ? "password" : "email");
+                    }}
+                  >
+                    {t(($) => $.register.back_to_login)}
+                  </Button>
+                </CardFooter>
+              </>
             ) : activeStep === "password" ? (
               <>
                 <CardHeader className="text-center">
@@ -436,10 +540,26 @@ export function LoginPage({
                     {error && <p role="alert" className="text-body text-destructive">{error}</p>}
                   </form>
                 </CardContent>
-                <CardFooter>
+                <CardFooter className="flex flex-col gap-3">
                   <Button type="submit" form="password-login-form" className="w-full" size="lg" disabled={!username || !password || loading}>
-                    {loading ? t(($) => $.signin.signing_in) : t(($) => $.signin.continue)}
+                    {loading ? t(($) => $.signin.signing_in) : t(($) => $.signin.login)}
                   </Button>
+                  {allowSignup && !cliCallback && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => {
+                        setError("");
+                        setUsername("");
+                        setPassword("");
+                        setConfirmPassword("");
+                        setStep("register");
+                      }}
+                    >
+                      {t(($) => $.signin.register_link)}
+                    </Button>
+                  )}
                 </CardFooter>
               </>
             ) : activeStep === "code" ? (
@@ -564,7 +684,7 @@ export function LoginPage({
                   >
                     {loading
                       ? t(($) => $.signin.sending)
-                      : t(($) => $.signin.continue)}
+                      : t(($) => $.signin.login)}
                   </Button>
                   {(google || onGoogleLogin) && (
                     <Button
@@ -597,13 +717,30 @@ export function LoginPage({
                     </Button>
                   )}
                   {extra && <div className="w-full pt-1 text-center">{extra}</div>}
+                  {allowSignup && !cliCallback && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => {
+                        setError("");
+                        setEmail("");
+                        setUsername("");
+                        setPassword("");
+                        setConfirmPassword("");
+                        setStep("register");
+                      }}
+                    >
+                      {t(($) => $.signin.register_link)}
+                    </Button>
+                  )}
                 </CardFooter>
               </>
             )}
           </motion.div>
         </AnimatedHeight>
       </Card>
-      {activeStep === "email" && hostedService && <TermsConsent />}
+      {(activeStep === "email" || activeStep === "register") && hostedService && <TermsConsent />}
     </div>
   );
 }

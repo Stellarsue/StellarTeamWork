@@ -6,7 +6,7 @@ description: Um líder coordena vários agentes ou membros e encaminha o trabalh
 import { Callout } from "fumadocs-ui/components/callout";
 import { SquadDemo } from "@/components/demos/squad-demo";
 
-Um squad é formado por um agente líder e qualquer número de membros. Atribuir uma tarefa a um squad não dispara todos os agentes ao mesmo tempo. O Multica acorda o líder primeiro; ele lê o contexto e decide quem assume o próximo passo.
+Um squad é formado por um agente líder e qualquer número de membros. Atribuir uma tarefa a um squad não dispara todos os agentes ao mesmo tempo. O Stellarsue acorda o líder primeiro; ele lê o contexto e decide quem assume o próximo passo.
 
 Um squad decide apenas para quem o trabalho vai. Ele não funde vários agentes em um novo agente e não aumenta automaticamente a concorrência.
 
@@ -29,10 +29,10 @@ Criar um squad exige um nome e um líder. O líder do squad se torna membro auto
 
 ## Fluxo de execução após a atribuição
 
-Ao atribuir uma tarefa a um squad, o Multica enfileira uma execução para o **agente líder** se o status permitir o início automático e não houver [bloqueios](/issues#relations) pendentes.
+Ao atribuir uma tarefa a um squad, o Stellarsue enfileira uma execução para o **agente líder** se o status permitir o início automático e não houver [bloqueios](/issues#relations) pendentes.
 
 1. **O líder assume a execução.** O runtime do agente coleta a execução na próxima verificação, assim como em qualquer outra atribuição direta a agente.
-2. **O líder recebe o briefing.** Ao assumir a execução, o Multica anexa três seções ao prompt de sistema do líder — veja [O que o líder vê a cada turno](#what-the-leader-sees-on-every-turn) abaixo.
+2. **O líder recebe o briefing.** Ao assumir a execução, o Stellarsue anexa três seções ao prompt de sistema do líder — veja [O que o líder vê a cada turno](#what-the-leader-sees-on-every-turn) abaixo.
 3. **O líder publica um comentário de delegação.** O comentário menciona com `@` o(s) membro(s) escolhido(s) usando o markdown exato de menção da lista do squad. Cada agente mencionado recebe uma nova execução, e cada membro humano mencionado recebe uma notificação.
 4. **O líder registra sua avaliação** via `multica squad activity <issue-id> action --reason "..."`. Isso grava uma entrada na linha do tempo de atividades da tarefa para que as pessoas vejam que o líder realmente avaliou o disparo.
 5. **O turno de despacho deixa a tarefa pai em `in_progress`.** Vale o mesmo contrato de status gerenciado por agentes de uma atribuição direta — coordenar o squad significa trabalhar na demanda da tarefa pai, então ela passa de `todo` para `in_progress`, e despachar membros ainda não é entrega, então ela permanece assim enquanto o squad trabalha.

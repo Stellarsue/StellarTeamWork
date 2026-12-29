@@ -29,7 +29,7 @@ On the workspace **Skills** page, choose "New skill". Four options are available
 | **Import from URL** | Import a published skill from GitHub, ClawHub, or Skills.sh. |
 | **Copy from a runtime** | Scan skills on a connected computer and copy the selected ones into the workspace. |
 
-Copying from a runtime takes a snapshot of the files at that moment. Later changes to the local files do not update the workspace version automatically; re-import or edit in Multica.
+Copying from a runtime takes a snapshot of the files at that moment. Later changes to the local files do not update the workspace version automatically; re-import or edit in Stellarsue.
 
 The same archive format works from the CLI:
 
@@ -98,17 +98,17 @@ Only members who can modify the agent can add, remove, or disable its skills.
 
 ## Workspace skills and repository skills
 
-Workspace skills are stored in Multica — a fit for skills the team maintains together and adds to different agents.
+Workspace skills are stored in Stellarsue — a fit for skills the team maintains together and adds to different agents.
 
-Some AI coding tools also read project-level skills directly from the code repository, such as `.claude/skills/` or `.agents/skills/`. Those files stay managed by the repository; Multica does not automatically register them as workspace skills. Support depends on the tool in use — see [AI coding tools comparison](/providers).
+Some AI coding tools also read project-level skills directly from the code repository, such as `.claude/skills/` or `.agents/skills/`. Those files stay managed by the repository; Stellarsue does not automatically register them as workspace skills. Support depends on the tool in use — see [AI coding tools comparison](/providers).
 
-The agent’s **Skills** tab can show runtime-local skills installed on a connected computer. In Multica, per-agent disabling is available for Claude Code and Codex and requires permission to modify the agent.
+The agent’s **Skills** tab can show runtime-local skills installed on a connected computer. In Stellarsue, per-agent disabling is available for Claude Code and Codex and requires permission to modify the agent.
 
-For Oh-My-Pi, the inherited list and runtime copies follow the runtime command's selected profile and effective skill filters. Discovery runs in an empty directory and covers user-level configuration; project settings and explicitly assigned Multica skills are separate. If OMP cannot return its skill roster, refresh reports an error.
+For Oh-My-Pi, the inherited list and runtime copies follow the runtime command's selected profile and effective skill filters. Discovery runs in an empty directory and covers user-level configuration; project settings and explicitly assigned Stellarsue skills are separate. If OMP cannot return its skill roster, refresh reports an error.
 
 ### Check skill delivery and tool calls [#skill-execution]
 
-In the issue’s execution log, open the run and select **Context receipt**. For each workspace skill, **Written to disk** means Multica wrote the complete package to the path shown. The receipt is recorded before launch, so it cannot confirm whether the runtime read or used the skill. **Not delivered** indicates a delivery failure.
+In the issue’s execution log, open the run and select **Context receipt**. For each workspace skill, **Written to disk** means Stellarsue wrote the complete package to the path shown. The receipt is recorded before launch, so it cannot confirm whether the runtime read or used the skill. **Not delivered** indicates a delivery failure.
 
 Tool rows show the calls the runtime reported. If OpenCode runs a skill script directly, the log may show only the shell command. Check the tool output to see what ran.
 
@@ -119,7 +119,7 @@ Any workspace member can create or import a skill. The creator and workspace `ow
 Deletion is permanent and removes the skill from all agents at the same time.
 
 <Callout type="warning">
-Skills imported from external sources may contain scripts, commands, or unsafe instructions. Multica does not review, sign, or sandbox them for you. Imported content is handed to agents as-is, so the source needs to be trusted.
+Skills imported from external sources may contain scripts, commands, or unsafe instructions. Stellarsue does not review, sign, or sandbox them for you. Imported content is handed to agents as-is, so the source needs to be trusted.
 </Callout>
 
 ## Next steps

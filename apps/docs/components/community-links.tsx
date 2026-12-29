@@ -24,7 +24,7 @@ export function CommunityLinks({
     },
     {
       label: "X（Twitter）",
-      href: "https://x.com/MulticaAI",
+      href: "https://x.com/StellarsueAI",
       description: xDescription,
       Icon: XMark,
     },

@@ -1379,8 +1379,14 @@ function AgentRunCommentImpl({ run, standalone = false, commentProps, entering =
     <div ref={motionRef} data-run-slot-id={run.task.id}
       data-run-comment-id={!reply ? run.task.id : undefined}
       id={!standalone && !managedAnchor ? `comment-${slotEntry?.id ?? run.task.id}` : undefined}
-      className={cn("transition-colors duration-700", standalone ? !reply && "rounded-xl border" : "border-t border-border/50", !reply && "py-1.5",
-        highlighted ? highlightedCommentBackgroundClass : standalone && !reply && "bg-card")}>
+      className={cn(
+        "transition-colors duration-700",
+        standalone
+          ? !reply && "rounded-none border-0 bg-transparent shadow-none"
+          : "border-t border-border/50",
+        !reply && "py-1.5",
+        highlighted && highlightedCommentBackgroundClass,
+      )}>
       {commentProps && reply ? standalone ? (
         <CommentCard {...commentProps} runs={commentProps.runs ?? [run]} runViewState={viewState} />
       ) : (
@@ -1820,7 +1826,10 @@ function CommentCardImpl({
       ref={cardRef}
       {...annotation.captureProps}
       className={cn(
-        "!py-0 !gap-0 overflow-clip transition-colors duration-700",
+        // Task comments use the document surface directly, like a chat
+        // transcript. Keep Card for its semantics and shared structure, while
+        // removing the elevated panel chrome that made every reply look boxed.
+        "!py-0 !gap-0 overflow-clip rounded-none border-0 bg-transparent shadow-none transition-colors duration-700",
         isPendingEntry && "opacity-70",
         isFailedEntry && "ring-1 ring-destructive/40",
       )}

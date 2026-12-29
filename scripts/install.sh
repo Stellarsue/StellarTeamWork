@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Multica installer — installs the CLI and optionally provisions a self-host server.
+# Stellarsue installer — installs the CLI and optionally provisions a self-host server.
 #
 # Install / upgrade CLI only:
 #   curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
@@ -148,7 +148,7 @@ check_compose_supports_selfhost() {
 
   case "$output" in
     *"Additional property"*)
-      fail "Your Docker Compose is too old for Multica's docker-compose.selfhost.yml.
+      fail "Your Docker Compose is too old for Stellarsue's docker-compose.selfhost.yml.
   Found: ${version}
   Compose said: ${output}
   Update Docker Desktop, or on Linux the docker-compose-plugin package, to the latest release:
@@ -188,7 +188,7 @@ check_selfhost_ports() {
     fi
 
     if host_port_in_use "$port"; then
-      fail "Port $port is already in use on this machine, so the Multica $service cannot be published on it.
+      fail "Port $port is already in use on this machine, so the Stellarsue $service cannot be published on it.
   Stop whatever is listening there (see: lsof -nP -iTCP:$port -sTCP:LISTEN),
   or pick another port: set $setting
   and re-run the installer."
@@ -203,7 +203,7 @@ detect_os() {
     MINGW*|MSYS*|CYGWIN*)
             fail "This script does not support Windows. Use the PowerShell installer instead:
   irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex" ;;
-    *)      fail "Unsupported operating system: $(uname -s). Multica supports macOS, Linux, and Windows." ;;
+    *)      fail "Unsupported operating system: $(uname -s). Stellarsue supports macOS, Linux, and Windows." ;;
   esac
 
   ARCH="$(uname -m)"
@@ -227,7 +227,7 @@ _dump_brew_log() {
 }
 
 install_cli_brew() {
-  info "Installing Multica CLI via Homebrew..."
+  info "Installing Stellarsue CLI via Homebrew..."
   local brew_log
   brew_log=$(mktemp)
   if ! brew tap multica-ai/tap >"$brew_log" 2>&1; then
@@ -240,7 +240,7 @@ install_cli_brew() {
   if ! brew install "$BREW_PACKAGE" >"$brew_log" 2>&1; then
     if brew list "$BREW_PACKAGE" >/dev/null 2>&1; then
       rm -f "$brew_log"
-      ok "Multica CLI already installed via Homebrew"
+      ok "Stellarsue CLI already installed via Homebrew"
     else
       warn "Failed to install multica via Homebrew. Falling back to GitHub Releases binary install."
       _dump_brew_log "$brew_log"
@@ -249,12 +249,12 @@ install_cli_brew() {
     fi
   else
     rm -f "$brew_log"
-    ok "Multica CLI installed via Homebrew"
+    ok "Stellarsue CLI installed via Homebrew"
   fi
 }
 
 install_cli_binary() {
-  info "Installing Multica CLI from GitHub Releases..."
+  info "Installing Stellarsue CLI from GitHub Releases..."
 
   # Get latest release tag
   local latest
@@ -296,7 +296,7 @@ install_cli_binary() {
   fi
 
   rm -rf "$tmp_dir"
-  ok "Multica CLI installed to $bin_dir/multica"
+  ok "Stellarsue CLI installed to $bin_dir/multica"
 }
 
 add_to_path() {
@@ -304,7 +304,7 @@ add_to_path() {
   local line="export PATH=\"$dir:\$PATH\""
   for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
     if [ -f "$rc" ] && ! grep -qF "$dir" "$rc"; then
-      printf '\n# Added by Multica installer\n%s\n' "$line" >> "$rc"
+      printf '\n# Added by Stellarsue installer\n%s\n' "$line" >> "$rc"
     fi
   done
 }
@@ -372,13 +372,13 @@ pull_official_selfhost_images() {
 }
 
 upgrade_cli_brew() {
-  info "Upgrading Multica CLI via Homebrew..."
+  info "Upgrading Stellarsue CLI via Homebrew..."
   brew update 2>/dev/null || true
   if brew upgrade "$BREW_PACKAGE" 2>/dev/null; then
-    ok "Multica CLI upgraded via Homebrew"
+    ok "Stellarsue CLI upgraded via Homebrew"
   else
     # brew upgrade exits non-zero if already up to date
-    ok "Multica CLI is already the latest version"
+    ok "Stellarsue CLI is already the latest version"
   fi
 }
 
@@ -395,7 +395,7 @@ install_cli() {
       # An empty lookup (offline, 500, no redirect) used to fall into the
       # "versions are equal" branch below and print "up to date". The installed
       # CLI still works, so keep it — but say what actually happened.
-      warn "Could not determine the latest Multica CLI release; keeping the installed $current_ver. Check your network connection and re-run the installer to upgrade."
+      warn "Could not determine the latest Stellarsue CLI release; keeping the installed $current_ver. Check your network connection and re-run the installer to upgrade."
       return 0
     fi
 
@@ -404,11 +404,11 @@ install_cli() {
     local latest_cmp="${latest_ver#v}"
 
     if [ "$current_cmp" = "$latest_cmp" ]; then
-      ok "Multica CLI is up to date ($current_ver)"
+      ok "Stellarsue CLI is up to date ($current_ver)"
       return 0
     fi
 
-    info "Multica CLI $current_ver installed, latest is $latest_ver — upgrading..."
+    info "Stellarsue CLI $current_ver installed, latest is $latest_ver — upgrading..."
     if command_exists brew && brew list "$BREW_PACKAGE" >/dev/null 2>&1; then
       upgrade_cli_brew
     else
@@ -417,7 +417,7 @@ install_cli() {
 
     local new_ver
     new_ver=$(multica version 2>/dev/null | awk 'NR==1{print $2}' || echo "unknown")
-    ok "Multica CLI upgraded ($current_ver → $new_ver)"
+    ok "Stellarsue CLI upgraded ($current_ver → $new_ver)"
     return 0
   fi
 
@@ -439,7 +439,7 @@ install_cli() {
 check_docker() {
   if ! command_exists docker; then
     printf "\n"
-    fail "Docker is not installed. Multica self-hosting requires Docker and Docker Compose.
+    fail "Docker is not installed. Stellarsue self-hosting requires Docker and Docker Compose.
 
 Install Docker:
   macOS:  https://docs.docker.com/desktop/install/mac-install/
@@ -459,7 +459,7 @@ After installing Docker, re-run this script with --with-server."
 # Server setup (self-host / --with-server)
 # ---------------------------------------------------------------------------
 setup_server() {
-  info "Setting up Multica server..."
+  info "Setting up Stellarsue server..."
   local server_ref
   server_ref=$(get_selfhost_ref)
   info "Using self-host assets from ${server_ref}..."
@@ -468,7 +468,7 @@ setup_server() {
     info "Updating existing installation at $INSTALL_DIR..."
     cd "$INSTALL_DIR"
   else
-    info "Cloning Multica repository..."
+    info "Cloning Stellarsue repository..."
     if ! command_exists git; then
       fail "Git is not installed. Please install git and re-run."
     fi
@@ -513,9 +513,9 @@ setup_server() {
   check_selfhost_ports
 
   # Start Docker Compose
-  info "Pulling official Multica images..."
+  info "Pulling official Stellarsue images..."
   pull_official_selfhost_images
-  info "Starting Multica services (this may take a few minutes on first run)..."
+  info "Starting Stellarsue services (this may take a few minutes on first run)..."
   docker compose -f docker-compose.selfhost.yml up -d
 
   # Read the ports Compose actually published, once, and reuse them for both the
@@ -541,7 +541,7 @@ setup_server() {
   done
 
   if [ "$SELFHOST_BACKEND_READY" = true ]; then
-    ok "Multica server is running"
+    ok "Stellarsue server is running"
   else
     warn "Backend readiness was not confirmed. Check logs with:"
     echo "  cd $INSTALL_DIR && docker compose -f docker-compose.selfhost.yml logs"
@@ -555,7 +555,7 @@ setup_server() {
 # ---------------------------------------------------------------------------
 run_default() {
   printf "\n"
-  printf "${BOLD}  Multica — Installer${RESET}\n"
+  printf "${BOLD}  Stellarsue — Installer${RESET}\n"
   printf "\n"
 
   detect_os
@@ -563,12 +563,12 @@ run_default() {
 
   printf "\n"
   printf "${BOLD}${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}\n"
-  printf "${BOLD}${GREEN}  ✓ Multica CLI is ready!${RESET}\n"
+  printf "${BOLD}${GREEN}  ✓ Stellarsue CLI is ready!${RESET}\n"
   printf "${BOLD}${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}\n"
   printf "\n"
   printf "  ${BOLD}Next: configure your environment${RESET}\n"
   printf "\n"
-  printf "     ${CYAN}multica setup${RESET}                # Connect to Multica Cloud (multica.ai)\n"
+  printf "     ${CYAN}multica setup${RESET}                # Connect to Stellarsue Cloud (multica.ai)\n"
   printf "     ${CYAN}multica setup self-host${RESET}       # Connect to a self-hosted server\n"
   printf "\n"
   print_remote_server_token_hint
@@ -582,7 +582,7 @@ run_default() {
 # ---------------------------------------------------------------------------
 run_with_server() {
   printf "\n"
-  printf "${BOLD}  Multica — Self-Host Installer${RESET}\n"
+  printf "${BOLD}  Stellarsue — Self-Host Installer${RESET}\n"
   printf "  Provisioning server infrastructure + installing CLI\n"
   printf "\n"
 
@@ -594,11 +594,11 @@ run_with_server() {
   printf "\n"
   if [ "$SELFHOST_BACKEND_READY" = true ]; then
     printf "${BOLD}${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}\n"
-    printf "${BOLD}${GREEN}  ✓ Multica server is running and CLI is ready!${RESET}\n"
+    printf "${BOLD}${GREEN}  ✓ Stellarsue server is running and CLI is ready!${RESET}\n"
     printf "${BOLD}${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}\n"
   else
     printf "${BOLD}${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}\n"
-    printf "${BOLD}${YELLOW}  ⚠ Multica CLI is ready, but the backend did not pass its health check.${RESET}\n"
+    printf "${BOLD}${YELLOW}  ⚠ Stellarsue CLI is ready, but the backend did not pass its health check.${RESET}\n"
     printf "${BOLD}${YELLOW}    Check the logs before connecting:${RESET}\n"
     printf "${BOLD}${YELLOW}    cd %s && docker compose -f docker-compose.selfhost.yml logs${RESET}\n" "$INSTALL_DIR"
     printf "${BOLD}${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}\n"
@@ -625,7 +625,7 @@ run_with_server() {
 # ---------------------------------------------------------------------------
 run_stop() {
   printf "\n"
-  info "Stopping Multica services..."
+  info "Stopping Stellarsue services..."
 
   if [ -d "$INSTALL_DIR" ]; then
     cd "$INSTALL_DIR"
@@ -636,7 +636,7 @@ run_stop() {
       warn "No docker-compose.selfhost.yml found at $INSTALL_DIR"
     fi
   else
-    warn "No Multica installation found at $INSTALL_DIR"
+    warn "No Stellarsue installation found at $INSTALL_DIR"
   fi
 
   if command_exists multica; then
@@ -660,7 +660,7 @@ main() {
       --help|-h)
         echo "Usage: install.sh [--with-server | --stop]"
         echo ""
-        echo "  (default)       Install / upgrade the Multica CLI"
+        echo "  (default)       Install / upgrade the Stellarsue CLI"
         echo "  --with-server   Install CLI + provision a self-host server (Docker)"
         echo "  --stop          Stop a self-hosted installation"
         echo ""

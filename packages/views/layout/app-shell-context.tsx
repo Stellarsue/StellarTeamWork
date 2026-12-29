@@ -20,7 +20,7 @@ const PEEK_OPEN_DELAY_MS = 150;
 const PEEK_CLOSE_DELAY_MS = 200;
 
 interface AppShellContextValue {
-  /** Only the local web gateway provides the read-only Codex document. */
+  /** Platform route used by Local Codex thread links. */
   localCodexHref?: string;
   selectedLocalCodexThread: LocalCodexThread | null;
   openLocalCodexThread: (thread: LocalCodexThread) => void;

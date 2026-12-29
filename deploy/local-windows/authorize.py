@@ -7,7 +7,7 @@ import time
 import webbrowser
 
 
-DATA_DIR = Path(os.environ.get("LOCAL_CODEX_DATA_DIR", Path.home() / "AppData" / "Local" / "Multica" / "LocalCodex"))
+DATA_DIR = Path(os.environ.get("LOCAL_CODEX_DATA_DIR", Path.home() / "AppData" / "Local" / "Stellarsue" / "LocalCodex"))
 PREFIX = "/auth/local-codex/"
 PUBLIC_ORIGIN = os.environ.get("LOCAL_CODEX_PUBLIC_ORIGIN", "http://localhost:3000").rstrip("/")
 

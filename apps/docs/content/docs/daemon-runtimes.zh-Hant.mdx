@@ -1,24 +1,24 @@
 ---
 title: 守護程序與執行時
-description: 瞭解 Multica 如何連線電腦、發現 AI 程式設計工具並執行。
+description: 瞭解 Stellarsue 如何連線電腦、發現 AI 程式設計工具並執行。
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 
-Multica 記錄和協調工作，連線上來的電腦負責執行：電腦上的**守護程序**（daemon）領取執行，再呼叫本機安裝的 AI 程式設計工具。
+Stellarsue 記錄和協調工作，連線上來的電腦負責執行：電腦上的**守護程序**（daemon）領取執行，再呼叫本機安裝的 AI 程式設計工具。
 
 ## 概念區分
 
-- **守護程序**是執行在一臺電腦上的 Multica 後臺程式。它負責連線伺服器、發現本機工具、領取執行和回傳結果。
+- **守護程序**是執行在一臺電腦上的 Stellarsue 後臺程式。它負責連線伺服器、發現本機工具、領取執行和回傳結果。
 - **執行時**代表一個工作區可以使用的具體執行環境。它對應一臺電腦，以及這臺電腦上的一款 AI 程式設計工具或自定義執行時配置。
 
 例如，一臺電腦裝了 Claude Code 和 Codex，連線了兩個工作區，守護程序就為每個工作區各註冊一條 Claude Code 執行時和一條 Codex 執行時。重啟守護程序會更新原有記錄，不會為同一個組合反覆建立新執行時。
 
 ## 執行位置與資料邊界
 
-本地執行時呼叫的 AI 程式設計工具、這些工具自己的登入憑據和原生程式碼目錄，都留在連線的電腦上。Multica 伺服器不替本地工具執行命令，也不會自動上傳整個工作目錄。
+本地執行時呼叫的 AI 程式設計工具、這些工具自己的登入憑據和原生程式碼目錄，都留在連線的電腦上。Stellarsue 伺服器不替本地工具執行命令，也不會自動上傳整個工作目錄。
 
 為了讓團隊能夠協作，伺服器會儲存任務、評論、AI 代理配置、執行上下文、執行記錄和 AI 代理寫回的結果。守護程序會將工具輸入和輸出預覽傳給伺服器，記入[執行記錄](/tasks)。即使 AI 代理沒有在回覆中引用程式碼，讀取檔案或執行 `git diff` 也可能讓程式碼出現在記錄中。
 
@@ -31,12 +31,12 @@ Multica 記錄和協調工作，連線上來的電腦負責執行：電腦上的
 <Tabs items={["Desktop", "CLI"]}>
 <Tab value="Desktop">
 
-Multica Desktop 會自動啟動守護程序，不需要額外執行命令。 如果本機守護程序在啟動完成前結束，桌面版可在確認程序已結束後重試啟動。
+Stellarsue Desktop 會自動啟動守護程序，不需要額外執行命令。 如果本機守護程序在啟動完成前結束，桌面版可在確認程序已結束後重試啟動。
 
 </Tab>
 <Tab value="CLI">
 
-[安裝 CLI](/cli) 後，連線至 Multica Cloud 用 `multica setup`，連線至自託管服務用 `multica setup self-host`。兩個指令都會登入並啟動守護程序。電腦上沒有瀏覽器時，加上 `--remote`。
+[安裝 CLI](/cli) 後，連線至 Stellarsue Cloud 用 `multica setup`，連線至自託管服務用 `multica setup self-host`。兩個指令都會登入並啟動守護程序。電腦上沒有瀏覽器時，加上 `--remote`。
 
 如果已登入，但守護程序已停止，請用以下指令啟動。
 
@@ -67,7 +67,7 @@ multica daemon start
 
 ### 在 Linux 容器中執行 [#linux-container]
 
-在映像檔中安裝 Multica CLI 和至少一種支援的程式開發工具。以非 root 使用者執行容器。將 `MULTICA_SERVER_URL` 設為容器內可存取的 API 網址。將個人存取權杖以密鑰掛載，並透過標準輸入傳給登入指令。將 `my-workspace` 換成你的工作區 slug。
+在映像檔中安裝 Stellarsue CLI 和至少一種支援的程式開發工具。以非 root 使用者執行容器。將 `MULTICA_SERVER_URL` 設為容器內可存取的 API 網址。將個人存取權杖以密鑰掛載，並透過標準輸入傳給登入指令。將 `my-workspace` 換成你的工作區 slug。
 
 ```bash
 multica --profile container login --token < /run/secrets/multica-pat
@@ -93,12 +93,12 @@ multica daemon autostart disable
 
 登記的命令是這個 profile 的 `multica daemon start --foreground`，由系統在登入時拉起：Windows 寫入當前使用者的 Run 登入檔項，macOS 寫入 `~/Library/LaunchAgents` 下的 LaunchAgent，Linux 寫入 systemd 使用者單元，沒有 systemd 使用者會話時改用 XDG autostart 條目。使用命名 profile 時加 `--profile <name>`，每個 profile 單獨登記。
 
-- 只有 `enable` 會建立登記。`multica daemon start` 不會自己登記，只在沒有登記時提示一行；已有 Multica 建立的登記時，它會順手更新其中的可執行檔案路徑，升級或挪動 CLI 後不必重新 `enable`。
-- 在 Windows 上，守護程序繼承登入使用者的環境，請將 AI 代理 CLI 所在目錄加到 Windows 使用者 `PATH`，以便登入時自動發現。在 macOS 和 Linux 上，登入會話只帶上 `enable` 時 shell 裡的 `PATH`（Multica 重寫登記項時會同步重新整理），shell 匯出的其他變數（API key、`HTTPS_PROXY` 等）都不會帶過去。守護程序配置用 `multica config set` 持久化，其他變數放進使用者級環境。
+- 只有 `enable` 會建立登記。`multica daemon start` 不會自己登記，只在沒有登記時提示一行；已有 Stellarsue 建立的登記時，它會順手更新其中的可執行檔案路徑，升級或挪動 CLI 後不必重新 `enable`。
+- 在 Windows 上，守護程序繼承登入使用者的環境，請將 AI 代理 CLI 所在目錄加到 Windows 使用者 `PATH`，以便登入時自動發現。在 macOS 和 Linux 上，登入會話只帶上 `enable` 時 shell 裡的 `PATH`（Stellarsue 重寫登記項時會同步重新整理），shell 匯出的其他變數（API key、`HTTPS_PROXY` 等）都不會帶過去。守護程序配置用 `multica config set` 持久化，其他變數放進使用者級環境。
 - Linux 的 systemd 使用者單元在登入時啟動。要在開機後不登入也啟動，按 `enable` 輸出的提示執行 `loginctl enable-linger <使用者名稱>`。
 - `multica daemon stop` 只停止當前程序，不刪除登記。
 - 在 macOS 上，以及 Linux 使用 systemd 使用者單元時，CLI 更新後或守護程序意外退出時，登記項會把守護程序重新拉起。舊版 CLI 登記的 LaunchAgent 要在下次登入後才會這樣做。
-- 同一位置已有不是 Multica 建立的檔案（例如你自己寫的 systemd 單元）時，`enable` 和 `disable` 都會拒絕修改它。
+- 同一位置已有不是 Stellarsue 建立的檔案（例如你自己寫的 systemd 單元）時，`enable` 和 `disable` 都會拒絕修改它。
 - Desktop 拉起的守護程序由 Desktop 管理，`daemon start` 不會為它提示或更新登記。
 
 ### 重新啟動 CLI 背景程式 [#restarting-cli]
@@ -111,7 +111,7 @@ multica daemon autostart disable
 
 獨立執行的 CLI 守護程序有新版本時，執行時所有者和工作區管理員可以在**執行時**頁面點選**更新**。如果機器正在執行任務且守護程序支援排隊更新，這次更新會被暫存，不中斷或暫停目前工作；**執行時**頁面會在該機器的所有執行時上顯示**閒置後更新**、目前執行數與**取消**按鈕。
 
-最後一個執行中的任務結束後，安裝會自動開始。每臺機器同一時間只允許一個未完成的更新；如果機器持續 24 小時未能閒置，排隊會自動失效；在開始安裝前隨時可以取消。不支援排隊的舊版守護程序在忙碌時會直接拒絕遠端更新，需等閒置後重試。由 Multica 桌面端拉起的守護程序歸桌面端管理，隨桌面端一起升級。
+最後一個執行中的任務結束後，安裝會自動開始。每臺機器同一時間只允許一個未完成的更新；如果機器持續 24 小時未能閒置，排隊會自動失效；在開始安裝前隨時可以取消。不支援排隊的舊版守護程序在忙碌時會直接拒絕遠端更新，需等閒置後重試。由 Stellarsue 桌面端拉起的守護程序歸桌面端管理，隨桌面端一起升級。
 
 ### 切換 Codex 供應商 [#switching-codex-providers]
 
@@ -147,15 +147,15 @@ multica daemon autostart disable
 
 執行消耗的 token、費用和失敗情況在[統計](/analytics)頁按工作區彙總；單條執行時的 token 用量也可以用 `multica runtime usage <runtime-id>` 檢視。
 
-對於 Claude Code、Codex、Antigravity 和 Grok CLI 執行時，Multica 以**剩餘額度（%）**統一顯示各方案視窗（如 5 小時工作階段、每週或每月）還剩多少、什麼時候重置，以及消耗是否跑在時間前面。你可以從底部狀態列的**額度**浮層（預設顯示「我的線上」，本人離線與團隊共用執行時在「其他」分頁中）、執行時列表和執行時詳情頁檢視。Claude Code 由執行任務期間 CLI 回報的限流事件更新；Codex、Antigravity（需 `agy` 1.5.22+）和 Grok CLI 還會由守護行程在閒置時透過各自官方唯讀 CLI 指令定期查詢（不直接讀取本機 OAuth 權杖），較舊版本的 `agy` 會略過背景額度查詢。API Key 帳號沒有方案額度。
+對於 Claude Code、Codex、Antigravity 和 Grok CLI 執行時，Stellarsue 以**剩餘額度（%）**統一顯示各方案視窗（如 5 小時工作階段、每週或每月）還剩多少、什麼時候重置，以及消耗是否跑在時間前面。你可以從底部狀態列的**額度**浮層（預設顯示「我的線上」，本人離線與團隊共用執行時在「其他」分頁中）、執行時列表和執行時詳情頁檢視。Claude Code 由執行任務期間 CLI 回報的限流事件更新；Codex、Antigravity（需 `agy` 1.5.22+）和 Grok CLI 還會由守護行程在閒置時透過各自官方唯讀 CLI 指令定期查詢（不直接讀取本機 OAuth 權杖），較舊版本的 `agy` 會略過背景額度查詢。API Key 帳號沒有方案額度。
 
 ## 本機 MCP 配置 [#local-mcp]
 
-AI 代理沒有儲存 MCP 配置時，Multica 不向工具傳任何 MCP 設定，工具照常讀取這臺電腦上它自己的配置。
+AI 代理沒有儲存 MCP 配置時，Stellarsue 不向工具傳任何 MCP 設定，工具照常讀取這臺電腦上它自己的配置。
 
-AI 代理有 MCP 配置後（哪怕是空配置），Multica 會為每次執行生成一份專用配置交給工具，例如 Claude Code 會以嚴格模式只載入這份配置。為了不讓本機已有的伺服器因此失效，守護程序會在執行時所在的電腦上讀取該工具的使用者級 MCP 配置，再和 AI 代理的配置合併。同名伺服器按以下順序取第一個：
+AI 代理有 MCP 配置後（哪怕是空配置），Stellarsue 會為每次執行生成一份專用配置交給工具，例如 Claude Code 會以嚴格模式只載入這份配置。為了不讓本機已有的伺服器因此失效，守護程序會在執行時所在的電腦上讀取該工具的使用者級 MCP 配置，再和 AI 代理的配置合併。同名伺服器按以下順序取第一個：
 
-1. AI 代理 **MCP** 標籤頁中由 Multica 管理或從工作區 MCP 庫分配的伺服器；
+1. AI 代理 **MCP** 標籤頁中由 Stellarsue 管理或從工作區 MCP 庫分配的伺服器；
 2. 工具的使用者級配置檔案；
 3. 僅 Claude Code：已啟用的 Claude Code 外掛自帶的 MCP 伺服器。外掛取自 `~/.claude/settings.json`（或 `$CLAUDE_CONFIG_DIR/settings.json`）的 `enabledPlugins`，每個外掛內依 Claude Code 的順序讀取：先讀外掛目錄下的 `.mcp.json`，再依外掛清單 `mcpServers` 的宣告順序讀取 MCP 檔案或內嵌的伺服器定義，同名時後讀到的定義整條取代先讀到的。`${CLAUDE_PLUGIN_ROOT}` 會替換為外掛的安裝目錄，其他相對路徑保持原樣。
 
@@ -167,13 +167,13 @@ AI 代理有 MCP 配置後（哪怕是空配置），Multica 會為每次執行�
 | OpenClaw | `$CLAWDBOT_CONFIG_PATH`，或 `$OPENCLAW_STATE_DIR/openclaw.json`（預設 `~/.openclaw/openclaw.json`）的 `mcp.servers` |
 | CodeArts | `~/.codeartsdoer/codearts_cli.json` 或 `codearts_cli.jsonc` 的 `mcp` |
 
-Antigravity、CodeBuddy、Kimi CLI、OpenCode 和 Pi 啟動時會自己載入使用者級配置，並與 Multica 下發的配置合併，守護程序不再預先合併，否則同一個伺服器會啟動兩次。CodeBuddy 遇到同名伺服器時以 Multica 下發的為準。Antigravity 則以自己的配置為準：`~/.gemini/config/mcp_config.json` 或執行工作目錄根目錄下 `.agents/mcp_config.json` 中的伺服器會頂替 Multica 下發的同名伺服器，因此這次執行會在 Antigravity 啟動前失敗，並指出是哪個伺服器和哪個檔案。將兩者之一改名即可解決。表外的其他工具只收到 AI 代理的配置。
+Antigravity、CodeBuddy、Kimi CLI、OpenCode 和 Pi 啟動時會自己載入使用者級配置，並與 Stellarsue 下發的配置合併，守護程序不再預先合併，否則同一個伺服器會啟動兩次。CodeBuddy 遇到同名伺服器時以 Stellarsue 下發的為準。Antigravity 則以自己的配置為準：`~/.gemini/config/mcp_config.json` 或執行工作目錄根目錄下 `.agents/mcp_config.json` 中的伺服器會頂替 Stellarsue 下發的同名伺服器，因此這次執行會在 Antigravity 啟動前失敗，並指出是哪個伺服器和哪個檔案。將兩者之一改名即可解決。表外的其他工具只收到 AI 代理的配置。
 
-合併在執行時所在的電腦上完成，本機伺服器的命令、URL、請求頭和環境變數不會上傳。AI 代理 **MCP** 標籤頁的"從執行時繼承"一欄只顯示伺服器名稱、傳輸方式、來源和是否啟用；被 AI 代理同名伺服器覆蓋的會標為"已由 Multica 覆蓋"（Antigravity 為"名稱衝突"）。本機配置檔案無法解析時，守護程序記一條警告日誌，這次執行只使用 AI 代理的配置。
+合併在執行時所在的電腦上完成，本機伺服器的命令、URL、請求頭和環境變數不會上傳。AI 代理 **MCP** 標籤頁的"從執行時繼承"一欄只顯示伺服器名稱、傳輸方式、來源和是否啟用；被 AI 代理同名伺服器覆蓋的會標為"已由 Stellarsue 覆蓋"（Antigravity 為"名稱衝突"）。本機配置檔案無法解析時，守護程序記一條警告日誌，這次執行只使用 AI 代理的配置。
 
 ### Cursor 的 MCP 登入 [#cursor-mcp-login]
 
-Cursor 依專案目錄保存 MCP 的 OAuth 登入，而每次執行都有自己的目錄。因此 daemon 會在執行環境所在電腦上為每個 Cursor AI 代理保留一份登入檔，即 Multica 設定目錄下的 `cursor-mcp-auth/<agent-id>/mcp-auth.json`，並給每次執行一份它的副本。daemon 每隔幾秒以及執行結束時，會把 Cursor 對副本的改動合併回 AI 代理的登入檔，所以一次執行重新整理的 token，這個 AI 代理之後的執行也能拿到。對 Mobbin 這類服務登入一次，這個 AI 代理之後在這台電腦上的執行都能使用。它和你自己各個 Cursor 專案裡的登入分開，執行不會讓你那邊被登出。這個 AI 代理在這台電腦上的所有執行都會用到它，包括其他成員觸發的執行。
+Cursor 依專案目錄保存 MCP 的 OAuth 登入，而每次執行都有自己的目錄。因此 daemon 會在執行環境所在電腦上為每個 Cursor AI 代理保留一份登入檔，即 Stellarsue 設定目錄下的 `cursor-mcp-auth/<agent-id>/mcp-auth.json`，並給每次執行一份它的副本。daemon 每隔幾秒以及執行結束時，會把 Cursor 對副本的改動合併回 AI 代理的登入檔，所以一次執行重新整理的 token，這個 AI 代理之後的執行也能拿到。對 Mobbin 這類服務登入一次，這個 AI 代理之後在這台電腦上的執行都能使用。它和你自己各個 Cursor 專案裡的登入分開，執行不會讓你那邊被登出。這個 AI 代理在這台電腦上的所有執行都會用到它，包括其他成員觸發的執行。
 
 AI 代理有 MCP 設定時，每次執行都有自己的 Cursor 資料目錄，執行在那裡的 `mcp-auth.json` 就是這份副本。沒有 MCP 設定時，執行使用你自己的 Cursor 資料目錄（`~/.cursor`，或 daemon 的 `CURSOR_DATA_DIR`）和其中設定的 MCP 服務；daemon 只把 Cursor 在 `projects/` 下為執行目錄保存的 `mcp-auth.json` 換成 AI 代理登入檔的副本。執行的目錄被清理時，這份副本會一併刪除。
 
@@ -205,7 +205,7 @@ cd ~/.multica/cursor-mcp-auth/<agent-id>/user-login/workdir && CURSOR_DATA_DIR=~
 
 每次執行在工作目錄根目錄（預設 `~/multica_workspaces`）下有一個目錄，放檢出的程式碼、輸出和日誌；同一任務的後續執行會續用它。
 
-下表說明 Multica 管理的目錄何時會被完整刪除。在專案本地目錄中直接執行的工作會保留獨立的執行記錄目錄，詳見下文。
+下表說明 Stellarsue 管理的目錄何時會被完整刪除。在專案本地目錄中直接執行的工作會保留獨立的執行記錄目錄，詳見下文。
 
 | 執行來源 | 刪除時機 |
 |---|---|
@@ -217,7 +217,7 @@ cd ~/.multica/cursor-mcp-auth/<agent-id>/user-login/workdir && CURSOR_DATA_DIR=~
 
 任務仍未關閉時，執行完成 12 小時後只刪可以重新生成的內容：`workdir/` 下匹配預設規則的建置與依賴快取目錄（如 `node_modules`、`.next`、`.turbo`、`target`、`.venv`、`dist`、`build`、`Pods`、`.gradle` 等；始終保護被 Git 追蹤的檔案、巢狀倉庫與符號連結，通用目錄名還須在 Git 檢出內經 `.gitignore` 確認），以及 `codex-home` 下的四個精確路徑：`.sandbox-bin`、`.tmp/plugins`、`.tmp/marketplaces`、`cache/remote_plugin_catalog`。其他檔案（包括 SQLite 資料庫和 WAL 檔案）保留。未關閉任務的乾淨唯讀 `workdir/<repo>` 檢出在執行完成 24 小時後（`MULTICA_GC_UNCHANGED_CHECKOUT_TTL`）會僅回收程式碼目錄，保留 `logs/` 與 `output/`。受管的任務執行目錄預設還會在執行完成 14 天後整體刪除，不論任務是否關閉。
 
-未歸檔的聊天如果使用 Multica 管理的工作目錄，守護程序預設會在最後一次執行結束 12 小時後按同樣的規則清理可重新生成的內容，並在閒置超過 7 天（`MULTICA_GC_IDLE_CHAT_CHECKOUT_TTL`）後回收乾淨且已推送的 `workdir/<repo>` 檢出，同時保留聊天中繼資料與歷史。建置產物清理成功後，守護程序會略過該次執行的重複掃描；後續執行結束並經過相同等待時間後就會再次符合清理條件。聊天直接在專案本地目錄執行時，只清理上述精確路徑中的 Codex 快取。
+未歸檔的聊天如果使用 Stellarsue 管理的工作目錄，守護程序預設會在最後一次執行結束 12 小時後按同樣的規則清理可重新生成的內容，並在閒置超過 7 天（`MULTICA_GC_IDLE_CHAT_CHECKOUT_TTL`）後回收乾淨且已推送的 `workdir/<repo>` 檢出，同時保留聊天中繼資料與歷史。建置產物清理成功後，守護程序會略過該次執行的重複掃描；後續執行結束並經過相同等待時間後就會再次符合清理條件。聊天直接在專案本地目錄執行時，只清理上述精確路徑中的 Codex 快取。
 
 當工作目錄根目錄總佔用超過 `MULTICA_GC_MAX_BYTES`（預設 `50GiB`，設 `0` 關閉）時，守護程序按 4 級安全優先級從最久未活躍開始 LRU 驅逐：已終態執行目錄 → 可再生建置產物 → 乾淨無改動/已合入 worktree → 最久未活躍的乾淨已推送 worktree。配額驅逐永遠不會移除執行中任務、活躍本地環境、直接執行記錄目錄，以及含未提交或未推送改動的檢出。你也可以透過 `multica daemon gc`（支援 `--dry-run`、`--artifacts-only`、`--max-bytes`）按需預覽或執行清理。
 
@@ -243,20 +243,20 @@ cd ~/.multica/cursor-mcp-auth/<agent-id>/user-login/workdir && CURSOR_DATA_DIR=~
 |---|---|---|
 | Codex 會話記錄（每個 AI 代理的每個評論討論串、任務指派通道、聊天或文件各一份） | Codex 目錄（預設 `~/.codex`）下的 `multica-sessions/` | 14 天未使用後刪除；之後該對話的執行無法續接原來的 Codex 會話 |
 | Claude Code 孤立專案記錄 | Claude 設定目錄（`$CLAUDE_CONFIG_DIR` 或 `~/.claude`）下的 `projects/` | 僅比對目前守護程序工作區根目錄且對應任務目錄已不存在的記錄，14 天未使用後刪除（`MULTICA_GC_CLAUDE_SESSION_TTL`；`0` 表示保留） |
-| Hermes 會話記錄 | Multica 配置目錄（預設 `~/.multica`，命名 profile 為 `~/.multica/profiles/<name>`）下的 `hermes-sessions/` | 14 天未使用後刪除 |
+| Hermes 會話記錄 | Stellarsue 配置目錄（預設 `~/.multica`，命名 profile 為 `~/.multica/profiles/<name>`）下的 `hermes-sessions/` | 14 天未使用後刪除 |
 | Hermes 記憶（每個 AI 代理一份） | 同一目錄下的 `hermes-state/` | 90 天未使用後刪除 |
 | Cursor 的 MCP 登入（每個 AI 代理一份） | 同一目錄下的 `cursor-mcp-auth/` | 保留 |
 | 每次執行的私有臨時目錄（`TMPDIR`） | 系統臨時目錄下的 `multica-task-*` | 執行結束後刪除，守護程序被強制結束時由之後的清理補刪 |
 
 Hermes 在任務和聊天中的執行會將會話持久目錄作為隔離的 `HERMES_HOME`，`state.db` 及其 SQLite 日誌檔案均為目錄內的普通檔案。這個佈局同時支援舊版程序內 ACP 和新版由 Gateway 執行的 ACP。已有會話記錄會直接重複使用，舊執行目錄中的會話歷史會在下次執行前遷移。
 
-Multica 每次執行都會重新整理其中的 skill 和派生配置。模型服務認證會保留，託管執行的訊息平臺介面卡和 HTTP 入口會關閉。宿主的 Gateway 狀態、日誌、會話和定時任務各自隔離。執行結束時會停止本次執行的 Gateway，確保後續執行使用自己的執行環境。
+Stellarsue 每次執行都會重新整理其中的 skill 和派生配置。模型服務認證會保留，託管執行的訊息平臺介面卡和 HTTP 入口會關閉。宿主的 Gateway 狀態、日誌、會話和定時任務各自隔離。執行結束時會停止本次執行的 Gateway，確保後續執行使用自己的執行環境。
 
 ### Codex 原生記憶與子 AI 代理 [#codex-memory]
 
 守護程序管理的 Codex 執行預設關閉 Codex 原生記憶，避免本機或前一次執行留下的記憶帶進別的工作區。設定只寫入這次執行專用的 `CODEX_HOME/config.toml`（`features.memories` 和 `memories.generate_memories`、`memories.use_memories` 均為 `false`），不改你的 `~/.codex/config.toml`。需要保留原生記憶時，在守護程序的環境中設定 `MULTICA_CODEX_MEMORY=1`。
 
-Codex 原生子 AI 代理同樣預設關閉：父執行緒結束時，Multica 就把這次執行判為結束，仍在執行的子 AI 代理的結果會丟失。接受這個風險的話，設定 `MULTICA_CODEX_MULTI_AGENT=1`。
+Codex 原生子 AI 代理同樣預設關閉：父執行緒結束時，Stellarsue 就把這次執行判為結束，仍在執行的子 AI 代理的結果會丟失。接受這個風險的話，設定 `MULTICA_CODEX_MULTI_AGENT=1`。
 
 ### Codex 使用者層級 Hooks [#codex-hooks]
 
@@ -264,13 +264,13 @@ Codex 原生子 AI 代理同樣預設關閉：父執行緒結束時，Multica �
 
 在常駐程式所在機器執行 `multica config set codex_inherit_user_hooks true` 並重新啟動常駐程式後，所有 Codex 工作都會繼承使用者層級 Hooks。共用執行環境中，其他成員發起的工作也可能觸發你的本機命令，請確認後再啟用。預設關閉。將目前設定檔中的值改為 `false` 並重新啟動即可關閉。`MULTICA_CODEX_INHERIT_USER_HOOKS=0` / `1` 優先於設定檔。
 
-Multica 將常駐程式使用者的 `hooks.json`（上限 32 MiB）複製到工作專屬的 `CODEX_HOME`。Codex 仍會檢查該檔案及 `config.toml` 內嵌 Hooks 的既有授權。Multica 不會複製 `hooks/` 目錄或改寫命令。請使用指令碼絕對路徑或常駐程式 `PATH` 中的命令。`$CODEX_HOME/hooks/` 指向工作目錄。可在常駐程式記錄檔查看 Codex 回報的 Hook 執行失敗。
+Stellarsue 將常駐程式使用者的 `hooks.json`（上限 32 MiB）複製到工作專屬的 `CODEX_HOME`。Codex 仍會檢查該檔案及 `config.toml` 內嵌 Hooks 的既有授權。Stellarsue 不會複製 `hooks/` 目錄或改寫命令。請使用指令碼絕對路徑或常駐程式 `PATH` 中的命令。`$CODEX_HOME/hooks/` 指向工作目錄。可在常駐程式記錄檔查看 Codex 回報的 Hook 執行失敗。
 
-新程序建立或恢復執行緒時，Multica 透過 `hooks/list` 檢查目前執行緒。未載入或無法檢查等診斷會寫入常駐程式記錄檔。請使用常駐程式帳號在 Codex 執行 `/hooks`。需要審核、執行失敗或回復預設設定時，工作記錄只顯示簡短提示，不含命令、輸出或本機路徑。檢查通過不保證符合觸發條件。同一工作中，相同的失敗提示只顯示一次。常駐程式會記錄每次回報的使用者層級 Hook 失敗。
+新程序建立或恢復執行緒時，Stellarsue 透過 `hooks/list` 檢查目前執行緒。未載入或無法檢查等診斷會寫入常駐程式記錄檔。請使用常駐程式帳號在 Codex 執行 `/hooks`。需要審核、執行失敗或回復預設設定時，工作記錄只顯示簡短提示，不含命令、輸出或本機路徑。檢查通過不保證符合觸發條件。同一工作中，相同的失敗提示只顯示一次。常駐程式會記錄每次回報的使用者層級 Hook 失敗。
 
-熱工作階段會沿用正常的檢查結果。檢查失敗或有 Hook 待審核時，下次任務會重新檢查。啟用繼承後，Multica 沿用原有的重試策略。重送請求或重試任務時，同一個 Hook 可能執行多次。寫入外部系統的 Hook 應能安全地重複執行。
+熱工作階段會沿用正常的檢查結果。檢查失敗或有 Hook 待審核時，下次任務會重新檢查。啟用繼承後，Stellarsue 沿用原有的重試策略。重送請求或重試任務時，同一個 Hook 可能執行多次。寫入外部系統的 Hook 應能安全地重複執行。
 
-若複製定義或對應授權失敗，Multica 會在確認清理成功且預設設定可用後繼續本次工作，並在工作記錄中提示已回復預設設定。下次工作會重試繼承。無法準備乾淨的環境時，目前工作會失敗。Codex 的攔截仍生效。請勿將繼承的 Hooks 用作強制控管措施。
+若複製定義或對應授權失敗，Stellarsue 會在確認清理成功且預設設定可用後繼續本次工作，並在工作記錄中提示已回復預設設定。下次工作會重試繼承。無法準備乾淨的環境時，目前工作會失敗。Codex 的攔截仍生效。請勿將繼承的 Hooks 用作強制控管措施。
 
 ## 執行時共享 [#私有與公開]
 
@@ -281,12 +281,12 @@ Multica 將常駐程式使用者的 `hooks.json`（上限 32 MiB）複製到工�
 在機器頁面的**執行時**列表中，每一列都會顯示目前的可見範圍，所有者可以直接點選該列的可見範圍圖示，在**私有**、**公開**和**指定成員**之間切換，也可以在執行時詳情頁修改。只想開放給部分成員時，在列表或執行時詳情中選擇**指定成員**，勾選一位或多位工作區成員，然後**儲存**。這些成員可以選擇該執行時並在上面建立 AI 代理。只有所有者能修改名單；在名單上不代表可以重新命名、刪除或管理這條執行時。
 
 <Callout type="info">
-**Multica Cloud**：共享給**指定成員**需要 Business 套餐。沒有 Business 時，既有名單照常生效，也可以移除成員或把執行時改為**私有**或**公開**，但不能加人。見[套餐與計費](/billing#business-features)。
+**Stellarsue Cloud**：共享給**指定成員**需要 Business 套餐。沒有 Business 時，既有名單照常生效，也可以移除成員或把執行時改為**私有**或**公開**，但不能加人。見[套餐與計費](/billing#business-features)。
 </Callout>
 
 在頂層的**執行時**頁面中，也可以開啟機器列的 **⋯** 選單（或對該列按右鍵），選擇**在新標籤頁開啟**，或在**執行時設定**分組下直接進入該機器任一執行時的設定頁，無需先開啟機器頁（尚未產生設定頁的待註冊自定義執行時不會顯示；已連線的 Qoder Cloud Agents 列僅提供**在新標籤頁開啟**）。
 
-所有者移除共享成員、把公開執行時改為指定成員，或重新設為**私有**時，Multica 會先展示受影響的 AI 代理和活動執行，包括 AI 代理構建會話。確認後會解綁其他成員的這些 AI 代理，以 `runtime_access_revoked` 取消其排隊中、已排程、執行中、等待本地目錄和延遲中的執行，並暫停分配給這些 AI 代理的已啟用自動化。所有者和仍有權限的成員，其 AI 代理與執行不受影響。影響範圍變化時需要重新確認；遇到併發聊天寫入時可能需要重試。恢復工作時，請先將 AI 代理繫結到可用的執行時，再手動恢復已暫停的自動化。
+所有者移除共享成員、把公開執行時改為指定成員，或重新設為**私有**時，Stellarsue 會先展示受影響的 AI 代理和活動執行，包括 AI 代理構建會話。確認後會解綁其他成員的這些 AI 代理，以 `runtime_access_revoked` 取消其排隊中、已排程、執行中、等待本地目錄和延遲中的執行，並暫停分配給這些 AI 代理的已啟用自動化。所有者和仍有權限的成員，其 AI 代理與執行不受影響。影響範圍變化時需要重新確認；遇到併發聊天寫入時可能需要重試。恢復工作時，請先將 AI 代理繫結到可用的執行時，再手動恢復已暫停的自動化。
 
 取消會保留聊天曆史，並在服務端儲存草稿和附件恢復資料。網頁端和桌面端沿用現有的草稿恢復入口；移動端暫未提供該入口。已開始但尚無輸出的執行，會等待守護程序確認取消或服務端收尾寬限期結束，再決定是否恢復輸入。已連線的守護程序透過常規檢查接收取消。電腦離線時，服務端仍會立即撤銷訪問，但本地程序可能繼續執行，直到重新連線並收到取消；服務端無法保證立即遠端停止。
 
@@ -296,11 +296,11 @@ Multica 將常駐程式使用者的 `hooks.json`（上限 32 MiB）複製到工�
 
 ## 自定義執行時配置
 
-在**執行時**頁面新增 **OpenAI 相容介面**，填入 Base URL、模型和 API Key。每個介面都有獨立的模型設定。Multica 守護程序負責排程，後端直接呼叫 Chat Completions 介面，金鑰留在伺服器端。直連模式僅支援文字。如需操作本機檔案或執行命令，請選擇獨立設定的 Codex 等 CLI 執行時。
+在**執行時**頁面新增 **OpenAI 相容介面**，填入 Base URL、模型和 API Key。每個介面都有獨立的模型設定。Stellarsue 守護程序負責排程，後端直接呼叫 Chat Completions 介面，金鑰留在伺服器端。直連模式僅支援文字。如需操作本機檔案或執行命令，請選擇獨立設定的 Codex 等 CLI 執行時。
 
 如果團隊使用內部 wrapper、固定版本的可執行檔案，或需要為一款相容工具追加固定引數，可以建立**自定義執行時配置**。
 
-自定義配置不增加新的通訊協議。建立時要選擇一種 Multica 已支援的協議族（工具的對接協議型別，見 [AI 程式設計工具對照](/providers)）；命令本身必須與該協議相容。
+自定義配置不增加新的通訊協議。建立時要選擇一種 Stellarsue 已支援的協議族（工具的對接協議型別，見 [AI 程式設計工具對照](/providers)）；命令本身必須與該協議相容。
 
 ### Task 執行時環境
 
@@ -314,8 +314,8 @@ Multica 將常駐程式使用者的 `hooks.json`（上限 32 MiB）複製到工�
 | `MULTICA_TASK_ID` | 當前 task 的 ID | **整合契約** |
 | `MULTICA_AGENT_ID` | 被指派 AI 代理的 ID | **整合契約** |
 | `MULTICA_WORKSPACE_ID` | task 所屬工作區的 ID | **整合契約** |
-| `MULTICA_SERVER_URL` | 守護程序選定的 Multica 服務地址 | **整合契約** |
-| `MULTICA_TASK_CONFIG_ROOT` | 私有的 task 本地 Multica CLI 配置根目錄 | 僅供參考 |
+| `MULTICA_SERVER_URL` | 守護程序選定的 Stellarsue 服務地址 | **整合契約** |
+| `MULTICA_TASK_CONFIG_ROOT` | 私有的 task 本地 Stellarsue CLI 配置根目錄 | 僅供參考 |
 | `MULTICA_TASK_WORKSPACES_ROOT` | 守護程序管理的 task 工作區根目錄 | 僅供參考 |
 | `MULTICA_AGENT_NAME` | 被指派 AI 代理的顯示名稱 | 僅供參考 |
 | `MULTICA_DAEMON_PORT` | 本地守護程序的健康檢查/API 埠，供 `multica repo checkout` 等僅限 task 的命令使用 | 僅供參考 |
@@ -335,7 +335,7 @@ Multica 將常駐程式使用者的 `hooks.json`（上限 32 MiB）複製到工�
 
 ### 透過密鑰管理工具啟動 [#secrets-managers]
 
-有些團隊會透過密鑰管理工具啟動 AI 代理，例如命令寫成 `doppler run -- claude`。密鑰管理工具在守護程序之後啟動，會用密鑰專案裡的值重建 AI 代理的環境。如果這個專案裡也存了 `MULTICA_TOKEN`（常見的是給腳本用的個人 `mul_` 權杖），它會覆蓋 task 權杖，task 裡所有 Multica CLI 呼叫都會失敗，報錯 `agent execution context requires MULTICA_TOKEN to be a task-scoped mat_ token`。CLI 發現 `MULTICA_TASK_ID` 旁邊是 `mul_` 權杖時，報錯會指向本節。
+有些團隊會透過密鑰管理工具啟動 AI 代理，例如命令寫成 `doppler run -- claude`。密鑰管理工具在守護程序之後啟動，會用密鑰專案裡的值重建 AI 代理的環境。如果這個專案裡也存了 `MULTICA_TOKEN`（常見的是給腳本用的個人 `mul_` 權杖），它會覆蓋 task 權杖，task 裡所有 Stellarsue CLI 呼叫都會失敗，報錯 `agent execution context requires MULTICA_TOKEN to be a task-scoped mat_ token`。CLI 發現 `MULTICA_TASK_ID` 旁邊是 `mul_` 權杖時，報錯會指向本節。
 
 讓守護程序注入的值優先：
 
@@ -363,19 +363,19 @@ Multica 將常駐程式使用者的 `hooks.json`（上限 32 MiB）複製到工�
 
 ### 引數的排列順序
 
-命令欄位裡填寫的內容會緊跟在可執行檔案之後，排在 Multica 追加的引數之前：
+命令欄位裡填寫的內容會緊跟在可執行檔案之後，排在 Stellarsue 追加的引數之前：
 
 ```text
-<你的命令> <你的固定引數> <Multica 的協議引數> <Agent 的自定義引數>
+<你的命令> <你的固定引數> <Stellarsue 的協議引數> <Agent 的自定義引數>
 ```
 
-帶子命令的 wrapper 靠這個順序工作。命令是 `ccms start q36` 時，工具先看到 `start q36`，在 Multica 的 `-p` 等引數到達之前選好子命令；這類 wrapper 只接受這一種順序。
+帶子命令的 wrapper 靠這個順序工作。命令是 `ccms start q36` 時，工具先看到 `start q36`，在 Stellarsue 的 `-p` 等引數到達之前選好子命令；這類 wrapper 只接受這一種順序。
 
 這裡的引數以前追加在最後。多數 flag 形式的命令在兩種位置下解析結果相同，但區分全域性 flag 和子命令 flag 的命令會在意位置。已經配置了帶固定引數的 profile 的，升級後請發起一次執行，確認它仍能正常啟動。
 
 另外：
 
-- **衝突時以 Multica 的值為準。** 如果固定引數設定了 Multica 也會設定的 flag，Multica 的值排在後面並最終生效。最典型的是：在 Agent 上選擇的模型會覆蓋 profile 裡固定的 `--model`。若要為所有人固定模型，請把 Agent 的模型欄位留空。
+- **衝突時以 Stellarsue 的值為準。** 如果固定引數設定了 Stellarsue 也會設定的 flag，Stellarsue 的值排在後面並最終生效。最典型的是：在 Agent 上選擇的模型會覆蓋 profile 裡固定的 `--model`。若要為所有人固定模型，請把 Agent 的模型欄位留空。
 - **協議關鍵 flag 會被忽略。** `-p`、`--output-format`、`--input-format`、`--permission-mode` 以及其他協議族的對應 flag 會從固定引數中被剔除，因為覆蓋它們會切斷 daemon 與工具之間的通訊。子命令和其他位置引數始終原樣傳遞。
 
 如果 Desktop 啟動的守護程序找不到終端裡能夠執行的命令，可以為當前電腦設定絕對路徑：
@@ -397,12 +397,12 @@ multica runtime profile unset-path <profile-id>
 
 ## Qoder Cloud Agents 遠端執行時
 
-Qoder Cloud Agents 透過遠端會話執行分配的任務。Multica 服務端管理橋接程序，重複使用現有守護程序任務協議，無需使用者啟動本地守護程序。
+Qoder Cloud Agents 透過遠端會話執行分配的任務。Stellarsue 服務端管理橋接程序，重複使用現有守護程序任務協議，無需使用者啟動本地守護程序。
 
 ### 準備工作
 
 - 需要工作區管理員權限。每個工作區只有一個 Qoder 連線。
-- 建立 Qoder 個人訪問令牌（PAT）、至少一個執行環境，以及要在 Qoder Cloud Agents 中使用的 AI 代理。模型、工具和 skill 都在 Qoder Cloud Agents 中的遠端 AI 代理上配置，不在 Multica 中配置。
+- 建立 Qoder 個人訪問令牌（PAT）、至少一個執行環境，以及要在 Qoder Cloud Agents 中使用的 AI 代理。模型、工具和 skill 都在 Qoder Cloud Agents 中的遠端 AI 代理上配置，不在 Stellarsue 中配置。
 - 自託管部署需在服務端設定 `MULTICA_VCS_SECRET_KEY`：一個 base64 編碼的 32 位元組金鑰，重啟前後必須保持不變。未設定時，**新增**選單中不會出現 Qoder Cloud Agents。
 
 ### 連線 Qoder
@@ -416,7 +416,7 @@ Qoder Cloud Agents 透過遠端會話執行分配的任務。Multica 服務端�
 
 ### 新增 AI 代理
 
-在執行時頁面開啟 Qoder Cloud Agents，點選**用它建立 AI 代理**；也可以照常建立 AI 代理並選擇 Qoder 執行時。在 AI 代理表單的 **遠端 AI 代理**中選擇遠端 AI 代理。已有 AI 代理可在**Qoder Cloud Agents** 標籤頁中修改關聯的 Qoder Cloud Agents AI 代理或預設倉庫。多個 Multica AI 代理可以共用同一個連線，各自關聯不同的 Qoder Cloud Agents AI 代理。
+在執行時頁面開啟 Qoder Cloud Agents，點選**用它建立 AI 代理**；也可以照常建立 AI 代理並選擇 Qoder 執行時。在 AI 代理表單的 **遠端 AI 代理**中選擇遠端 AI 代理。已有 AI 代理可在**Qoder Cloud Agents** 標籤頁中修改關聯的 Qoder Cloud Agents AI 代理或預設倉庫。多個 Stellarsue AI 代理可以共用同一個連線，各自關聯不同的 Qoder Cloud Agents AI 代理。
 
 連線憑證加密儲存，在工作區內共享。管理員管理連線，成員可以選擇可訪問的 Qoder Cloud Agents AI 代理。專案選擇倉庫和起始分支；建立編碼會話時，對應倉庫的令牌會傳給 Qoder Cloud Agents。儲存後的 PAT 不會返回瀏覽器。
 
@@ -426,7 +426,7 @@ Qoder Cloud Agents 透過遠端會話執行分配的任務。Multica 服務端�
 
 超出併發上限的任務會排隊等待。同一任務的後續執行會在上一會話空閒時繼續使用該 Qoder 會話。AI 代理可以設定預設倉庫，在任務所屬專案未繫結倉庫時使用。AI 代理會被要求以任務標識命名分支，並在 PR 標題前加上任務標識，以便 PR 自動關聯到任務。
 
-首版支援任務執行、聊天、擔任小隊隊長、透過 AI 代理建立任務、進度同步、取消和基於持久化記錄的恢復。模型、工具和 skill 在 Qoder 中配置。任務和聊天訊息裡的附件和圖片會交給遠端會話，包括 PDF 和 Office 文件，每個檔案不超過 5 MB；更大的檔案不會傳過去，AI 代理只知道有這些檔案。聊天中 AI 代理用 DeliverArtifacts 交付的檔案（每個不超過 10 MB）會作為附件隨回覆發出。暫不支援本地目錄，也不支援從 Multica 建立遠端 Qoder Cloud Agents AI 代理。執行時頁面分別展示遠端執行時和電腦。
+首版支援任務執行、聊天、擔任小隊隊長、透過 AI 代理建立任務、進度同步、取消和基於持久化記錄的恢復。模型、工具和 skill 在 Qoder 中配置。任務和聊天訊息裡的附件和圖片會交給遠端會話，包括 PDF 和 Office 文件，每個檔案不超過 5 MB；更大的檔案不會傳過去，AI 代理只知道有這些檔案。聊天中 AI 代理用 DeliverArtifacts 交付的檔案（每個不超過 10 MB）會作為附件隨回覆發出。暫不支援本地目錄，也不支援從 Stellarsue 建立遠端 Qoder Cloud Agents AI 代理。執行時頁面分別展示遠端執行時和電腦。
 
 獨立橋接程序的配置與限制見 [Qoder runtime README](https://github.com/multica-ai/multica/blob/main/server/cmd/qoder-runtime/README.md)。
 
@@ -437,7 +437,7 @@ Qoder Cloud Agents 透過遠端會話執行分配的任務。Multica 服務端�
 1. 執行 `multica daemon status`，確認守護程序已經啟動。
 2. 執行 `multica daemon logs -f`，檢視登入、網路或工具檢測錯誤。
 3. 在同一執行環境中執行 `command -v <工具命令>`，確認守護程序能夠找到它。
-4. 開啟 Multica 的**執行時**頁面，檢查目標電腦和對應的 AI 程式設計工具是否顯示線上。
+4. 開啟 Stellarsue 的**執行時**頁面，檢查目標電腦和對應的 AI 程式設計工具是否顯示線上。
 5. 工具剛安裝、路徑剛修改或配置剛更新時，執行 `multica daemon restart`。
 
 仍未解決時，參見[故障排查](/troubleshooting)。

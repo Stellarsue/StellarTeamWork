@@ -13,7 +13,7 @@ import {
   agentListOptions,
   squadListOptions,
 } from "@multica/core/workspace/queries";
-import { MulticaStarRow } from "@multica/ui/components/common/multica-graphics";
+import { StellarsueStarRow } from "@multica/ui/components/common/multica-graphics";
 import { Button } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
 import { cn } from "@multica/ui/lib/utils";
@@ -58,7 +58,7 @@ export function AgentCreatedPage({ agentId }: { agentId: string }) {
         <div className="m-auto w-full max-w-xl">
           <div aria-hidden="true" className="relative mb-10 h-36 overflow-hidden rounded-xl bg-multica-ink">
             {stars && agent ? (
-              <MulticaStarRow
+              <StellarsueStarRow
                 count={stars}
                 join
                 delay={0.2}

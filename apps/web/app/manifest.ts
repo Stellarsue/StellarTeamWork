@@ -15,8 +15,8 @@ export const PWA_START_URL = "/inbox";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Multica",
-    short_name: "Multica",
+    name: "Stellarsue",
+    short_name: "Stellarsue",
     start_url: PWA_START_URL,
     scope: "/",
     display: "standalone",

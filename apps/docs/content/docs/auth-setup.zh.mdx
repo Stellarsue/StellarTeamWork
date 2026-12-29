@@ -6,7 +6,7 @@ description: 配置邮箱验证码、Google 登录、新用户注册范围与实
 import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-Multica 默认使用邮箱验证码登录，也可以增加 Google OAuth。注册限制只决定是否允许创建新账号；除非同时配置了全实例访问白名单 `ACCESS_ALLOWED_EMAILS`，否则已有用户始终可以再次登录。
+Stellarsue 默认使用邮箱验证码登录，也可以增加 Google OAuth。注册限制只决定是否允许创建新账号；除非同时配置了全实例访问白名单 `ACCESS_ALLOWED_EMAILS`，否则已有用户始终可以再次登录。
 
 ## 账户密码登录
 
@@ -14,9 +14,11 @@ Multica 默认使用邮箱验证码登录，也可以增加 Google OAuth。注�
 
 工作区的 owner 和 admin 也可以在**设置 → 用户管理 → 账号管理**中创建其他用户名和密码账号。这些账号会以哈希密码写入数据库，创建后即可登录。只有 owner 和 admin 可以打开这个页面。
 
+当注册开放时，登录页会显示**注册账号**。用户输入账号和密码后即可立即完成注册并登录，无需发送邮件。该入口同样遵循 `ALLOW_SIGNUP`、`ALLOWED_EMAILS` 和 `ALLOWED_EMAIL_DOMAINS` 的限制。
+
 ## 邮箱验证码
 
-用户输入邮箱后，Multica 会发送一个 6 位验证码（每个邮箱每 60 秒最多发送一次；重新申请会使此前未使用的验证码失效）。验证码 10 分钟内有效，单次验证码最多允许 5 次校验尝试；同一邮箱跨验证码连续失败 10 次后会锁定验证 15 分钟。验证码以绑定邮箱的 HMAC-SHA256 摘要存储（通过 `MULTICA_VERIFICATION_CODE_SECRET` 计算，未设置时从 `JWT_SECRET` 派生）。验证成功后浏览器获得登录 cookie。
+用户输入邮箱后，Stellarsue 会发送一个 6 位验证码（每个邮箱每 60 秒最多发送一次；重新申请会使此前未使用的验证码失效）。验证码 10 分钟内有效，单次验证码最多允许 5 次校验尝试；同一邮箱跨验证码连续失败 10 次后会锁定验证 15 分钟。验证码以绑定邮箱的 HMAC-SHA256 摘要存储（通过 `MULTICA_VERIFICATION_CODE_SECRET` 计算，未设置时从 `JWT_SECRET` 派生）。验证成功后浏览器获得登录 cookie。
 
 邮件可以通过 Resend 或 SMTP 发送。两者同时配置时，`SMTP_HOST` 优先。
 
@@ -67,7 +69,7 @@ SMTP_FROM_EMAIL=noreply@example.com
 | STARTTLS | `SMTP_PORT=587`，默认会在服务器支持时升级 TLS |
 | 隐式 TLS | 设置 `SMTP_TLS=implicit`，或设置 `SMTP_PORT=465` 并留空 `SMTP_TLS` |
 
-留空 `SMTP_USERNAME` 可跳过认证。远程中继需要认证时，请使用 TLS。如果中继声明支持 `LOGIN` 但未列出 `PLAIN`，Multica 会直接用 `LOGIN`。否则先用 `PLAIN`，仅当中继明确拒绝这种认证方式且支持 `LOGIN` 时才改用 `LOGIN` 重试。密码错误不会触发重试。
+留空 `SMTP_USERNAME` 可跳过认证。远程中继需要认证时，请使用 TLS。如果中继声明支持 `LOGIN` 但未列出 `PLAIN`，Stellarsue 会直接用 `LOGIN`。否则先用 `PLAIN`，仅当中继明确拒绝这种认证方式且支持 `LOGIN` 时才改用 `LOGIN` 重试。密码错误不会触发重试。
 
 如果没有设置 `SMTP_FROM_EMAIL`，会回退到 `RESEND_FROM_EMAIL`。私有 CA 或自签证书需要把 CA 加入容器信任库；`SMTP_TLS_INSECURE=true` 会跳过证书校验，只应在可信内网中临时使用。
 
@@ -108,7 +110,7 @@ MULTICA_DEV_VERIFICATION_CODE=888888
 </Step>
 <Step>
 
-把 Multica 前端的回调地址加入 **Authorized redirect URIs**：
+把 Stellarsue 前端的回调地址加入 **Authorized redirect URIs**：
 
 ```text
 https://multica.example.com/auth/callback

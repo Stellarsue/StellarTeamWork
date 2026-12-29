@@ -1,9 +1,9 @@
 {
   "name": "@multica/desktop",
-  "productName": "Multica",
+  "productName": "Stellarsue",
   "version": "0.17.0",
   "private": true,
-  "description": "Multica Desktop — native desktop client for Multica.",
+  "description": "Stellarsue Desktop — native desktop client for Stellarsue.",
   "homepage": "https://multica.ai",
   "repository": {
     "type": "git",
@@ -11,18 +11,19 @@
     "directory": "apps/desktop"
   },
   "author": {
-    "name": "Multica",
+    "name": "Stellarsue",
     "email": "support@multica.ai"
   },
   "license": "SEE LICENSE IN ../../LICENSE",
   "main": "./out/main/index.js",
   "scripts": {
     "bundle-cli": "node scripts/bundle-cli.mjs",
+    "bundle-local-codex-agent": "node scripts/bundle-local-codex-agent.mjs",
     "bundle-voice-engine": "node scripts/bundle-voice-engine.mjs",
     "brand-dev-electron": "node scripts/brand-dev-electron.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:staging": "node scripts/dev.mjs --mode staging",
-    "build": "pnpm run bundle-cli && pnpm run bundle-voice-engine && electron-vite build",
+    "build": "pnpm run bundle-cli && pnpm run bundle-local-codex-agent && pnpm run bundle-voice-engine && electron-vite build",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "pnpm run typecheck:node && pnpm run typecheck:web",

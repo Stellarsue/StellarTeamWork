@@ -127,6 +127,17 @@ async function openMenuLayout(index: number): Promise<string[]> {
 const agentAuthor = { actor_type: "agent", actor_id: "agent-1" } as const;
 
 describe("CommentCard — actions menu layout", () => {
+  it("renders the thread on the page surface without card chrome", () => {
+    const { container } = renderThread(comment("root", null), []);
+
+    expect(container.querySelector('[data-mc="comment"]')).toHaveClass(
+      "border-0",
+      "rounded-none",
+      "bg-transparent",
+      "shadow-none",
+    );
+  });
+
   it("groups the author's root menu as respond, act, share, delete", async () => {
     renderThread(comment("root", null), []);
 

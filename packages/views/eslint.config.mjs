@@ -91,7 +91,7 @@ export default [
   },
   {
     // The dev toolbar only exists in development builds and speaks to the
-    // people building Multica, so its copy is not translated. Features declare
+    // people building Stellarsue, so its copy is not translated. Features declare
     // their toolbar actions in a `dev-actions.ts` beside their own code.
     files: ["dev-toolbar/**/*.{ts,tsx}", "**/dev-actions.ts"],
     ignores: ["**/*.test.{ts,tsx}", "test/**"],

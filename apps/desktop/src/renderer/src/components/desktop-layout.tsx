@@ -581,7 +581,10 @@ export function DesktopShell() {
             className="flex-1 bg-app-shell [--sidebar-wrapper-fill:var(--app-shell)]"
           >
             <UpdatePromptProvider>
-              <AppShellProvider renderedPathname={renderedPathname}>
+              <AppShellProvider
+                renderedPathname={renderedPathname}
+                localCodexHref={slug ? paths.workspace(slug).localCodex() : undefined}
+              >
                 <ShellRouteDataPrefetch>
                   {slug && <GlobalShortcuts />}
                   {slug && (

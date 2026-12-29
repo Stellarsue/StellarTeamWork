@@ -137,7 +137,7 @@ function MenuItem({
 
 /** Names in the art: proper nouns that read the same in every locale. */
 const SAMPLE = {
-  author: "Multica",
+  author: "Stellarsue",
   machine: "MacBook Pro",
   webApp: "Web app",
   desktopApp: "Desktop app",
@@ -1000,9 +1000,9 @@ function BlockEditingArt() {
   );
 }
 
-/* ── Multica MCP: the endpoint URL, and a comment an MCP client posted ── */
+/* ── Stellarsue MCP: the endpoint URL, and a comment an MCP client posted ── */
 
-function MulticaMcpArt() {
+function StellarsueMcpArt() {
   const { t } = useT("settings");
   const { t: tIssues } = useT("issues");
   return (
@@ -1292,7 +1292,7 @@ export const ISSUE_RELATIONS_HERO: WhatsNewHero = { ground: "ice", Art: IssueRel
 export const DOCS_HERO: WhatsNewHero = { ground: "brand", Art: DocsArt };
 export const PINNED_COMMENTS_HERO: WhatsNewHero = { ground: "orange", Art: PinnedCommentsArt };
 export const BLOCK_EDITING_HERO: WhatsNewHero = { ground: "lime", Art: BlockEditingArt };
-export const MULTICA_MCP_HERO: WhatsNewHero = { ground: "ice", Art: MulticaMcpArt };
+export const MULTICA_MCP_HERO: WhatsNewHero = { ground: "ice", Art: StellarsueMcpArt };
 export const WORKFLOW_ROUTING_HERO: WhatsNewHero = { ground: "brand", Art: WorkflowRoutingArt };
 export const BILLING_HERO: WhatsNewHero = { ground: "lime", Art: BillingPlansArt };
 export const AGENT_QUESTIONS_HERO: WhatsNewHero = { ground: "orange", Art: AgentQuestionArt };

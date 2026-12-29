@@ -125,7 +125,7 @@ func localCodexHandler(config localCodexConfig) http.Handler {
 				http.Error(w, "Sign in", http.StatusUnauthorized)
 				return
 			}
-			// Browser requests from the remote Multica app carry the short-lived
+			// Browser requests from the remote Stellarsue app carry the short-lived
 			// gateway bearer directly. The device cookie remains the credential
 			// for the legacy standalone local page.
 			if r.Header.Get("Authorization") == "" {
@@ -196,11 +196,11 @@ func readSecret(path string) string {
 
 func defaultDataDir() string {
 	if base := os.Getenv("LOCALAPPDATA"); base != "" {
-		return filepath.Join(base, "Multica", "LocalCodex")
+		return filepath.Join(base, "Stellarsue", "LocalCodex")
 	}
 	base, err := os.UserConfigDir()
 	if err != nil {
 		base = os.TempDir()
 	}
-	return filepath.Join(base, "Multica", "LocalCodex")
+	return filepath.Join(base, "Stellarsue", "LocalCodex")
 }

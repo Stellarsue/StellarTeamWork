@@ -47,6 +47,7 @@ export type RouteIconName =
 
 /** i18n label key (under the `layout.nav` namespace) for a page. */
 export type NavLabelKey =
+  | "local_codex"
   | "inbox"
   | "chat"
   | "accounting"
@@ -145,6 +146,7 @@ export const DEFAULT_ROUTE_ICON_NAME: RouteIconName = "ListTodo";
 export function resolveRouteIconName(path: string): RouteIconName {
   const pathname = path.split(/[?#]/)[0] ?? "";
   const segment = pathname.split("/").filter(Boolean)[1] ?? "";
+  if (segment === "local-codex") return "MessageSquare";
   const page = pageForSegment(segment);
   return page ? WORKSPACE_PAGES[page].icon : DEFAULT_ROUTE_ICON_NAME;
 }

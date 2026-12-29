@@ -48,13 +48,13 @@ func backendRequestURL(path string) string {
 }
 
 const page = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>登录 Multica</title><link rel="icon" href="/favicon.svg">
+<title>登录 Stellarsue</title><link rel="icon" href="/favicon.svg">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#19191b;background:#fafafa;font:15px system-ui,sans-serif;display:grid;min-height:100svh;place-items:center}
 main{width:min(360px,90vw);text-align:center;background:white;border:1px solid #e7e7e7;border-radius:16px;padding:36px 28px;box-shadow:0 4px 20px #00000005}
 h1{font-size:23px;letter-spacing:-.5px;margin:12px 0 8px}p{color:#68686e;margin:0 0 24px;font-size:14px;line-height:1.6}
 button{font:inherit;cursor:pointer;border:none;border-radius:9px;background:#141416;color:white;padding:11px;width:100%}button:hover{background:#303035}
-</style><main><img src="/favicon.svg" alt="Multica" width="44" height="44"><h1>登录 Multica</h1>
+</style><main><img src="/favicon.svg" alt="Stellarsue" width="44" height="44"><h1>登录 Stellarsue</h1>
 <p>使用这台电脑上的本地账号</p><form method="post"><button>进入工作台</button></form></main></html>`
 
 func auth(r *http.Request, path string, body map[string]string) (int, []string) {
@@ -101,7 +101,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Forbidden", 403)
 		return
 	}
-	// Only the server supplies the account. Keep Multica's session issuance and rate limits.
+	// Only the server supplies the account. Keep Stellarsue's session issuance and rate limits.
 	status, _ := auth(r, "send-code", map[string]string{"email": email})
 	if status != 200 && status != 429 {
 		show(w, 503, "本地登录服务暂时不可用，请稍后重试。")
@@ -138,7 +138,7 @@ func main() {
 		if addr == "" {
 			addr = "127.0.0.1:47362"
 		}
-		log.Printf("Multica local Codex gateway listening on http://%s", addr)
+		log.Printf("Stellarsue local Codex gateway listening on http://%s", addr)
 		server := http.Server{Addr: addr, Handler: codexHandler(), ReadHeaderTimeout: 10 * time.Second}
 		log.Fatal(server.ListenAndServe())
 	}

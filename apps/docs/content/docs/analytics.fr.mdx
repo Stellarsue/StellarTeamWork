@@ -12,7 +12,7 @@ La page **Statistiques** de la barre latérale regroupe la consommation des agen
 
 La page a deux onglets, **Consommation** et **Erreurs**, qui partagent les filtres en haut à droite :
 
-- **Période** : `1d`, `7d`, `30d` (par défaut), `90d`, `180d`, `365d`. `1d` signifie aujourd'hui, à partir de minuit dans votre fuseau horaire, et non les dernières 24 heures. Sur Multica Cloud, les périodes proposées dépendent du forfait ; voir [Forfaits et facturation](/billing#analytics-history).
+- **Période** : `1d`, `7d`, `30d` (par défaut), `90d`, `180d`, `365d`. `1d` signifie aujourd'hui, à partir de minuit dans votre fuseau horaire, et non les dernières 24 heures. Sur Stellarsue Cloud, les périodes proposées dépendent du forfait ; voir [Forfaits et facturation](/billing#analytics-history).
 - **Projet** : **Tous les projets** par défaut. Avec un projet sélectionné, seules les exécutions des tâches de ce projet comptent ; celles qui n'appartiennent à aucune tâche, comme les exécutions de chat, sont exclues.
 - **Attribution** (affiché dès que l'espace de travail contient des squads) : **Toute attribution** par défaut. Choisissez **Agents autonomes uniquement** pour voir les exécutions qui ne passent par aucun squad, ou sélectionnez un squad précis pour limiter tous les graphiques, indicateurs et listes des deux onglets à ce squad — y compris les exécutions de son leader, les exécutions déléguées à ses membres et celles des sous-tâches créées par le squad.
 
@@ -77,7 +77,7 @@ Pour le sens de chaque code et la manière de le traiter, voir [Exécutions · R
 
 Tous les coûts affichés dans Statistiques sont des estimations en USD, pas une facture de l'outil de codage IA ni du fournisseur de modèle :
 
-- Multica embarque une table des tarifs publiés des modèles, avec un prix par million de tokens pour l'entrée, la sortie, la lecture et l'écriture de cache, qu'il multiplie par les tokens transmis.
+- Stellarsue embarque une table des tarifs publiés des modèles, avec un prix par million de tokens pour l'entrée, la sortie, la lecture et l'écriture de cache, qu'il multiplie par les tokens transmis.
 - Quand l'outil de codage IA communique son propre coût (c'est le cas de Grok Build, par exemple), ce chiffre est repris tel quel au lieu d'une estimation.
 - Les tokens des modèles absents de la table sont comptés, mais leur coût vaut $0. Vous pouvez [définir des tarifs personnalisés](#tarifs-personnalisés) pour ces modèles depuis la consommation d'un runtime.
 - Certains modèles appliquent un tarif plus élevé au-delà d'une certaine longueur de prompt. Les données agrégées ne disent pas quelle était la longueur de chaque requête, tout est donc compté au tarif standard, et ces exécutions peuvent être sous-estimées.

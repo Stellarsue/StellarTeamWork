@@ -46,7 +46,7 @@ vi.mock("@multica/core/paths", () => ({
 }));
 
 vi.mock("@multica/ui/components/common/multica-icon", () => ({
-  MulticaIcon: () => <div data-testid="workspace-loading" />,
+  StellarsueIcon: () => <div data-testid="workspace-loading" />,
 }));
 
 vi.mock("@multica/views/modals/registry", () => ({

@@ -373,10 +373,10 @@ const desktopAPI = {
   /** Read the latest commits from a local project directory. */
   getGitHistory: (path: string, limit?: number) =>
     ipcRenderer.invoke("local-directory:git-history", path, limit),
-  /** Check whether the local gh CLI has already starred Multica. */
+  /** Check whether the local gh CLI has already starred Stellarsue. */
   checkGithubStar: (): Promise<GithubStarCheckResult> =>
     ipcRenderer.invoke(GITHUB_STAR_CHECK_CHANNEL),
-  /** Star Multica directly through the user's local gh CLI. */
+  /** Star Stellarsue directly through the user's local gh CLI. */
   starGithubRepo: (): Promise<GithubStarActionResult> =>
     ipcRenderer.invoke(GITHUB_STAR_STAR_CHANNEL),
   /** Read every theme in the themes folder, and start watching it. */

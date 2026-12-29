@@ -16,7 +16,9 @@ import {
 describe("workspace page coverage", () => {
   // `root` aliases `issues` (same segment) and is never rendered as its own
   // nav item; the parameterized detail routes are resources, not pages.
-  const EXCLUDED_METHODS = new Set(["root"]);
+  // Local Codex is a standalone transcript page. It has a tab presentation
+  // and workspace route, but is intentionally omitted from the app rail.
+  const EXCLUDED_METHODS = new Set(["root", "localCodex"]);
   const KNOWN_SEGMENTS = new Set(
     (Object.keys(WORKSPACE_PAGES) as WorkspacePageKey[]).map(
       (k) => WORKSPACE_PAGES[k].segment,
@@ -62,6 +64,7 @@ describe("resolveRouteIconName", () => {
     expect(resolveRouteIconName("/acme/squads")).toBe("Users");
     expect(resolveRouteIconName("/acme/usage")).toBe("BarChart3");
     expect(resolveRouteIconName("/acme/my-issues")).toBe("CircleUser");
+    expect(resolveRouteIconName("/acme/local-codex")).toBe("MessageSquare");
   });
 
   it("gives sub-routes their parent page icon (sidebar semantics)", () => {

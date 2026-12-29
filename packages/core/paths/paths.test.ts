@@ -24,6 +24,7 @@ describe("paths.workspace(slug)", () => {
     expect(ws.chatSession("session one")).toBe(
       "/acme/chat?session=session%20one",
     );
+    expect(ws.localCodex()).toBe("/acme/local-codex");
     expect(ws.myIssues()).toBe("/acme/my-issues");
     expect(ws.runtimes()).toBe("/acme/runtimes");
     expect(ws.runtimeSettings("machine/runtime", "runtime one")).toBe(
