@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Coins, Pencil, Plus, Send, Settings2, Tag } from "@multica/ui/icons";
+import { BarChart3, CalendarDays, ChevronDown, Coins, Pencil, Plus, Send, Settings2, Tag } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@multica/ui/components/ui/collapsible";
 import { Input } from "@multica/ui/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@multica/ui/components/ui/dialog";
+import { SegmentedToggle } from "../common/segmented-toggle";
 import { toast } from "sonner";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { isImeComposing } from "@multica/core/utils";
@@ -62,12 +64,103 @@ function parseExpenseMessage(value: string) {
   return { amount, note: note || "未填写说明", category, payment_method };
 }
 
-function formatMoney(value: string) {
+function formatMoney(value: string | number) {
   return new Intl.NumberFormat("zh-CN", { style: "currency", currency: CURRENCY }).format(Number(value));
 }
 
 function currentMonth() {
   return new Date().toISOString().slice(0, 7);
+}
+
+function monthDates(month: string) {
+  const [yearText, monthText] = month.split("-");
+  const year = Number(yearText);
+  const monthNumber = Number(monthText);
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  return Array.from({ length: daysInMonth }, (_, index) => {
+    const day = String(index + 1).padStart(2, "0");
+    return `${month}-${day}`;
+  });
+}
+
+function formatChartDate(date: string) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
+const CHART_WIDTH = 560;
+const CHART_HEIGHT = 230;
+const CHART_PADDING = { top: 16, right: 16, bottom: 34, left: 58 };
+
+function AccountingTimeChart({ data }: { data: Array<{ date: string; amount: number }> }) {
+  const plotWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
+  const plotHeight = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
+  const maxAmount = Math.max(...data.map((point) => point.amount), 1);
+  const points = data.map((point, index) => {
+    const x = data.length === 1
+      ? CHART_PADDING.left + plotWidth / 2
+      : CHART_PADDING.left + (index / (data.length - 1)) * plotWidth;
+    const y = CHART_PADDING.top + plotHeight - (point.amount / maxAmount) * plotHeight;
+    return { ...point, x, y };
+  });
+  const line = points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+  const labelIndexes = [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1])];
+  const yTicks = [0, maxAmount / 2, maxAmount];
+
+  return (
+    <figure className="space-y-1" aria-label="按时间查看每日支出折线图">
+      <svg
+        viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+        className="h-56 w-full overflow-visible"
+        role="img"
+      >
+        {yTicks.map((value) => {
+          const y = CHART_PADDING.top + plotHeight - (value / maxAmount) * plotHeight;
+          return (
+            <g key={value}>
+              <line
+                x1={CHART_PADDING.left}
+                y1={y}
+                x2={CHART_WIDTH - CHART_PADDING.right}
+                y2={y}
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+                vectorEffect="non-scaling-stroke"
+              />
+              <text x={CHART_PADDING.left - 8} y={y + 4} textAnchor="end" fill="var(--muted-foreground)" fontSize="11">
+                {formatMoney(value)}
+              </text>
+            </g>
+          );
+        })}
+        <polyline
+          points={line}
+          fill="none"
+          stroke="var(--brand)"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        {points.map((point) => (
+          <circle key={point.date} cx={point.x} cy={point.y} r={2.5} fill="var(--brand)">
+            <title>{`${formatChartDate(point.date)} ${formatMoney(point.amount)}`}</title>
+          </circle>
+        ))}
+        {labelIndexes.map((index) => {
+          const point = points[index]!;
+          return (
+            <text key={point.date} x={point.x} y={CHART_HEIGHT - 8} textAnchor="middle" fill="var(--muted-foreground)" fontSize="11">
+              {formatChartDate(point.date)}
+            </text>
+          );
+        })}
+      </svg>
+    </figure>
+  );
 }
 
 export function AccountingPage() {
@@ -76,6 +169,8 @@ export function AccountingPage() {
   const [draft, setDraft] = useState("");
   const [categoryOverride, setCategoryOverride] = useState("");
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [summaryView, setSummaryView] = useState<"category" | "time">("category");
+  const [entriesOpen, setEntriesOpen] = useState(false);
   const [categorySettingsOpen, setCategorySettingsOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [editingEntry, setEditingEntry] = useState<AccountingEntry | null>(null);
@@ -116,6 +211,14 @@ export function AccountingPage() {
     () => Object.entries(byCategory ?? {}).sort(([, first], [, second]) => Number(second) - Number(first)),
     [byCategory],
   );
+  const dailySummary = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const entry of entries) {
+      const date = new Date(entry.occurred_at).toISOString().slice(0, 10);
+      totals.set(date, (totals.get(date) ?? 0) + Number(entry.amount));
+    }
+    return monthDates(month).map((date) => ({ date, amount: totals.get(date) ?? 0 }));
+  }, [entries, month]);
 
   const submit = async () => {
     if (!parsed) {
@@ -264,34 +367,40 @@ export function AccountingPage() {
               {parsed && <p className="mt-2 break-words text-caption leading-5 text-muted-foreground">识别为 {formatMoney(parsed.amount)} · {selectedCategory} · {parsed.payment_method || "支付方式待补充"} · {parsed.note}</p>}
             </div>
 
-            <div className="rounded-2xl border bg-surface-raised">
-              <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5 sm:py-4">
-                <div><h2 className="font-semibold">{month} 消费记录</h2><p className="mt-0.5 text-caption text-muted-foreground">按消费时间倒序</p></div>
-              </div>
-              {entries.length === 0 ? (
-                <div className="px-4 py-12 text-center text-body text-muted-foreground sm:px-5">还没有记录，先发送一笔消费吧。</div>
-              ) : (
-                <ul className="divide-y">
-                  {entries.map((entry) => (
-                    <li key={entry.id} className="flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Tag className="size-4" /></div>
-                      <div className="min-w-0 flex-1"><p className="truncate text-body font-medium">{entry.note}</p><p className="mt-0.5 text-caption text-muted-foreground">{entry.category || "其他"} · {new Date(entry.occurred_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</p></div>
-                      <span className="shrink-0 text-body font-semibold tabular-nums">{formatMoney(entry.amount)}</span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="shrink-0"
-                        aria-label={`编辑消费记录：${entry.note}`}
-                        onClick={() => openEdit(entry)}
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <Collapsible open={entriesOpen} onOpenChange={setEntriesOpen} className="rounded-2xl border bg-surface-raised">
+              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5 sm:py-4">
+                <div className="min-w-0">
+                  <h2 className="font-semibold">{month} 消费记录</h2>
+                  <p className="mt-0.5 text-caption text-muted-foreground">按消费时间倒序 · {entries.length} 笔</p>
+                </div>
+                <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground transition-transform duration-[180ms] ease-ui-out motion-reduce:transition-none ${entriesOpen ? "rotate-180" : ""}`} />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="border-t">
+                {entries.length === 0 ? (
+                  <div className="px-4 py-12 text-center text-body text-muted-foreground sm:px-5">还没有记录，先发送一笔消费吧。</div>
+                ) : (
+                  <ul className="divide-y">
+                    {entries.map((entry) => (
+                      <li key={entry.id} className="flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Tag className="size-4" /></div>
+                        <div className="min-w-0 flex-1"><p className="truncate text-body font-medium">{entry.note}</p><p className="mt-0.5 text-caption text-muted-foreground">{entry.category || "其他"} · {new Date(entry.occurred_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</p></div>
+                        <span className="shrink-0 text-body font-semibold tabular-nums">{formatMoney(entry.amount)}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="shrink-0"
+                          aria-label={`编辑消费记录：${entry.note}`}
+                          onClick={() => openEdit(entry)}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CollapsibleContent>
+            </Collapsible>
             <p className="px-1 pb-2 text-caption leading-5 text-muted-foreground">记录会按工作区和账号隔离保存。建议补充分类、支付方式和消费地点，月底分析会更准确。</p>
           </div>
         </div>
@@ -299,9 +408,18 @@ export function AccountingPage() {
       <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{month} 消费类别统计</DialogTitle>
-            <DialogDescription>按消费类别查看本月支出金额和占比。</DialogDescription>
+            <DialogTitle>{month} 消费统计分析</DialogTitle>
+            <DialogDescription>{summaryView === "category" ? "按消费类别查看本月支出金额和占比。" : "按日期查看本月每日支出变化。"}</DialogDescription>
           </DialogHeader>
+          <SegmentedToggle
+            value={summaryView}
+            onChange={setSummaryView}
+            options={[
+              ["category", <><BarChart3 className="size-3.5" />按类别</>],
+              ["time", <><CalendarDays className="size-3.5" />按时间</>],
+            ]}
+            buttonClassName="px-3 py-1.5 text-caption"
+          />
           <div className="rounded-xl border bg-muted/30 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
@@ -311,8 +429,10 @@ export function AccountingPage() {
               <span className="text-body text-muted-foreground">共 {summary?.count ?? 0} 笔</span>
             </div>
           </div>
-          {categorySummary.length === 0 ? (
-            <div className="rounded-xl border border-dashed px-4 py-10 text-center text-body text-muted-foreground">记下一笔消费后，这里会显示类别统计。</div>
+          {entries.length === 0 ? (
+            <div className="rounded-xl border border-dashed px-4 py-10 text-center text-body text-muted-foreground">记下一笔消费后，这里会显示统计分析。</div>
+          ) : summaryView === "time" ? (
+            <AccountingTimeChart data={dailySummary} />
           ) : (
             <div className="space-y-4">
               {categorySummary.map(([category, amount]) => {
