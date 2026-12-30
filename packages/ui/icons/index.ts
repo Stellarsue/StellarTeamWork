@@ -37,6 +37,7 @@ export const BellOff = /* @__PURE__ */ createIcon("BellOff", glyph.BellOff);
 export const BellRing = /* @__PURE__ */ createIcon("BellRing", glyph.BellRing);
 export const Blocks = /* @__PURE__ */ createIcon("Blocks", glyph.Blocks);
 export const Bold = /* @__PURE__ */ createIcon("Bold", glyph.Bold);
+export const Bolt = /* @__PURE__ */ createIcon("Bolt", glyph.Bolt);
 export const BookCheck = /* @__PURE__ */ createIcon("BookCheck", glyph.BookCheck);
 export const BookOpen = /* @__PURE__ */ createIcon("BookOpen", glyph.BookOpen);
 export const BookOpenText = /* @__PURE__ */ createIcon("BookOpenText", glyph.BookOpenText);

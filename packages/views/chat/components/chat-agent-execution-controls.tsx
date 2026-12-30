@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { RotateCcw, SlidersHorizontal, Sparkles } from "@multica/ui/icons";
+import { Bolt, RotateCcw, SlidersHorizontal } from "@multica/ui/icons";
 import { Slider } from "@multica/ui/components/ui/slider";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { cn } from "@multica/ui/lib/utils";
@@ -35,14 +35,9 @@ import {
 import { runtimeModelOptions } from "../../agents/components/runtime-model-options";
 import { useExecutionControls } from "../../agents/components/inspector/use-execution-controls";
 import { useT } from "../../i18n";
+import "./chat-agent-execution-controls.css";
 
-const REASONING_ACCENT =
-  "color-mix(in oklab, var(--brand) 45%, var(--destructive) 55%)";
-const REASONING_TRACK = [
-  "radial-gradient(circle, color-mix(in srgb, var(--brand-foreground) 78%, transparent) 0 1px, transparent 1.5px)",
-  "radial-gradient(circle, color-mix(in srgb, var(--brand-foreground) 55%, transparent) 0 1px, transparent 1.5px)",
-  `linear-gradient(90deg, var(--brand) 0%, ${REASONING_ACCENT} 100%)`,
-].join(", ");
+const REASONING_ACCENT = "var(--chat-reasoning-accent)";
 
 /**
  * Compact execution settings for the chat composer. The values are agent
@@ -164,11 +159,11 @@ function ChatAgentExecutionControlsInner({
         align="end"
         sideOffset={8}
         aria-label={settingsLabel}
-        className="w-[19.5rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-3xl border border-surface-border bg-surface-raised p-0 shadow-floating"
+        className="w-[17.5rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-3xl border border-surface-border bg-surface-raised p-0 shadow-floating"
       >
-        <div className="relative flex min-w-0 flex-col items-center gap-1 px-12 pb-3 pt-3.5">
-          <Sparkles
-            className="absolute left-4 top-4 size-4"
+        <div className="relative flex min-w-0 flex-col items-center gap-0.5 px-12 pb-2 pt-3">
+          <Bolt
+            className="absolute left-4 top-3.5 size-4"
             style={{ color: REASONING_ACCENT }}
             aria-hidden="true"
           />
@@ -180,16 +175,15 @@ function ChatAgentExecutionControlsInner({
                 thinking_level: "",
               }, updateFailureMessage);
             }}
-            className="absolute right-2.5 top-2.5 size-8 text-muted-foreground"
+            className="absolute right-2.5 top-1.5 size-8 text-muted-foreground"
           >
             <RotateCcw className="size-4" />
           </IconButton>
           <span
             className={cn(
-              "max-w-full truncate text-title-sm font-semibold leading-6",
-              !thinkingValue && "text-muted-foreground",
+              "max-w-full truncate text-title-sm font-semibold leading-5",
+              thinkingValue ? "chat-reasoning-accent" : "text-muted-foreground",
             )}
-            style={thinkingValue ? { color: REASONING_ACCENT } : undefined}
           >
             {selectedThinkingLabel}
           </span>
@@ -204,7 +198,7 @@ function ChatAgentExecutionControlsInner({
             onChange={changeModel}
           />
         </div>
-        <div className="px-4 pb-5 pt-1">
+        <div className="px-3 pb-3.5 pt-0.5">
           <ChatThinkingSlider
             label={thinkingLabel}
             provider={runtime.provider}
@@ -311,16 +305,7 @@ function ThinkingSliderField({
   };
 
   return (
-    <div className={cn("relative py-2", !canEdit && "opacity-60")}>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 rounded-full"
-        style={{
-          backgroundImage: REASONING_TRACK,
-          backgroundSize: "34px 100%, 53px 100%, 100% 100%",
-          backgroundPosition: "0 0, 13px 0, 0 0",
-        }}
-      />
+    <div className={cn("relative py-1.5", !canEdit && "opacity-60")}>
       <Slider
         aria-label={label}
         min={0}
@@ -334,10 +319,9 @@ function ThinkingSliderField({
           if (nextIndex !== selectedIndex) onChange(nextIndex);
         }}
         className={cn(
-          "relative",
-          "[&_[data-slot=slider-track]]:h-4 [&_[data-slot=slider-track]]:bg-transparent",
-          "[&_[data-slot=slider-range]]:bg-transparent",
-          "[&_[data-slot=slider-thumb]]:size-6 [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-surface [&_[data-slot=slider-thumb]]:shadow-menu",
+          "chat-reasoning-slider relative",
+          "[&_[data-slot=slider-track]]:h-6",
+          "[&_[data-slot=slider-thumb]]:size-7 [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-surface [&_[data-slot=slider-thumb]]:shadow-menu",
         )}
       />
     </div>

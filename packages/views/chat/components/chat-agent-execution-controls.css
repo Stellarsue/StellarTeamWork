@@ -1,0 +1,153 @@
+/* Reasoning level fill: hue-shifted from the active brand so the chat control
+ * still follows theme changes instead of hard-coding a second palette. */
+:root {
+  --chat-reasoning-accent: oklch(from var(--brand) calc(l + 0.01) calc(c * 1.15) 300);
+}
+
+.chat-reasoning-accent {
+  color: var(--chat-reasoning-accent);
+}
+
+.chat-reasoning-slider [data-slot="slider-track"] {
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--surface-border),
+    inset 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.chat-reasoning-slider [data-slot="slider-range"] {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--brand-foreground) 94%, transparent) 0 1.55px, color-mix(in srgb, var(--brand-foreground) 42%, transparent) 2px, transparent 2.9px),
+    radial-gradient(circle at 50% 68%, color-mix(in srgb, var(--brand-foreground) 82%, transparent) 0 1.15px, color-mix(in srgb, var(--brand-foreground) 34%, transparent) 1.55px, transparent 2.4px),
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--brand-foreground) 66%, transparent) 0 0.9px, transparent 1.6px),
+    radial-gradient(circle at 50% 78%, color-mix(in srgb, var(--brand-foreground) 46%, transparent) 0 0.7px, transparent 1.3px),
+    linear-gradient(90deg, var(--brand) 0%, var(--chat-reasoning-accent) 100%);
+  background-size: 31px 100%, 43px 100%, 59px 100%, 79px 100%, 100% 100%;
+  background-position: 4px 0, 13px 0, 7px 0, 21px 0, 0 0;
+  background-repeat: repeat, repeat, repeat, repeat, no-repeat;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--brand-foreground) 32%, transparent),
+    0 0 14px color-mix(in srgb, var(--chat-reasoning-accent) 26%, transparent);
+  transition: width 200ms var(--ease-ui-out);
+}
+
+.chat-reasoning-slider [data-slot="slider-range"]::before,
+.chat-reasoning-slider [data-slot="slider-range"]::after {
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  content: "";
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(3px);
+  will-change: transform, opacity;
+}
+
+.chat-reasoning-slider [data-slot="slider-range"]::before {
+  left: -88%;
+  width: 88%;
+  background-image:
+    radial-gradient(
+      ellipse 16% 62% at 14% 45%,
+      color-mix(in srgb, var(--brand-foreground) 68%, transparent),
+      color-mix(in srgb, var(--brand-foreground) 28%, transparent) 42%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 26% 54% at 41% 55%,
+      color-mix(in srgb, var(--brand-foreground) 52%, transparent),
+      color-mix(in srgb, var(--brand-foreground) 21%, transparent) 46%,
+      transparent 78%
+    ),
+    radial-gradient(ellipse 13% 50% at 63% 43%, color-mix(in srgb, var(--brand-foreground) 40%, transparent), transparent 76%),
+    radial-gradient(ellipse 18% 58% at 84% 54%, color-mix(in srgb, var(--brand-foreground) 30%, transparent), transparent 76%),
+    linear-gradient(
+      90deg,
+      transparent 4%,
+      color-mix(in srgb, var(--brand-foreground) 14%, transparent) 28%,
+      color-mix(in srgb, var(--brand-foreground) 18%, transparent) 55%,
+      transparent 96%
+    );
+  animation: chat-reasoning-flow-a 5.6s linear infinite;
+}
+
+.chat-reasoning-slider [data-slot="slider-range"]::after {
+  left: -72%;
+  width: 72%;
+  background-image:
+    radial-gradient(
+      ellipse 20% 56% at 28% 54%,
+      color-mix(in srgb, var(--brand-foreground) 48%, transparent),
+      color-mix(in srgb, var(--brand-foreground) 18%, transparent) 45%,
+      transparent 78%
+    ),
+    radial-gradient(ellipse 13% 48% at 62% 44%, color-mix(in srgb, var(--brand-foreground) 36%, transparent), transparent 76%),
+    radial-gradient(ellipse 10% 42% at 84% 58%, color-mix(in srgb, var(--brand-foreground) 26%, transparent), transparent 74%),
+    linear-gradient(
+      90deg,
+      transparent 5%,
+      color-mix(in srgb, var(--brand-foreground) 10%, transparent) 40%,
+      transparent 95%
+    );
+  animation: chat-reasoning-flow-b 7.6s linear infinite;
+  animation-delay: -2.8s;
+}
+
+@keyframes chat-reasoning-flow-a {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8%, 0) scaleX(0.92);
+  }
+  14% {
+    opacity: 0.68;
+  }
+  55% {
+    opacity: 0.52;
+    transform: translate3d(118%, -5%, 0) scaleX(1.04);
+  }
+  84% {
+    opacity: 0.32;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(220%, 4%, 0) scaleX(1.08);
+  }
+}
+
+@keyframes chat-reasoning-flow-b {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -7%, 0) scaleX(0.88);
+  }
+  20% {
+    opacity: 0.56;
+  }
+  60% {
+    opacity: 0.43;
+    transform: translate3d(150%, 5%, 0) scaleX(1.06);
+  }
+  86% {
+    opacity: 0.26;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(300%, -3%, 0) scaleX(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-reasoning-slider [data-slot="slider-range"] {
+    transition: none;
+  }
+
+  .chat-reasoning-slider [data-slot="slider-range"]::before,
+  .chat-reasoning-slider [data-slot="slider-range"]::after {
+    animation: none;
+    opacity: 0;
+  }
+}

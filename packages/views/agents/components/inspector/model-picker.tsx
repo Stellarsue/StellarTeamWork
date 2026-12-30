@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Cpu, Loader2, Plus } from "@multica/ui/icons";
+import { ChevronDown, ChevronRight, Cpu, Loader2, Plus } from "@multica/ui/icons";
 import {
   refreshRuntimeModels,
   runtimeModelsOptions,
@@ -217,9 +217,16 @@ export function ModelPicker({
           >
             {triggerLabel}
           </span>
-          {variant === "field" || isCompact ? (
+          {isCompact ? (
+            <ChevronRight
+              className={`h-3 w-3 shrink-0 text-muted-foreground transition-transform ${
+                open ? "rotate-90" : ""
+              }`}
+              aria-hidden="true"
+            />
+          ) : variant === "field" ? (
             <ChevronDown
-              className={`${isCompact ? "h-3 w-3" : "h-4 w-4"} shrink-0 text-muted-foreground transition-transform ${
+              className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
                 open ? "rotate-180" : ""
               }`}
               aria-hidden="true"
