@@ -47,6 +47,7 @@ import {
 import { useFoldersT } from "./i18n";
 import { useFolderDialogStore, useProjectFoldersState } from "./state";
 import { DevelopmentHistoryFolderMenuItem, DevelopmentHistoryHost } from "./development-history";
+import { ConversationToTaskFolderMenuItem, ConversationToTaskHost } from "./conversation-to-task";
 
 const openDialog = useFolderDialogStore.getState().open;
 
@@ -137,6 +138,7 @@ function FolderMenu({ folder }: { folder: SidebarFolder }) {
       )}
       <AddMenuItems parent={folder} />
       <DevelopmentHistoryFolderMenuItem folder={folder} />
+      <ConversationToTaskFolderMenuItem folder={folder} />
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => openDialog({ kind: "rename", folder })}>
         <Pencil className="size-3.5" />
@@ -437,6 +439,7 @@ function Host() {
         <RefreshOn key={event} event={event} refresh={refresh} />
       ))}
       <DevelopmentHistoryHost />
+      <ConversationToTaskHost />
       {dialog?.kind === "create" && (
         <FolderNameDialog parent={dialog.parent} fileProjectId={dialog.fileProjectId} onClose={close} />
       )}

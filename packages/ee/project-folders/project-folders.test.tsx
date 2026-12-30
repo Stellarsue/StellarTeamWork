@@ -190,6 +190,7 @@ it("offers a new project, a subfolder, rename, move and delete from a folder's m
       "New project",
       "New subfolder",
       "View development history",
+      "Convert conversations to tasks",
       "Rename folder",
       "Move to folder",
       "Delete folder",
