@@ -9,9 +9,11 @@ import (
 )
 
 type fakeAccountLoader struct {
-	deleted atomic.Bool
-	fail    atomic.Bool
-	calls   atomic.Int32
+	deleted       atomic.Bool
+	disabled      atomic.Bool
+	fail          atomic.Bool
+	calls         atomic.Int32
+	disabledCalls atomic.Int32
 }
 
 func (f *fakeAccountLoader) load(context.Context, string) (bool, error) {
@@ -20,6 +22,14 @@ func (f *fakeAccountLoader) load(context.Context, string) (bool, error) {
 		return false, errors.New("database unavailable")
 	}
 	return f.deleted.Load(), nil
+}
+
+func (f *fakeAccountLoader) loadDisabled(context.Context, string) (bool, error) {
+	f.disabledCalls.Add(1)
+	if f.fail.Load() {
+		return false, errors.New("database unavailable")
+	}
+	return f.disabled.Load(), nil
 }
 
 const accountStateTestUser = "6f3d2c1a-0000-4000-8000-000000000001"
@@ -74,6 +84,55 @@ func TestAccountStatesLoadErrorIsReported(t *testing.T) {
 	states := NewAccountStates(nil, loader.load)
 	if _, err := states.IsDeleted(context.Background(), accountStateTestUser); err == nil {
 		t.Fatal("a failed lookup must be reported, not read as live")
+	}
+}
+
+func TestAccountStatesWithOnlyDisabledLoaderTreatsDeletionAsLive(t *testing.T) {
+	states := NewAccountStatesWithDisabled(nil, nil, func(context.Context, string) (bool, error) {
+		return false, nil
+	})
+	if deleted, err := states.IsDeleted(context.Background(), accountStateTestUser); err != nil || deleted {
+		t.Fatalf("IsDeleted = %v, %v; want live", deleted, err)
+	}
+}
+
+func TestAccountStatesWithoutRedisCachesDisabledAndReenablesImmediately(t *testing.T) {
+	ctx := context.Background()
+	loader := &fakeAccountLoader{}
+	states := NewAccountStatesWithDisabled(nil, loader.load, loader.loadDisabled)
+	now := time.Now()
+	states.now = func() time.Time { return now }
+
+	for i := 0; i < 3; i++ {
+		if disabled, err := states.IsDisabled(ctx, accountStateTestUser); err != nil || disabled {
+			t.Fatalf("IsDisabled = %v, %v; want enabled", disabled, err)
+		}
+	}
+	if got := loader.disabledCalls.Load(); got != 1 {
+		t.Fatalf("disabled loader calls = %d, want 1 (live answer cached)", got)
+	}
+
+	states.MarkDisabled(ctx, accountStateTestUser, true)
+	if disabled, err := states.IsDisabled(ctx, accountStateTestUser); err != nil || !disabled {
+		t.Fatalf("after MarkDisabled IsDisabled = %v, %v; want disabled", disabled, err)
+	}
+
+	states.MarkDisabled(ctx, accountStateTestUser, false)
+	if disabled, err := states.IsDisabled(ctx, accountStateTestUser); err != nil || disabled {
+		t.Fatalf("after re-enable IsDisabled = %v, %v; want enabled", disabled, err)
+	}
+}
+
+func TestCheckAccountNotDisabledUsesTheInstalledState(t *testing.T) {
+	prev := ActiveAccountStates()
+	loader := &fakeAccountLoader{}
+	states := NewAccountStatesWithDisabled(nil, loader.load, loader.loadDisabled)
+	SetAccountStates(states)
+	t.Cleanup(func() { SetAccountStates(prev) })
+
+	loader.disabled.Store(true)
+	if err := CheckAccountNotDisabled(context.Background(), accountStateTestUser); !errors.Is(err, ErrTemporarilyDisabledUser) {
+		t.Fatalf("CheckAccountNotDisabled = %v, want ErrTemporarilyDisabledUser", err)
 	}
 }
 

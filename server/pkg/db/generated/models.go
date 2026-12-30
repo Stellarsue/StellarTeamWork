@@ -27,6 +27,14 @@ type AccountDeletion struct {
 	CompletedAt       pgtype.Timestamptz `json:"completed_at"`
 }
 
+type AccountTokenQuota struct {
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	TokenLimit  pgtype.Int8        `json:"token_limit"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
 type ActivityLog struct {
 	ID          pgtype.UUID        `json:"id"`
 	WorkspaceID pgtype.UUID        `json:"workspace_id"`
@@ -2458,6 +2466,7 @@ type User struct {
 	GitName               pgtype.Text        `json:"git_name"`
 	GitEmail              pgtype.Text        `json:"git_email"`
 	PasswordHash          pgtype.Text        `json:"password_hash"`
+	DisabledAt            pgtype.Timestamptz `json:"disabled_at"`
 }
 
 type UserComposioConnection struct {

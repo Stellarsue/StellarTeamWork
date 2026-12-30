@@ -2180,9 +2180,16 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					// steered by the content it works on.
 					r.With(handler.RequireHumanActor).Put("/", h.UpdateWorkspace)
 					r.With(handler.RequireHumanActor).Patch("/", h.UpdateWorkspace)
-					// RAG retrieval debugging can inspect only a session selected by
-					// the caller and still derives its project/folder scopes on the
-					// server. Keep this admin-only because it exposes indexed content.
+					// RAG retrieval debugging exposes indexed content, so the whole
+					// inspector stays admin-only and human-only. Listing applies the
+					// same viewership rules as retrieval (own sessions/folders,
+					// visible projects) and a chat-scope debug still derives the
+					// project/folder scopes on the server.
+					r.With(handler.RequireHumanActor).Get("/rag/library", h.GetWorkspaceRAGLibrary)
+					r.With(handler.RequireHumanActor).Get("/rag/scopes/{scopeId}", h.GetWorkspaceRAGScope)
+					r.With(handler.RequireHumanActor).Post("/rag/scopes/{scopeId}/debug", h.DebugWorkspaceRAGScope)
+					r.With(handler.RequireHumanActor).Get("/rag/sources/{sourceId}", h.GetWorkspaceRAGSource)
+					r.With(handler.RequireHumanActor).Get("/rag/runs/{runId}", h.GetWorkspaceRAGRun)
 					r.With(handler.RequireHumanActor).Post("/rag/debug", h.DebugWorkspaceRAG)
 					// Who belongs to the workspace, and with what role, is decided by a
 					// human: an agent run would otherwise manage members with its
@@ -2191,6 +2198,11 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					// Local accounts are provisioned directly by an owner/admin. The
 					// handler stores a pgcrypto hash and creates the membership atomically.
 					r.With(handler.RequireHumanActor).Post("/accounts", h.CreatePasswordAccount)
+					r.Route("/accounts/{userId}", func(r chi.Router) {
+						r.With(handler.RequireHumanActor).Patch("/", h.UpdateWorkspaceAccount)
+						r.With(handler.RequireHumanActor).Delete("/", h.DeleteWorkspaceAccount)
+						r.With(handler.RequireHumanActor).Put("/token-quota", h.SetAccountTokenQuota)
+					})
 					r.Route("/members/{memberId}", func(r chi.Router) {
 						r.Use(handler.RequireHumanActor)
 						r.Patch("/", h.UpdateMember)

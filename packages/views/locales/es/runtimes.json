@@ -212,6 +212,17 @@
       "public": "Cualquier miembro del espacio de trabajo puede crear agentes en este runtime. Solo el propietario del runtime puede volver a cambiarlo a Privado.",
       "members": "Solo el propietario y los miembros seleccionados pueden crear agentes en este runtime."
     },
+    "token_quota_note": "Los límites de tokens se aplican a la cuenta en todo el espacio de trabajo. Deja un campo vacío para no aplicar límite.",
+    "token_quota_input": "Límite de tokens de {{name}}",
+    "token_quota_placeholder": "Sin límite",
+    "token_quota_remaining": "Quedan {{remaining}}",
+    "token_quota_unlimited": "Sin límite",
+    "token_quota_usage": "Usados {{used}} · quedan {{remaining}}",
+    "token_quota_usage_unlimited": "Usados {{used}} · sin límite",
+    "token_quota_scope": "Cuota de tokens del espacio",
+    "token_quota_invalid": "Introduce un número entero o deja el campo vacío.",
+    "token_quota_save": "Guardar acceso y cuota",
+    "token_quota_save_failed": "No se pudo guardar la cuota de tokens. Inténtalo de nuevo.",
     "visibility_toast_updated": "Visibilidad establecida en {{visibility}}",
     "visibility_toast_failed": "No se ha podido actualizar la visibilidad",
     "delete_dialog": {

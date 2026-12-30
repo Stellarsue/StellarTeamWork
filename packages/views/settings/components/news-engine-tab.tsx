@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Newspaper, Search } from "@multica/ui/icons";
-import { api, type NewsSearchResponse } from "@multica/core/api";
+import { api, errorCode, type NewsSearchResponse } from "@multica/core/api";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import {
@@ -56,7 +56,11 @@ export function NewsEngineTab() {
       setResponse(result);
     } catch (cause) {
       setResponse(null);
-      setError(cause instanceof Error ? cause.message : t(($) => $.news_engine.search_failed));
+      if (errorCode(cause) === "news_search_unavailable") {
+        setError(t(($) => $.news_engine.not_configured));
+      } else {
+        setError(cause instanceof Error ? cause.message : t(($) => $.news_engine.search_failed));
+      }
     } finally {
       setLoading(false);
     }

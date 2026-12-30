@@ -32,6 +32,14 @@ func TestToolOutputPreview(t *testing.T) {
 		// does lose bytes — the flag follows the stored preview, not the raw input.
 		{"normalization growth", strings.Repeat("a", 8191) + "\xff", strings.Repeat("a", 8191), true},
 		{"normalization shrink", strings.Repeat("a", 8191) + "\x00b", strings.Repeat("a", 8191) + "b", false},
+		// Image-generation results are structured JSON containing base64. Keep
+		// the complete value beyond the ordinary command-output budget so the
+		// client can decode and render it.
+		{"inline image", `{"type":"image","source":{"type":"base64","media_type":"image/png","data":"` + strings.Repeat("A", 9000) + `"}}`, `{"type":"image","source":{"type":"base64","media_type":"image/png","data":"` + strings.Repeat("A", 9000) + `"}}`, false},
+		{"inline image with spaces", "{\n  \"type\": \"image\",\n  \"source\": {\"type\": \"base64\", \"data\": \"" + strings.Repeat("B", 9000) + "\"}\n}", "{\n  \"type\": \"image\",\n  \"source\": {\"type\": \"base64\", \"data\": \"" + strings.Repeat("B", 9000) + "\"}\n}", false},
+		{"nested inline image", `{"result":{"content":[{"type":"image","data":"` + strings.Repeat("C", 9000) + `"}]}}`, `{"result":{"content":[{"type":"image","data":"` + strings.Repeat("C", 9000) + `"}]}}`, false},
+		{"direct image data URI", "data:image/png;base64," + strings.Repeat("D", 9000), "data:image/png;base64," + strings.Repeat("D", 9000), false},
+		{"codex image generation result", `{"type":"image_generation_call","result":"` + strings.Repeat("E", 9000) + `"}`, `{"type":"image_generation_call","result":"` + strings.Repeat("E", 9000) + `"}`, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   listMembers: vi.fn(),
   updateRuntime: vi.fn(),
   getWorkspaceFeatures: vi.fn(),
+  setMemberTokenQuota: vi.fn(),
 }));
 vi.mock("@multica/core/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@multica/core/api")>()),
@@ -30,9 +31,9 @@ vi.mock("../../navigation", async (importOriginal) => ({
 }));
 
 const MEMBERS = [
-  { user_id: "owner", name: "Owner" },
-  { user_id: "u1", name: "Alice" },
-  { user_id: "u2", name: "Bob" },
+  { user_id: "owner", name: "Owner", token_quota: { limit: null, used: 0 } },
+  { user_id: "u1", name: "Alice", token_quota: { limit: 1000, used: 250 } },
+  { user_id: "u2", name: "Bob", token_quota: { limit: null, used: 40 } },
 ] as unknown as MemberWithUser[];
 
 function runtime(overrides: Partial<AgentRuntime> = {}): AgentRuntime {
@@ -49,11 +50,11 @@ function setFeature(state: "available" | "locked") {
   api.getWorkspaceFeatures.mockResolvedValue({ features: { runtime_member_sharing: state } } satisfies WorkspaceFeatures);
 }
 
-function renderEditor(value: AgentRuntime) {
+function renderEditor(value: AgentRuntime, showTokenQuota = false) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return renderWithI18n(
     <QueryClientProvider client={qc}>
-      <RuntimeAccessEditor runtime={value} />
+      <RuntimeAccessEditor runtime={value} showTokenQuota={showTokenQuota} />
     </QueryClientProvider>,
   );
 }
@@ -65,6 +66,7 @@ describe("RuntimeAccessEditor member sharing (MUL-9491)", () => {
   beforeEach(() => {
     api.listMembers.mockResolvedValue(MEMBERS);
     api.updateRuntime.mockResolvedValue(runtime());
+    api.setMemberTokenQuota.mockResolvedValue(MEMBERS[1]);
     setFeature("available");
   });
   afterEach(() => {
@@ -113,5 +115,45 @@ describe("RuntimeAccessEditor member sharing (MUL-9491)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(enBilling.paid_feature.locked_error));
     await waitFor(() => expect(api.getWorkspaceFeatures).toHaveBeenCalledTimes(2));
+  });
+
+  it("sets an account's workspace token quota while assigning a runtime", async () => {
+    renderEditor(runtime(), true);
+    await waitFor(() => expect(membersButton()).toBeEnabled());
+    fireEvent.click(membersButton());
+
+    const input = await screen.findByRole("textbox", { name: "Alice token limit" });
+    expect(input).toHaveValue("1000");
+    expect(input).toBeDisabled();
+    expect(screen.getByText("750 left")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Alice" }));
+    expect(input).toBeEnabled();
+    fireEvent.change(input, { target: { value: "2,000" } });
+    expect(screen.getByText("1.8K left")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save access & quota" }));
+    await waitFor(() => {
+      expect(api.setMemberTokenQuota).toHaveBeenCalledWith("ws-1", "u1", 2000);
+    });
+    await waitFor(() => {
+      expect(api.updateRuntime).toHaveBeenCalledWith("runtime-1", {
+        visibility: "private",
+        shared_with: ["u1"],
+      });
+    });
+  });
+
+  it("blocks saving malformed token limits", async () => {
+    renderEditor(runtime(), true);
+    await waitFor(() => expect(membersButton()).toBeEnabled());
+    fireEvent.click(membersButton());
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Alice" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Alice token limit" }), {
+      target: { value: "1.5" },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number");
+    expect(screen.getByRole("button", { name: "Save access & quota" })).toBeDisabled();
   });
 });

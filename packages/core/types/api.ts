@@ -681,6 +681,10 @@ export interface CreateWorkspaceAccountRequest {
   role?: Extract<MemberRole, "admin" | "member">;
 }
 
+export interface UpdateWorkspaceAccountStatusRequest {
+  disabled: boolean;
+}
+
 export interface UpdateMemberRequest {
   role: MemberRole;
   /** Required when the member becomes a guest. */

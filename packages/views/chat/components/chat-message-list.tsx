@@ -63,8 +63,10 @@ import type { ChatTimelineItem } from "@multica/core/chat";
 import { buildTimeline } from "../../common/task-transcript";
 import {
   readCommandInput,
+  readImageResult,
   traceEventSummary,
   traceToolArgSummary,
+  type TraceImageResult,
 } from "../../common/task-transcript/trace-event-presenter";
 import { OnboardingStarterCards } from "./onboarding-starter-cards";
 import { TaskStatusPill } from "./task-status-pill";
@@ -1360,6 +1362,37 @@ function FailureBubble({
 // process/answer keys preserve the trailing RichContent subtree when a live row
 // becomes its persisted row (MUL-4922).
 
+function imageResultSource(image: TraceImageResult): string | null {
+  if (image.base64) return `data:${image.mediaType};base64,${image.base64}`;
+  if (!image.url) return null;
+  // Image URLs come from a tool result, so only hand browser-safe URL forms to
+  // the DOM. Inline data URLs are already constrained to image media types by
+  // readImageResult.
+  if (/^(?:https?:\/\/|\/|data:image\/)/i.test(image.url)) return image.url;
+  return null;
+}
+
+function TimelineImageResults({ images }: { images: TraceImageResult[] }) {
+  const { t } = useT("agents");
+  return images.length > 0 ? (
+    <div className="space-y-2" data-testid="chat-image-results">
+      {images.map((image, index) => {
+        const src = imageResultSource(image);
+        if (!src) return null;
+        return (
+          <figure key={`${src.slice(0, 80)}:${index}`} className="max-w-full">
+            <img
+              src={src}
+              alt={t(($) => $.transcript.image_result)}
+              className="max-h-[32rem] max-w-full rounded-md border object-contain"
+            />
+          </figure>
+        );
+      })}
+    </div>
+  ) : null;
+}
+
 function TimelineView({
   items,
   isStreaming,
@@ -1375,21 +1408,46 @@ function TimelineView({
   settledContent?: string;
   sourceId?: string;
 }) {
+  const { imageItems, imageResults } = useMemo(() => {
+    const imageItems = new Set<ChatTimelineItem>();
+    const imageResults: TraceImageResult[] = [];
+    for (const item of items) {
+      const image = item.type === "tool_result" ? readImageResult(item.output) : null;
+      if (image && imageResultSource(image)) {
+        imageItems.add(item);
+        imageResults.push(image);
+      }
+    }
+    return { imageItems, imageResults };
+  }, [items]);
+
+  // Keep image tool results out of the collapsed process fold. They remain
+  // counted in its header, while the actual picture is shown inline in chat.
+  const originalTimeline = useMemo(() => splitTimeline(items), [items]);
+  const visibleTimeline = useMemo(
+    () => ({
+      preface: originalTimeline.preface.filter((item) => !imageItems.has(item)),
+      middle: originalTimeline.middle.filter((item) => !imageItems.has(item)),
+      final: originalTimeline.final.filter((item) => !imageItems.has(item)),
+    }),
+    [originalTimeline, imageItems],
+  );
+
   if (phase === "settled" && settledContent !== undefined) {
-    const { preface, middle } = splitTimeline(items);
-    const processItems = [...preface, ...middle];
+    const { preface, middle } = visibleTimeline;
     return (
       <>
-        {processItems.length > 0 && (
+        {(preface.length > 0 || middle.length > 0) && (
           <OuterProcessFold
             key="process"
-            items={processItems}
+            items={[...preface, ...middle]}
             isStreaming={false}
             attachments={attachments}
             phase="settled"
-            stepCount={middle.length}
+            stepCount={originalTimeline.middle.length}
           />
         )}
+        <TimelineImageResults images={imageResults} />
         <div key="answer" data-comment-content={sourceId}>
           <RichContent
             content={settledContent}
@@ -1403,7 +1461,7 @@ function TimelineView({
     );
   }
 
-  const { preface, middle, final } = splitTimeline(items);
+  const { preface, middle, final } = visibleTimeline;
   // While a tool is still running there is no trailing answer yet, so the
   // agent's latest narration is lifted out of the fold and rendered below it
   // as prose — that is the line the user needs to act on. Earlier narration
@@ -1438,6 +1496,7 @@ function TimelineView({
           phase={phase}
         />
       )}
+      <TimelineImageResults images={imageResults} />
       {narration.length > 0 && (
         <RichContent
           key={`narration:${narration[0]!.seq}`}

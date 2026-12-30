@@ -1,9 +1,9 @@
 -- name: GetUser :one
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email FROM "user"
 WHERE id = $1;
 
 -- name: GetUserByEmail :one
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email FROM "user"
 WHERE email = $1;
 
 -- name: GetUsersByIDs :many
@@ -16,19 +16,19 @@ WHERE id = ANY(@ids::uuid[]);
 -- name: CreateUser :one
 INSERT INTO "user" (name, email, avatar_url)
 VALUES ($1, $2, $3)
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: CreatePasswordUser :one
 -- Account-provisioned users use the account value as their login email.  The
 -- password is hashed inside PostgreSQL with bcrypt and is never returned.
 INSERT INTO "user" (name, email, password_hash)
 VALUES (sqlc.arg('name'), lower(trim(sqlc.arg('username'))), crypt(sqlc.arg('password'), gen_salt('bf', 12)))
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: AuthenticatePasswordUser :one
 -- crypt() reuses the salt embedded in password_hash, so this verifies a
 -- submitted password without exposing the stored hash to the application.
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email FROM "user"
 WHERE lower(email) = lower(trim(sqlc.arg('username')))
   AND password_hash IS NOT NULL
   AND password_hash = crypt(sqlc.arg('password'), password_hash)
@@ -78,7 +78,7 @@ WHERE id = $1
   -- A tombstone takes no personal data, even from a request that was
   -- already in flight when the account was deleted.
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: UpdateUserGitHubIdentity :one
 UPDATE "user" SET
@@ -87,7 +87,7 @@ UPDATE "user" SET
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: ClearUserGitHubIdentity :one
 UPDATE "user" SET
@@ -96,14 +96,14 @@ UPDATE "user" SET
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: MarkUserOnboarded :one
 UPDATE "user" SET
     onboarded_at = COALESCE(onboarded_at, now()),
     updated_at = now()
 WHERE id = $1
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: PatchUserOnboarding :one
 -- Partial update of the user's onboarding decision fields. Currently only the
@@ -117,7 +117,7 @@ WHERE id = sqlc.arg('id')
   -- A tombstone takes no personal data, even from a request that was
   -- already in flight when the account was deleted.
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: AdvanceWhatsNewSeenVersion :one
 -- Only moves forward: an older client reporting an older release must not
@@ -133,7 +133,7 @@ WHERE id = sqlc.arg('id')
     whats_new_seen_version IS NULL
     OR string_to_array(whats_new_seen_version, '.')::int[] < string_to_array(sqlc.arg('version')::text, '.')::int[]
   )
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: ClaimStarPromptShowing :one
 -- Grants one showing of the star prompt, atomically, so two tabs or devices
@@ -146,14 +146,14 @@ WHERE id = sqlc.arg('id')
   AND star_prompt_starred_at IS NULL
   AND star_prompt_shown_count < sqlc.arg('max_showings')::int
   AND (star_prompt_last_shown_at IS NULL OR star_prompt_last_shown_at <= sqlc.arg('shown_before')::timestamptz)
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: MarkStarPromptStarred :one
 -- Keeps the first confirmed star time; repeating the call is a no-op.
 UPDATE "user" SET
     star_prompt_starred_at = COALESCE(star_prompt_starred_at, now())
 WHERE id = $1
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: DismissStarPrompt :one
 -- Retires the prompt permanently without recording a confirmed GitHub star.
@@ -161,7 +161,7 @@ UPDATE "user" SET
     star_prompt_shown_count = GREATEST(star_prompt_shown_count, sqlc.arg('max_showings')::int),
     star_prompt_last_shown_at = COALESCE(star_prompt_last_shown_at, now())
 WHERE id = sqlc.arg('id')
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: JoinCloudWaitlist :one
 -- Records interest in cloud runtimes. Does NOT mark onboarding
@@ -175,16 +175,30 @@ WHERE id = $1
   -- A tombstone takes no personal data, even from a request that was
   -- already in flight when the account was deleted.
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
 
 -- name: GetUserDeletedAt :one
 -- Account state for the auth check: NULL while the account is live.
 SELECT deleted_at FROM "user"
 WHERE id = $1;
 
+-- name: GetUserDisabledAt :one
+-- Account state for the auth check: NULL while the account is enabled.
+SELECT disabled_at FROM "user"
+WHERE id = $1;
+
+-- name: SetUserDisabled :one
+-- Disabling keeps every account row and personal record intact.
+UPDATE "user" SET
+    disabled_at = CASE WHEN sqlc.arg(disabled)::boolean THEN now() ELSE NULL END,
+    updated_at = now()
+WHERE id = sqlc.arg(id)
+  AND deleted_at IS NULL
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;
+
 -- name: LockUserForDeletion :one
 -- Serializes concurrent deletion requests for one account.
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email FROM "user"
 WHERE id = $1
 FOR UPDATE;
 
@@ -194,6 +208,7 @@ FOR UPDATE;
 -- replaced so the address can sign up again as a new account.
 UPDATE "user" SET
     deleted_at = now(),
+    disabled_at = NULL,
     name = '',
     email = 'deleted-' || id::text || '@deleted.invalid',
     avatar_url = NULL,
@@ -213,4 +228,4 @@ UPDATE "user" SET
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email;
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, disabled_at, github_user_id, github_login, git_name, git_email;

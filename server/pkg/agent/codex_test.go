@@ -3,6 +3,7 @@ package agent
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -1585,6 +1586,149 @@ func TestCodexRawItemMCPToolCall(t *testing.T) {
 	}
 	if strings.Contains(end.Output, "private provider payload") {
 		t.Fatalf("MCP result content leaked into transcript summary: %q", end.Output)
+	}
+}
+
+func TestCodexRawItemImageGeneration(t *testing.T) {
+	t.Parallel()
+
+	c, _, _ := newTestCodexClient(t)
+	c.notificationProtocol = "raw"
+	var messages []Message
+	c.onMessage = func(msg Message) { messages = append(messages, msg) }
+
+	c.handleLine(`{"jsonrpc":"2.0","method":"item/started","params":{"item":{"type":"imageGeneration","id":"image-1"}}}`)
+	c.handleLine(`{"jsonrpc":"2.0","method":"item/completed","params":{"item":{"type":"imageGeneration","id":"image-1","status":"completed","image":{"result":"AAAA"}}}}`)
+
+	if len(messages) != 2 {
+		t.Fatalf("expected image tool use and result messages, got %d", len(messages))
+	}
+	if start := messages[0]; start.Type != MessageToolUse || start.Tool != "image_generation" || start.CallID != "image-1" {
+		t.Fatalf("unexpected image tool use message: %+v", start)
+	}
+	got := messages[1]
+	if got.Type != MessageToolResult || got.Tool != "image_generation" || got.CallID != "image-1" {
+		t.Fatalf("unexpected image result message: %+v", got)
+	}
+	if got.Output != `{"source":{"data":"AAAA","media_type":"image/png","type":"base64"},"type":"image"}` {
+		t.Fatalf("unexpected image result output: %q", got.Output)
+	}
+}
+
+func TestCodexRawItemImageGenerationTopLevelResult(t *testing.T) {
+	t.Parallel()
+
+	c, _, _ := newTestCodexClient(t)
+	c.notificationProtocol = "raw"
+	var messages []Message
+	c.onMessage = func(msg Message) { messages = append(messages, msg) }
+
+	c.handleLine(`{"jsonrpc":"2.0","method":"item/completed","params":{"item":{"type":"imageGeneration","id":"image-1","status":"completed","result":"BBBB","savedPath":"C:\\Users\\demo\\.codex\\generated_images\\thread-1\\image-1.png"}}}`)
+
+	if len(messages) != 1 {
+		t.Fatalf("expected one image result message, got %d", len(messages))
+	}
+	got := messages[0]
+	if got.Type != MessageToolResult || got.Tool != "image_generation" || got.CallID != "image-1" {
+		t.Fatalf("unexpected image result message: %+v", got)
+	}
+	if got.Output != `{"source":{"data":"BBBB","media_type":"image/png","type":"base64"},"type":"image"}` {
+		t.Fatalf("unexpected image result output: %q", got.Output)
+	}
+}
+
+func TestCodexRawItemImageGenerationFromSavedFile(t *testing.T) {
+	t.Parallel()
+
+	imageBytes := append([]byte("\x89PNG\r\n\x1a\n"), []byte("generated-image-bytes")...)
+	imagePath := filepath.Join(t.TempDir(), "image-1.png")
+	if err := os.WriteFile(imagePath, imageBytes, 0o600); err != nil {
+		t.Fatalf("write generated image: %v", err)
+	}
+
+	c, _, _ := newTestCodexClient(t)
+	c.notificationProtocol = "raw"
+	var messages []Message
+	c.onMessage = func(msg Message) { messages = append(messages, msg) }
+
+	item, err := json.Marshal(map[string]any{
+		"type":      "imageGeneration",
+		"id":        "image-1",
+		"status":    "completed",
+		"fileId":    "file-1",
+		"savedPath": imagePath,
+	})
+	if err != nil {
+		t.Fatalf("marshal item: %v", err)
+	}
+	c.handleLine(`{"jsonrpc":"2.0","method":"item/completed","params":{"item":` + string(item) + `}}`)
+
+	if len(messages) != 1 {
+		t.Fatalf("expected one image result message, got %d", len(messages))
+	}
+	got := messages[0]
+	if got.Type != MessageToolResult || got.Tool != "image_generation" || got.CallID != "image-1" {
+		t.Fatalf("unexpected image result message: %+v", got)
+	}
+	var block struct {
+		Type   string `json:"type"`
+		Source struct {
+			Type      string `json:"type"`
+			MediaType string `json:"media_type"`
+			Data      string `json:"data"`
+		} `json:"source"`
+	}
+	if err := json.Unmarshal([]byte(got.Output), &block); err != nil {
+		t.Fatalf("image result is not an image block: %v (output %q)", err, got.Output)
+	}
+	if block.Type != "image" || block.Source.Type != "base64" || block.Source.MediaType != "image/png" {
+		t.Fatalf("unexpected image block: %+v", block)
+	}
+	if block.Source.Data != base64.StdEncoding.EncodeToString(imageBytes) {
+		t.Fatalf("image block does not carry the bytes from savedPath")
+	}
+}
+
+func TestCodexRawItemImageGenerationExtensionItem(t *testing.T) {
+	t.Parallel()
+
+	c, _, _ := newTestCodexClient(t)
+	c.notificationProtocol = "raw"
+	var messages []Message
+	c.onMessage = func(msg Message) { messages = append(messages, msg) }
+
+	c.handleLine(`{"jsonrpc":"2.0","method":"item/started","params":{"item":{"type":"Extension","kind":"image_gen.generation","id":"image-1"}}}`)
+	c.handleLine(`{"jsonrpc":"2.0","method":"item/completed","params":{"item":{"type":"Extension","kind":"image_gen.generation","id":"image-1","status":"completed","result":"CCCC"}}}`)
+
+	if len(messages) != 2 {
+		t.Fatalf("expected image tool use and result messages, got %d", len(messages))
+	}
+	if start := messages[0]; start.Type != MessageToolUse || start.Tool != "image_generation" || start.CallID != "image-1" {
+		t.Fatalf("unexpected image tool use message: %+v", start)
+	}
+	if got := messages[1]; got.Type != MessageToolResult || got.Output != `{"source":{"data":"CCCC","media_type":"image/png","type":"base64"},"type":"image"}` {
+		t.Fatalf("unexpected image result message: %+v", got)
+	}
+}
+
+func TestCodexLegacyImageGenerationResult(t *testing.T) {
+	t.Parallel()
+
+	c, _, _ := newTestCodexClient(t)
+	var messages []Message
+	c.onMessage = func(msg Message) { messages = append(messages, msg) }
+
+	c.handleEvent(map[string]any{"type": "image_generation_begin", "call_id": "image-1"})
+	c.handleEvent(map[string]any{"type": "image_generation_end", "call_id": "image-1", "status": "completed", "result": "DDDD"})
+
+	if len(messages) != 2 {
+		t.Fatalf("expected image tool use and result messages, got %d", len(messages))
+	}
+	if start := messages[0]; start.Type != MessageToolUse || start.Tool != "image_generation" || start.CallID != "image-1" {
+		t.Fatalf("unexpected image tool use message: %+v", start)
+	}
+	if got := messages[1]; got.Type != MessageToolResult || got.CallID != "image-1" || got.Output != `{"source":{"data":"DDDD","media_type":"image/png","type":"base64"},"type":"image"}` {
+		t.Fatalf("unexpected image result message: %+v", got)
 	}
 }
 

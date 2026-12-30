@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Plus, Shield, User } from "@multica/ui/icons";
+import { Ban, CheckCircle2, Loader2, Plus, Shield, Trash2, User } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { Label } from "@multica/ui/components/ui/label";
@@ -21,6 +21,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@multica/ui/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@multica/ui/components/ui/alert-dialog";
 import { SettingsCard, SettingsRow, SettingsSection } from "./settings-layout";
 
 const MANAGEABLE_ROLES: MemberRole[] = ["member", "admin"];
@@ -59,6 +69,7 @@ export function WorkspaceAccountAssignment() {
   const [accountRole, setAccountRole] = useState<AccountRole>("member");
   const [saving, setSaving] = useState(false);
   const [busyMember, setBusyMember] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MemberWithUser | null>(null);
 
   if (!canManage) return null;
 
@@ -72,6 +83,12 @@ export function WorkspaceAccountAssignment() {
 
   const invalidate = async () => {
     await qc.invalidateQueries({ queryKey: workspaceKeys.members(wsId) });
+  };
+
+  const removeMemberFromCache = (userId: string) => {
+    qc.setQueryData<MemberWithUser[]>(workspaceKeys.members(wsId), (current) =>
+      current?.filter((member) => member.user_id !== userId),
+    );
   };
 
   const createAccount = async (event: FormEvent<HTMLFormElement>) => {
@@ -114,6 +131,51 @@ export function WorkspaceAccountAssignment() {
     }
   };
 
+  const toggleAccountDisabled = async (member: MemberWithUser) => {
+    if (busyMember === member.id || member.user_id === currentUserId) return;
+    setBusyMember(member.id);
+    try {
+      await api.updateWorkspaceAccountStatus(wsId, member.user_id, { disabled: member.disabled !== true });
+      await invalidate();
+      toast.success(
+        member.disabled === true
+          ? t(($) => $.account_management.workspace_accounts.account_enabled)
+          : t(($) => $.account_management.workspace_accounts.account_disabled),
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t(($) => $.account_management.workspace_accounts.account_status_failed),
+      );
+    } finally {
+      setBusyMember(null);
+    }
+  };
+
+  const deleteAccount = async () => {
+    const member = deleteTarget;
+    if (!member || busyMember === member.id || member.user_id === currentUserId) return;
+    setBusyMember(member.id);
+    try {
+      await api.deleteWorkspaceAccount(wsId, member.user_id);
+      await invalidate();
+      // Account cleanup is resumable on the server and may remove the
+      // membership after this response. Hide the tombstoned row immediately.
+      removeMemberFromCache(member.user_id);
+      setDeleteTarget(null);
+      toast.success(t(($) => $.account_management.workspace_accounts.account_deleted));
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t(($) => $.account_management.workspace_accounts.account_delete_failed),
+      );
+    } finally {
+      setBusyMember(null);
+    }
+  };
+
   return (
     <SettingsSection
       title={t(($) => $.account_management.workspace_accounts.section_title)}
@@ -144,6 +206,8 @@ export function WorkspaceAccountAssignment() {
               !isSelf &&
               member.role !== "guest" &&
               (member.role !== "owner" || currentRole === "owner");
+            const canManageAccount = !isSelf && member.role !== "owner";
+            const isBusy = busyMember === member.id;
             return (
               <div key={member.id} className="flex items-center gap-3 px-4 py-3">
                 <ActorAvatar
@@ -183,7 +247,53 @@ export function WorkspaceAccountAssignment() {
                     {roleLabels[member.role]}
                   </span>
                 )}
-                {busyMember === member.id ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                <span
+                  className={member.disabled === true ? "text-caption text-warning" : "text-caption text-success"}
+                >
+                  {member.disabled === true
+                    ? t(($) => $.account_management.workspace_accounts.status_disabled)
+                    : t(($) => $.account_management.workspace_accounts.status_enabled)}
+                </span>
+                {canManageAccount ? (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void toggleAccountDisabled(member)}
+                      disabled={isBusy}
+                      aria-label={
+                        member.disabled === true
+                          ? t(($) => $.account_management.workspace_accounts.enable_account)
+                          : t(($) => $.account_management.workspace_accounts.disable_account)
+                      }
+                      title={
+                        member.disabled === true
+                          ? t(($) => $.account_management.workspace_accounts.enable_account)
+                          : t(($) => $.account_management.workspace_accounts.disable_account)
+                      }
+                    >
+                      {member.disabled === true ? (
+                        <CheckCircle2 className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Ban className="size-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => setDeleteTarget(member)}
+                      disabled={isBusy}
+                      aria-label={t(($) => $.account_management.workspace_accounts.delete_account)}
+                      title={t(($) => $.account_management.workspace_accounts.delete_account)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ) : null}
+                {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               </div>
             );
           })
@@ -266,6 +376,41 @@ export function WorkspaceAccountAssignment() {
           </form>
         </DialogContent>
       </Dialog>
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !busyMember) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t(($) => $.account_management.workspace_accounts.delete_account_title)}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(($) => $.account_management.workspace_accounts.delete_account_description, {
+                name: deleteTarget?.name || deleteTarget?.email || "",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={Boolean(busyMember)}>
+              {t(($) => $.account_management.workspace_accounts.delete_account_cancel)}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={Boolean(busyMember)}
+              onClick={(event) => {
+                event.preventDefault();
+                void deleteAccount();
+              }}
+            >
+              {busyMember
+                ? t(($) => $.account_management.workspace_accounts.deleting_account)
+                : t(($) => $.account_management.workspace_accounts.delete_account_confirm)}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SettingsSection>
   );
 }

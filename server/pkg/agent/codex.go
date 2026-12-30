@@ -3,6 +3,7 @@ package agent
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -3598,6 +3599,157 @@ func codexMCPToolResultOutput(item map[string]any) string {
 	return strings.Join(segments, "\n")
 }
 
+// codexImageGenerationResultOutput converts the app-server's
+// image-generation item into the image content-block shape understood by the
+// transcript renderer. Since Codex 0.164 the item can carry a durable
+// attachment-store `fileId` plus the local `savedPath` instead of an inline
+// `result`; app-server maps the extension item's flattened GeneratedImageRef
+// onto the public `imageGeneration` item, so the bytes may be at `result`,
+// `image.result`, or only in the file Codex wrote beside the daemon.
+//
+// The chat renderer cannot resolve Codex's attachment store. The daemon runs
+// on the same machine as the Codex process, so when no inline bytes are present
+// it reads the file Codex itself saved for this item. Keep a short
+// status/error summary when there are no readable bytes at all.
+func codexImageGenerationResultOutput(item map[string]any) string {
+	status, _ := item["status"].(string)
+	image, _ := item["image"].(map[string]any)
+	result, _ := image["result"].(string)
+	if result == "" {
+		result, _ = item["result"].(string)
+	}
+	if result != "" {
+		mediaType := "image/png"
+		if metadata, ok := item["imageMetadata"].(map[string]any); ok {
+			for _, key := range []string{"media_type", "mediaType", "mime_type", "mimeType"} {
+				if value, ok := metadata[key].(string); ok && strings.HasPrefix(strings.ToLower(value), "image/") {
+					mediaType = value
+					break
+				}
+			}
+		}
+		if strings.HasPrefix(result, "data:image/") {
+			if comma := strings.IndexByte(result, ','); comma > 0 {
+				if mediaEnd := strings.IndexByte(result[:comma], ';'); mediaEnd > len("data:") {
+					mediaType = result[len("data:"):mediaEnd]
+				}
+				result = result[comma+1:]
+			}
+		}
+		if encoded := codexImageContentBlock(mediaType, result); encoded != "" {
+			return encoded
+		}
+	}
+
+	savedPath, _ := item["savedPath"].(string)
+	if savedPath == "" {
+		savedPath, _ = item["saved_path"].(string)
+	}
+	if savedPath == "" && image != nil {
+		savedPath, _ = image["savedPath"].(string)
+	}
+	if savedPath == "" && image != nil {
+		savedPath, _ = image["saved_path"].(string)
+	}
+	if savedPath != "" {
+		if mediaType, data, ok := codexGeneratedImageFromFile(savedPath); ok {
+			if encoded := codexImageContentBlock(mediaType, data); encoded != "" {
+				return encoded
+			}
+		}
+	}
+	if status == "" {
+		status = "completed"
+	}
+	if errMessage := extractNestedString(item, "error", "message"); strings.TrimSpace(errMessage) != "" {
+		return status + "\nerror: " + sanitizeCodexDiagnostic(errMessage)
+	}
+	return status
+}
+
+// codexGeneratedImageMaxBytes leaves room for base64 growth inside the daemon's
+// toolImageOutputPreviewBudget (8 MiB): 5 MiB of bytes encodes to ~6.7 MiB and
+// the JSON envelope still fits without the preview truncating the image.
+const codexGeneratedImageMaxBytes = 5 << 20
+
+func codexImageContentBlock(mediaType, base64Data string) string {
+	if base64Data == "" {
+		return ""
+	}
+	payload, err := json.Marshal(map[string]any{
+		"type": "image",
+		"source": map[string]any{
+			"type":       "base64",
+			"media_type": mediaType,
+			"data":       base64Data,
+		},
+	})
+	if err != nil {
+		return ""
+	}
+	return string(payload)
+}
+
+// codexIsImageGenerationItem recognises both wire shapes: the public
+// app-server `imageGeneration` thread item, and the extension-owned item Codex
+// records in rollouts/history (`type: "Extension", kind: "image_gen.generation"`).
+func codexIsImageGenerationItem(item map[string]any) bool {
+	if item == nil {
+		return false
+	}
+	itemType, _ := item["type"].(string)
+	switch itemType {
+	case "imageGeneration":
+		return true
+	case "Extension", "extension":
+		kind, _ := item["kind"].(string)
+		return strings.HasPrefix(kind, "image_gen.")
+	}
+	return false
+}
+
+// codexGeneratedImageFromFile inlines an image the Codex process saved on this
+// machine. savedPath is produced by Codex itself for the completed item, not by
+// the model, and is the same path the Codex UI uses to render the image.
+func codexGeneratedImageFromFile(path string) (mediaType, base64Data string, ok bool) {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return "", "", false
+	}
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > codexGeneratedImageMaxBytes {
+		return "", "", false
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || len(data) == 0 || len(data) > codexGeneratedImageMaxBytes {
+		return "", "", false
+	}
+	return codexGeneratedImageMediaType(path, data), base64.StdEncoding.EncodeToString(data), true
+}
+
+func codexGeneratedImageMediaType(path string, data []byte) string {
+	switch {
+	case len(data) >= 8 && string(data[:8]) == "\x89PNG\r\n\x1a\n":
+		return "image/png"
+	case len(data) >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF:
+		return "image/jpeg"
+	case len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP":
+		return "image/webp"
+	case len(data) >= 6 && (string(data[:6]) == "GIF87a" || string(data[:6]) == "GIF89a"):
+		return "image/gif"
+	}
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".webp":
+		return "image/webp"
+	case ".gif":
+		return "image/gif"
+	default:
+		return "image/png"
+	}
+}
+
 func codexPatchHeadline(status string, fileCount int) string {
 	switch {
 	case status == "" && fileCount == 0:
@@ -3720,6 +3872,31 @@ func (c *codexClient) handleEvent(msg map[string]any) {
 				Tool:   "patch_apply",
 				CallID: callID,
 				Output: codexPatchResultOutput(codexNormalizePatchStatus(status), changes, stdout, stderr),
+			})
+		}
+	case "image_generation_begin":
+		callID, _ := msg["call_id"].(string)
+		if callID == "" {
+			callID, _ = msg["id"].(string)
+		}
+		if c.onMessage != nil {
+			c.onMessage(Message{
+				Type:   MessageToolUse,
+				Tool:   "image_generation",
+				CallID: callID,
+			})
+		}
+	case "image_generation_end":
+		callID, _ := msg["call_id"].(string)
+		if callID == "" {
+			callID, _ = msg["id"].(string)
+		}
+		if c.onMessage != nil {
+			c.onMessage(Message{
+				Type:   MessageToolResult,
+				Tool:   "image_generation",
+				CallID: callID,
+				Output: codexImageGenerationResultOutput(msg),
 			})
 		}
 	case "task_complete":
@@ -4026,6 +4203,7 @@ func (c *codexClient) handleItemNotification(method string, params map[string]an
 	item, _ := params["item"].(map[string]any)
 	itemType, _ := item["type"].(string)
 	itemID, _ := item["id"].(string)
+	isImageGeneration := codexIsImageGenerationItem(item)
 	if itemType != "userMessage" {
 		c.turnMayHaveModelWork = true
 	}
@@ -4045,7 +4223,7 @@ func (c *codexClient) handleItemNotification(method string, params map[string]an
 	if item == nil && method != "item/agentMessage/delta" {
 		return
 	}
-	if _, ok := codexToolItemTypes[itemType]; ok && c.onToolActivity != nil &&
+	if _, ok := codexToolItemTypes[itemType]; (ok || isImageGeneration) && c.onToolActivity != nil &&
 		!codexIsUserShellCommand(item["source"]) {
 		switch method {
 		case "item/started":
@@ -4136,6 +4314,35 @@ func (c *codexClient) handleItemNotification(method string, params map[string]an
 			})
 		}
 
+	case method == "item/started" && isImageGeneration:
+		// Keep the image call paired with its eventual result in the transcript.
+		// The app-server item does not expose a stable prompt field here, so the
+		// result is the useful part and the input is intentionally empty.
+		if c.onMessage != nil {
+			c.onMessage(Message{
+				Type:   MessageToolUse,
+				Tool:   "image_generation",
+				CallID: itemID,
+			})
+		}
+
+	case method == "item/completed" && isImageGeneration:
+		// The app-server keeps generated image bytes under the item's image
+		// union (`result` / `fileId`), and the daemon resolves a fileId-only
+		// item from the file Codex saved beside it. Preserve the bytes as the
+		// same image content block used by screenshot tool responses. The
+		// daemon's transcript preview gives this structured payload a larger
+		// bounded budget than ordinary command output so base64 is not cut into
+		// an unusable prefix.
+		if c.onMessage != nil {
+			c.onMessage(Message{
+				Type:   MessageToolResult,
+				Tool:   "image_generation",
+				CallID: itemID,
+				Output: codexImageGenerationResultOutput(item),
+			})
+		}
+
 	case method == "item/completed" && itemType == "agentMessage":
 		text, _ := item["text"].(string)
 		phase, _ := item["phase"].(string)
@@ -4214,8 +4421,9 @@ func codexRawTokenUsageFromV2(usage map[string]any) codexRawTokenUsage {
 
 // codexToolItemTypes are the v2 thread item types that are tool calls, as
 // opposed to messages, reasoning, plans and review/compaction markers. Several
-// (webSearch, dynamicToolCall, imageGeneration, ...) never reach the
-// transcript, but they still mark the text before them as narration.
+// (webSearch, dynamicToolCall, ...) still do not reach the transcript, but they
+// mark the text before them as narration. Image-generation results are emitted
+// as transcript tool results when the app-server provides inline image bytes.
 var codexToolItemTypes = map[string]struct{}{
 	"commandExecution":    {},
 	"fileChange":          {},

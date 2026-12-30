@@ -50,6 +50,41 @@ func TestAccountDeletedFrameMustNameTheScopeUser(t *testing.T) {
 	}
 }
 
+func TestAccountDisabledFrameClosesOnlyThatUsersConnections(t *testing.T) {
+	hub := NewHub()
+	newClient := func(userID, workspaceID string) *Client {
+		c := &Client{hub: hub, send: make(chan []byte, 4), userID: userID, workspaceID: workspaceID}
+		hub.registerClient(c)
+		return c
+	}
+	disabledA := newClient("disabled-user", "ws-a")
+	disabledB := newClient("disabled-user", "ws-b")
+	other := newClient("other-user", "ws-a")
+
+	hub.fanoutUser("disabled-user", AccountDisabledFrame("disabled-user"), "", "")
+
+	for _, c := range []*Client{disabledA, disabledB} {
+		if !c.stopped.Load() {
+			t.Fatal("disabled user's connection is still open")
+		}
+	}
+	if other.stopped.Load() {
+		t.Fatal("another user's connection was closed")
+	}
+}
+
+func TestAccountDisabledFrameMustNameTheScopeUser(t *testing.T) {
+	if isAccountDisabledFrame("user-a", AccountDisabledFrame("user-b")) {
+		t.Fatal("a frame for another user must not close this user's connections")
+	}
+	if isAccountDisabledFrame("user-a", []byte(`{"type":"comment:created","payload":{"content":"account:disabled"}}`)) {
+		t.Fatal("ordinary content mentioning the event name is not a disabled frame")
+	}
+	if !isAccountDisabledFrame("user-a", AccountDisabledFrame("user-a")) {
+		t.Fatal("the disabled frame was not recognized")
+	}
+}
+
 func TestAuthenticateTokenRejectsDeletedAccount(t *testing.T) {
 	const userID = "1b4e28ba-2fa1-41d2-883f-0016d3cca427"
 	prev := auth.ActiveAccountStates()
@@ -67,5 +102,23 @@ func TestAuthenticateTokenRejectsDeletedAccount(t *testing.T) {
 		if got := handshakeAuthStatus(errMsg); got != 401 {
 			t.Fatalf("%s: handshake status = %d, want 401", name, got)
 		}
+	}
+}
+
+func TestAuthenticateTokenRejectsDisabledAccount(t *testing.T) {
+	const userID = "1b4e28ba-2fa1-41d2-883f-0016d3cca428"
+	prev := auth.ActiveAccountStates()
+	a := auth.NewAccountStatesWithDisabled(
+		nil,
+		func(context.Context, string) (bool, error) { return false, nil },
+		func(context.Context, string) (bool, error) { return true, nil },
+	)
+	a.MarkDisabled(context.Background(), userID, true)
+	auth.SetAccountStates(a)
+	t.Cleanup(func() { auth.SetAccountStates(prev) })
+
+	uid, errMsg := authenticateToken(makeTestTokenForUser(t, userID, "disabled@example.com"), "", nil, context.Background())
+	if uid != "" || !strings.Contains(errMsg, "account disabled") {
+		t.Fatalf("authenticateToken = %q, %q; want the account disabled error", uid, errMsg)
 	}
 }

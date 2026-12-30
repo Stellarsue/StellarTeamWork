@@ -105,9 +105,26 @@ DELETE FROM lark_user_binding
 WHERE multica_user_id = @user_id AND workspace_id = @workspace_id;
 
 -- name: ListMembersWithUser :many
+WITH token_usage AS (
+    SELECT
+        COALESCE(atq.accountable_user_id, atq.originator_user_id) AS user_id,
+        SUM(tu.input_tokens + tu.output_tokens + tu.cache_read_tokens + tu.cache_write_tokens)::bigint AS token_used
+    FROM task_usage tu
+    JOIN agent_task_queue atq ON atq.id = tu.task_id
+    JOIN agent a ON a.id = atq.agent_id
+    WHERE a.workspace_id = $1
+      AND COALESCE(atq.accountable_user_id, atq.originator_user_id) IS NOT NULL
+    GROUP BY 1
+)
 SELECT m.id, m.workspace_id, m.user_id, m.role, m.created_at,
-       u.name as user_name, u.email as user_email, u.avatar_url as user_avatar_url
+       u.name as user_name, u.email as user_email, u.avatar_url as user_avatar_url,
+       (u.disabled_at IS NOT NULL) AS user_disabled,
+       q.token_limit,
+       COALESCE(usage.token_used, 0)::bigint AS token_used
 FROM member m
 JOIN "user" u ON u.id = m.user_id
+LEFT JOIN account_token_quota q
+  ON q.workspace_id = m.workspace_id AND q.user_id = m.user_id
+LEFT JOIN token_usage usage ON usage.user_id = m.user_id
 WHERE m.workspace_id = $1
 ORDER BY m.created_at ASC;

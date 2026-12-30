@@ -134,6 +134,15 @@ import type {
   AccountDeletionBlocker,
   AccountDeletionPreflight,
   RagDebugResponse,
+  RagLibraryStats,
+  RagLibraryResponse,
+  RagScopeDetailResponse,
+  RagScopeView,
+  RagSourceChunk,
+  RagSourceDetailResponse,
+  RagSourceSummary,
+  RagRetrievalRunDetailResponse,
+  RagRetrievalRunSummary,
   NewsArticle,
   NewsProviderStatus,
   NewsSearchResponse,
@@ -181,6 +190,181 @@ export const EMPTY_RAG_DEBUG_RESPONSE: RagDebugResponse = {
   hits: [],
   token_count: 0,
   status: "unknown",
+};
+
+const RagLibraryStatsSchema: z.ZodType<RagLibraryStats> = z.object({
+  scope_count: z.number().default(0).catch(0),
+  enabled_scope_count: z.number().default(0).catch(0),
+  source_count: z.number().default(0).catch(0),
+  indexed_source_count: z.number().default(0).catch(0),
+  chunk_count: z.number().default(0).catch(0),
+  transcript_message_count: z.number().default(0).catch(0),
+  retrieval_run_count: z.number().default(0).catch(0),
+}).loose();
+
+export const EMPTY_RAG_LIBRARY_STATS: RagLibraryStats = {
+  scope_count: 0,
+  enabled_scope_count: 0,
+  source_count: 0,
+  indexed_source_count: 0,
+  chunk_count: 0,
+  transcript_message_count: 0,
+  retrieval_run_count: 0,
+};
+
+const RagScopeViewSchema: z.ZodType<RagScopeView> = z.object({
+  id: z.string().default("").catch(""),
+  kind: z.string().default("").catch(""),
+  workspace_id: z.string().default("").catch(""),
+  project_id: z.string().default("").catch(""),
+  folder_id: z.string().default("").catch(""),
+  session_id: z.string().default("").catch(""),
+  owner_id: z.string().default("").catch(""),
+  enabled: z.boolean().default(false).catch(false),
+  status: z.string().default("").catch(""),
+  revision: z.number().default(0).catch(0),
+  settings: z.record(z.string(), z.unknown()).default({}).catch({}),
+  source_count: z.number().default(0).catch(0),
+  chunk_count: z.number().default(0).catch(0),
+  transcript_message_count: z.number().default(0).catch(0),
+  label: z.string().default("").catch(""),
+  updated_at: z.string().default("").catch(""),
+}).loose();
+
+export const EMPTY_RAG_SCOPE_VIEW: RagScopeView = {
+  id: "",
+  kind: "",
+  workspace_id: "",
+  project_id: "",
+  folder_id: "",
+  session_id: "",
+  owner_id: "",
+  enabled: false,
+  status: "",
+  revision: 0,
+  settings: {},
+  source_count: 0,
+  chunk_count: 0,
+  transcript_message_count: 0,
+  label: "",
+  updated_at: "",
+};
+
+const RagSourceSummarySchema: z.ZodType<RagSourceSummary> = z.object({
+  id: z.string().default("").catch(""),
+  source_type: z.string().default("").catch(""),
+  source_ref: z.record(z.string(), z.unknown()).default({}).catch({}),
+  title: z.string().default("").catch(""),
+  content_hash: z.string().default("").catch(""),
+  source_revision: z.string().default("").catch(""),
+  status: z.string().default("").catch(""),
+  error: z.string().optional().catch(undefined),
+  chunk_count: z.number().default(0).catch(0),
+  scope_keys: z.array(z.string()).default([]).catch([]),
+  scope_ids: z.array(z.string()).default([]).catch([]),
+  updated_at: z.string().default("").catch(""),
+}).loose();
+
+const RagRetrievalRunSummarySchema: z.ZodType<RagRetrievalRunSummary> = z.object({
+  id: z.string().default("").catch(""),
+  task_id: z.string().optional().catch(undefined),
+  chat_session_id: z.string().default("").catch(""),
+  session_title: z.string().default("").catch(""),
+  query: z.string().default("").catch(""),
+  hit_count: z.number().default(0).catch(0),
+  scope_count: z.number().default(0).catch(0),
+  chunk_count: z.number().default(0).catch(0),
+  policy_revision: z.string().default("").catch(""),
+  created_at: z.string().default("").catch(""),
+}).loose();
+
+export const RagLibraryResponseSchema: z.ZodType<RagLibraryResponse> = z.object({
+  stats: RagLibraryStatsSchema.default(EMPTY_RAG_LIBRARY_STATS).catch(EMPTY_RAG_LIBRARY_STATS),
+  scopes: z.array(RagScopeViewSchema).default([]).catch([]),
+  sources: z.array(RagSourceSummarySchema).default([]).catch([]),
+  runs: z.array(RagRetrievalRunSummarySchema).default([]).catch([]),
+}).loose();
+
+export const EMPTY_RAG_LIBRARY_RESPONSE: RagLibraryResponse = {
+  stats: EMPTY_RAG_LIBRARY_STATS,
+  scopes: [],
+  sources: [],
+  runs: [],
+};
+
+export const RagScopeDetailResponseSchema: z.ZodType<RagScopeDetailResponse> = z.object({
+  scope: RagScopeViewSchema,
+  sources: z.array(RagSourceSummarySchema).default([]).catch([]),
+  runs: z.array(RagRetrievalRunSummarySchema).default([]).catch([]),
+}).loose();
+
+export const EMPTY_RAG_SCOPE_DETAIL_RESPONSE: RagScopeDetailResponse = {
+  scope: EMPTY_RAG_SCOPE_VIEW,
+  sources: [],
+  runs: [],
+};
+
+const RagSourceChunkSchema: z.ZodType<RagSourceChunk> = z.object({
+  id: z.string().default("").catch(""),
+  chunk_index: z.number().default(0).catch(0),
+  content: z.string().default("").catch(""),
+  token_count: z.number().default(0).catch(0),
+  index_version: z.string().default("").catch(""),
+  metadata: z.record(z.string(), z.unknown()).default({}).catch({}),
+  created_at: z.string().default("").catch(""),
+}).loose();
+
+export const RagSourceDetailResponseSchema: z.ZodType<RagSourceDetailResponse> = z.object({
+  source: RagSourceSummarySchema,
+  chunks: z.array(RagSourceChunkSchema).default([]).catch([]),
+}).loose();
+
+export const EMPTY_RAG_SOURCE_DETAIL_RESPONSE: RagSourceDetailResponse = {
+  source: {
+    id: "",
+    source_type: "",
+    source_ref: {},
+    title: "",
+    content_hash: "",
+    source_revision: "",
+    status: "",
+    chunk_count: 0,
+    scope_keys: [],
+    scope_ids: [],
+    updated_at: "",
+  },
+  chunks: [],
+};
+
+export const RagRetrievalRunDetailResponseSchema: z.ZodType<RagRetrievalRunDetailResponse> = z.object({
+  id: z.string().default("").catch(""),
+  task_id: z.string().optional().catch(undefined),
+  chat_session_id: z.string().default("").catch(""),
+  session_title: z.string().default("").catch(""),
+  query: z.string().default("").catch(""),
+  scope_ids: z.array(z.string()).default([]).catch([]),
+  scope_keys: z.array(z.string()).default([]).catch([]),
+  chunk_ids: z.array(z.string()).default([]).catch([]),
+  hits: z.array(RagDebugHitSchema).default([]).catch([]),
+  token_count: z.number().default(0).catch(0),
+  policy_revision: z.string().default("").catch(""),
+  status: z.string().default("unknown").catch("unknown"),
+  created_at: z.string().default("").catch(""),
+}).loose();
+
+export const EMPTY_RAG_RUN_DETAIL_RESPONSE: RagRetrievalRunDetailResponse = {
+  id: "",
+  chat_session_id: "",
+  session_title: "",
+  query: "",
+  scope_ids: [],
+  scope_keys: [],
+  chunk_ids: [],
+  hits: [],
+  token_count: 0,
+  policy_revision: "",
+  status: "unknown",
+  created_at: "",
 };
 
 const NewsArticleSchema = z.object({
@@ -5517,6 +5701,11 @@ export const MemberWithUserSchema = z.object({
   name: z.string().optional().default(""),
   email: z.string().optional().default(""),
   avatar_url: z.string().nullable().optional().default(null),
+  disabled: z.boolean().optional().default(false),
+  token_quota: z.object({
+    limit: z.number().int().nonnegative().nullable(),
+    used: z.number().int().nonnegative(),
+  }).optional(),
 }).loose();
 
 export const JoinShareLinkResponseSchema = z.object({

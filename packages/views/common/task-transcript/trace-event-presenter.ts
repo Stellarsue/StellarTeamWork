@@ -586,6 +586,8 @@ export function traceEventDetail(event: TraceEvent): TraceEventDetail {
 export interface TraceImageResult {
   mediaType: string;
   base64: string;
+  /** A provider may return a durable URL instead of inline base64 bytes. */
+  url?: string;
 }
 
 /**
@@ -598,29 +600,128 @@ export interface TraceImageResult {
  */
 export function readImageResult(output: string | undefined): TraceImageResult | null {
   if (!output) return null;
-  const head = output.slice(0, 200);
-  if (!head.includes('"image"') || !head.includes('"base64"')) return null;
+  const unwrapped = unwrapToolOutput(output);
+  const directDataUri = /^data:(image\/[^;,]+);base64,([\s\S]+)$/i.exec(unwrapped.trim());
+  if (directDataUri) {
+    return { mediaType: directDataUri[1]!, base64: directDataUri[2]!, url: unwrapped.trim() };
+  }
+  const head = unwrapped.slice(0, 200);
+  // Keep the cheap pre-filter for normal terminal output. Providers use all
+  // three of these wire shapes for returned pictures:
+  // Anthropic's `source.base64`, MCP's `data`/`mimeType`, and image-generation
+  // tools' `image_url`.
+  if (
+    !head.includes('"image"') &&
+    !head.includes('"image_url"') &&
+    !head.includes('"image_generation') &&
+    !head.includes('"mimeType"') &&
+    !head.includes('"mime_type"') &&
+    !head.includes('"media_type"')
+  ) return null;
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(output);
+    parsed = JSON.parse(unwrapped);
   } catch {
     return null;
   }
 
   const blocks = Array.isArray(parsed) ? parsed : [parsed];
-  for (const block of blocks) {
-    if (typeof block !== "object" || block === null) continue;
-    const record = block as Record<string, unknown>;
-    if (record.type !== "image") continue;
-    const source = record.source;
-    if (typeof source !== "object" || source === null) continue;
-    const sourceRecord = source as Record<string, unknown>;
-    const data = sourceRecord.data;
-    if (typeof data !== "string" || data.length === 0) continue;
+  const inspect = (value: unknown, depth = 0): TraceImageResult | null => {
+    if (depth > 4 || typeof value !== "object" || value === null) return null;
+    if (Array.isArray(value)) {
+      for (const entry of value) {
+        const result = inspect(entry, depth + 1);
+        if (result) return result;
+      }
+      return null;
+    }
+
+    const record = value as Record<string, unknown>;
+    const source =
+      typeof record.source === "object" && record.source !== null
+        ? (record.source as Record<string, unknown>)
+        : undefined;
+    const dataValue = source?.data ?? record.data;
+    const sourceMimeType = source?.media_type ?? source?.mime_type ?? source?.mimeType;
+    const mediaValue =
+      sourceMimeType ?? record.media_type ?? record.mime_type ?? record.mimeType;
     const mediaType =
-      typeof sourceRecord.media_type === "string" ? sourceRecord.media_type : "image/png";
-    return { mediaType, base64: data };
+      typeof mediaValue === "string" && mediaValue.toLowerCase().startsWith("image/")
+        ? mediaValue
+        : "image/png";
+
+    // Codex image generation can carry the bytes in either
+    // `image_generation_call.result` or `imageGeneration.image.result`.
+    // Handle these before the generic envelope recursion so an ordinary
+    // `result` string is never mistaken for an image.
+    const recordType = typeof record.type === "string" ? record.type : "";
+    const isImageGeneration =
+      recordType === "image_generation_call" ||
+      recordType === "imageGeneration" ||
+      recordType === "image_generation";
+    const image =
+      typeof record.image === "object" && record.image !== null
+        ? (record.image as Record<string, unknown>)
+        : undefined;
+    const generationResult =
+      typeof image?.result === "string"
+        ? image.result
+        : isImageGeneration && typeof record.result === "string"
+          ? record.result
+          : undefined;
+    if (generationResult) {
+      const generationMedia = image?.media_type ?? image?.mime_type ?? image?.mimeType ?? mediaType;
+      const generationMediaType =
+        typeof generationMedia === "string" && generationMedia.toLowerCase().startsWith("image/")
+          ? generationMedia
+          : mediaType;
+      const dataUri = /^data:(image\/[^;,]+);base64,([\s\S]+)$/i.exec(generationResult);
+      if (dataUri) {
+        return { mediaType: dataUri[1]!, base64: dataUri[2]! };
+      }
+      return { mediaType: generationMediaType, base64: generationResult };
+    }
+
+    // Inline base64 blocks from Anthropic and MCP. A data URI is accepted too,
+    // because a few image tools return the browser-ready value in `data`.
+    if (typeof dataValue === "string" && dataValue.length > 0) {
+      const dataUri = /^data:(image\/[^;,]+);base64,([\s\S]+)$/i.exec(dataValue);
+      if (dataUri) return { mediaType: dataUri[1]!, base64: dataUri[2]! };
+      if (record.type === "image" || source?.type === "base64") {
+        return { mediaType, base64: dataValue };
+      }
+    }
+
+    const imageURL =
+      record.image_url ??
+      (typeof record.imageUrl === "string" ? record.imageUrl : undefined) ??
+      (typeof record.url === "string" && record.type === "image" ? record.url : undefined) ??
+      (typeof source?.url === "string" ? source.url : undefined);
+    const url =
+      typeof imageURL === "string"
+        ? imageURL
+        : typeof imageURL === "object" && imageURL !== null &&
+            typeof (imageURL as Record<string, unknown>).url === "string"
+          ? (imageURL as Record<string, string>).url
+          : undefined;
+    if (url) {
+      const dataUri = /^data:(image\/[^;,]+);base64,(.+)$/i.exec(url);
+      if (dataUri) return { mediaType: dataUri[1]!, base64: dataUri[2]!, url };
+      if (mediaType.startsWith("image/")) return { mediaType, base64: "", url };
+    }
+
+    // Some MCP envelopes put the content blocks under `content` or `result`.
+    for (const key of ["content", "result", "output", "image"]) {
+      const result = inspect(record[key], depth + 1);
+      if (result) return result;
+    }
+    return null;
+  };
+
+  for (const block of blocks) {
+    const result = inspect(block);
+    if (result) return result;
   }
 
   return null;

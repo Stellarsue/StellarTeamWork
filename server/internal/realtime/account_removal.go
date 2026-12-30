@@ -11,10 +11,25 @@ import (
 // ordinary user fanout, so the relay carries it to every node.
 const EventAccountDeleted = "account:deleted"
 
+// EventAccountDisabled is the user-scope frame that ends every realtime
+// connection when an owner or admin disables the account. It uses the same
+// fanout and disconnect path as account deletion, while the account data stays
+// intact and can be re-enabled later.
+const EventAccountDisabled = "account:disabled"
+
 // AccountDeletedFrame builds the frame DisconnectUser and the relay deliver.
 func AccountDeletedFrame(userID string) []byte {
 	frame, _ := json.Marshal(map[string]any{
 		"type":    EventAccountDeleted,
+		"payload": map[string]string{"user_id": userID},
+	})
+	return frame
+}
+
+// AccountDisabledFrame builds the frame DisconnectUser and the relay deliver.
+func AccountDisabledFrame(userID string) []byte {
+	frame, _ := json.Marshal(map[string]any{
+		"type":    EventAccountDisabled,
 		"payload": map[string]string{"user_id": userID},
 	})
 	return frame
@@ -33,6 +48,19 @@ func isAccountDeletedFrame(userID string, raw []byte) bool {
 		} `json:"payload"`
 	}
 	return json.Unmarshal(raw, &frame) == nil && frame.Type == EventAccountDeleted && frame.Payload.UserID == userID
+}
+
+func isAccountDisabledFrame(userID string, raw []byte) bool {
+	if !bytes.Contains(raw, []byte(EventAccountDisabled)) {
+		return false
+	}
+	var frame struct {
+		Type    string `json:"type"`
+		Payload struct {
+			UserID string `json:"user_id"`
+		} `json:"payload"`
+	}
+	return json.Unmarshal(raw, &frame) == nil && frame.Type == EventAccountDisabled && frame.Payload.UserID == userID
 }
 
 // DisconnectUser closes every connection of userID on this node, sending

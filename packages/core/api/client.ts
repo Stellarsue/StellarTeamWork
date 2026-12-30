@@ -75,6 +75,7 @@ import type {
   UpdateMeRequest,
   CreateMemberRequest,
   CreateWorkspaceAccountRequest,
+  UpdateWorkspaceAccountStatusRequest,
   UpdateMemberRequest,
   ListIssuesParams,
   IssueTableFacetsRequest,
@@ -123,6 +124,7 @@ import type {
   WorkspaceRepo,
   WorkspaceMcpServer,
   MemberWithUser,
+  MemberTokenQuota,
   User,
   Skill,
   SkillSummary,
@@ -177,6 +179,11 @@ import type {
   ChatPendingTask,
   RagDebugResponse,
   DebugWorkspaceRagRequest,
+  DebugWorkspaceRagScopeRequest,
+  RagLibraryResponse,
+  RagScopeDetailResponse,
+  RagSourceDetailResponse,
+  RagRetrievalRunDetailResponse,
   NewsSearchRequest,
   NewsSearchResponse,
   PrioritizeQueuedChatTaskResponse,
@@ -399,6 +406,14 @@ import {
   ChatFolderSchema,
   RagDebugResponseSchema,
   EMPTY_RAG_DEBUG_RESPONSE,
+  RagLibraryResponseSchema,
+  EMPTY_RAG_LIBRARY_RESPONSE,
+  RagScopeDetailResponseSchema,
+  EMPTY_RAG_SCOPE_DETAIL_RESPONSE,
+  RagSourceDetailResponseSchema,
+  EMPTY_RAG_SOURCE_DETAIL_RESPONSE,
+  RagRetrievalRunDetailResponseSchema,
+  EMPTY_RAG_RUN_DETAIL_RESPONSE,
   NewsSearchResponseSchema,
   EMPTY_NEWS_SEARCH_RESPONSE,
   PrioritizeQueuedChatTaskResponseSchema,
@@ -4736,6 +4751,74 @@ export class ApiClient {
     );
   }
 
+  async updateWorkspaceAccountStatus(
+    workspaceId: string,
+    userId: string,
+    data: UpdateWorkspaceAccountStatusRequest,
+  ): Promise<MemberWithUser> {
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${workspaceId}/accounts/${encodeURIComponent(userId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      },
+    );
+    return parseWithFallback(
+      raw,
+      MemberWithUserSchema,
+      {
+        id: "",
+        workspace_id: workspaceId,
+        user_id: userId,
+        role: "member",
+        created_at: "",
+        name: "",
+        email: "",
+        avatar_url: null,
+        disabled: data.disabled,
+      },
+      { endpoint: "PATCH /api/workspaces/{id}/accounts/{userId}" },
+    );
+  }
+
+  async setMemberTokenQuota(
+    workspaceId: string,
+    userId: string,
+    tokenLimit: number | null,
+  ): Promise<MemberWithUser> {
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${workspaceId}/accounts/${encodeURIComponent(userId)}/token-quota`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ token_limit: tokenLimit }),
+      },
+    );
+    const quota: MemberTokenQuota = { limit: tokenLimit, used: 0 };
+    return parseWithFallback(
+      raw,
+      MemberWithUserSchema,
+      {
+        id: "",
+        workspace_id: workspaceId,
+        user_id: userId,
+        role: "member",
+        created_at: "",
+        name: "",
+        email: "",
+        avatar_url: null,
+        token_quota: quota,
+      },
+      { endpoint: "PUT /api/workspaces/{id}/accounts/{userId}/token-quota" },
+    );
+  }
+
+  async deleteWorkspaceAccount(workspaceId: string, userId: string): Promise<void> {
+    await this.fetch(
+      `/api/workspaces/${workspaceId}/accounts/${encodeURIComponent(userId)}`,
+      { method: "DELETE" },
+    );
+  }
+
   async updateMember(workspaceId: string, memberId: string, data: UpdateMemberRequest): Promise<MemberWithUser> {
     return this.fetch(`/api/workspaces/${workspaceId}/members/${memberId}`, {
       method: "PATCH",
@@ -5221,6 +5304,73 @@ export class ApiClient {
     );
     return parseWithFallback(raw, RagDebugResponseSchema, EMPTY_RAG_DEBUG_RESPONSE, {
       endpoint: "POST /api/workspaces/{id}/rag/debug",
+    });
+  }
+
+  /** List the RAG scopes, sources and recent runs stored in the workspace. */
+  async getWorkspaceRagLibrary(workspaceId: string): Promise<RagLibraryResponse> {
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${encodeURIComponent(workspaceId)}/rag/library`,
+    );
+    return parseWithFallback(raw, RagLibraryResponseSchema, EMPTY_RAG_LIBRARY_RESPONSE, {
+      endpoint: "GET /api/workspaces/{id}/rag/library",
+    });
+  }
+
+  /** Load one RAG scope with its sources and recorded runs. */
+  async getWorkspaceRagScope(
+    workspaceId: string,
+    scopeId: string,
+  ): Promise<RagScopeDetailResponse> {
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${encodeURIComponent(workspaceId)}/rag/scopes/${encodeURIComponent(scopeId)}`,
+    );
+    return parseWithFallback(raw, RagScopeDetailResponseSchema, EMPTY_RAG_SCOPE_DETAIL_RESPONSE, {
+      endpoint: "GET /api/workspaces/{id}/rag/scopes/{scopeId}",
+    });
+  }
+
+  /** Load one RAG source with its stored chunk previews. */
+  async getWorkspaceRagSource(
+    workspaceId: string,
+    sourceId: string,
+  ): Promise<RagSourceDetailResponse> {
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${encodeURIComponent(workspaceId)}/rag/sources/${encodeURIComponent(sourceId)}`,
+    );
+    return parseWithFallback(raw, RagSourceDetailResponseSchema, EMPTY_RAG_SOURCE_DETAIL_RESPONSE, {
+      endpoint: "GET /api/workspaces/{id}/rag/sources/{sourceId}",
+    });
+  }
+
+  /** Replay the chunks recorded for one retrieval run. */
+  async getWorkspaceRagRun(
+    workspaceId: string,
+    runId: string,
+  ): Promise<RagRetrievalRunDetailResponse> {
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${encodeURIComponent(workspaceId)}/rag/runs/${encodeURIComponent(runId)}`,
+    );
+    return parseWithFallback(raw, RagRetrievalRunDetailResponseSchema, EMPTY_RAG_RUN_DETAIL_RESPONSE, {
+      endpoint: "GET /api/workspaces/{id}/rag/runs/{runId}",
+    });
+  }
+
+  /** Run retrieval against one stored RAG scope from the settings inspector. */
+  async debugWorkspaceRagScope(
+    workspaceId: string,
+    scopeId: string,
+    request: DebugWorkspaceRagScopeRequest,
+  ): Promise<RagDebugResponse> {
+    const body: Record<string, string | number> = { query: request.query };
+    if (request.topK !== undefined) body.top_k = request.topK;
+    if (request.maxTokens !== undefined) body.max_tokens = request.maxTokens;
+    const raw = await this.fetch<unknown>(
+      `/api/workspaces/${encodeURIComponent(workspaceId)}/rag/scopes/${encodeURIComponent(scopeId)}/debug`,
+      { method: "POST", body: JSON.stringify(body) },
+    );
+    return parseWithFallback(raw, RagDebugResponseSchema, EMPTY_RAG_DEBUG_RESPONSE, {
+      endpoint: "POST /api/workspaces/{id}/rag/scopes/{scopeId}/debug",
     });
   }
 

@@ -658,7 +658,7 @@ func (h *Hub) Broadcast(message []byte) {
 // fanoutUser delivers a message to all clients in the user scope, optionally
 // excluding clients in excludeWorkspace and deduping against eventID.
 func (h *Hub) fanoutUser(userID string, message []byte, excludeWorkspace, eventID string) {
-	if isAccountDeletedFrame(userID, message) {
+	if isAccountDeletedFrame(userID, message) || isAccountDisabledFrame(userID, message) {
 		h.DisconnectUser(userID, message)
 		return
 	}
@@ -772,6 +772,9 @@ func authenticateToken(tokenStr, workspaceID string, pr PATResolver, ctx context
 		if msg := accountDeletedMessage(ctx, uid); msg != "" {
 			return "", msg
 		}
+		if msg := accountDisabledMessage(ctx, uid); msg != "" {
+			return "", msg
+		}
 		if auth.IsTemporarilyDisabledUserID(uid) {
 			return "", wsAccountDisabledMessage
 		}
@@ -804,6 +807,9 @@ func authenticateToken(tokenStr, workspaceID string, pr PATResolver, ctx context
 	if msg := accountDeletedMessage(ctx, uid); msg != "" {
 		return "", msg
 	}
+	if msg := accountDisabledMessage(ctx, uid); msg != "" {
+		return "", msg
+	}
 	if auth.IsTemporarilyDisabledUser(uid, email) {
 		return "", wsAccountDisabledMessage
 	}
@@ -829,6 +835,21 @@ func accountDeletedMessage(ctx context.Context, userID string) string {
 		return auth.AccountDeletedBody
 	default:
 		slog.Error("realtime: account state check failed", "user_id", userID, "error", err)
+		return wsAccessCheckFailedMessage
+	}
+}
+
+// accountDisabledMessage refuses a WebSocket caller whose account has been
+// disabled by a workspace owner or admin.
+func accountDisabledMessage(ctx context.Context, userID string) string {
+	err := auth.CheckAccountNotDisabled(ctx, userID)
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, auth.ErrTemporarilyDisabledUser):
+		return wsAccountDisabledMessage
+	default:
+		slog.Error("realtime: disabled account state check failed", "user_id", userID, "error", err)
 		return wsAccessCheckFailedMessage
 	}
 }

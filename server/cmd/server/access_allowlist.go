@@ -47,3 +47,20 @@ func accountDeletedLookup(queries *db.Queries) auth.AccountDeletedLoader {
 		return deletedAt.Valid, nil
 	}
 }
+
+func accountDisabledLookup(queries *db.Queries) auth.AccountDisabledLoader {
+	return func(ctx context.Context, userID string) (bool, error) {
+		id, err := util.ParseUUID(userID)
+		if err != nil {
+			return false, nil
+		}
+		disabledAt, err := queries.GetUserDisabledAt(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		return disabledAt.Valid, nil
+	}
+}

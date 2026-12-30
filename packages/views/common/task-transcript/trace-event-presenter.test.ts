@@ -140,6 +140,72 @@ describe("readImageResult", () => {
     expect(readImageResult(output)?.mediaType).toBe("image/png");
   });
 
+  it("reads the MCP image content shape", () => {
+    const output = JSON.stringify({ type: "image", data: "CCCC", mimeType: "image/webp" });
+
+    expect(readImageResult(output)).toEqual({ mediaType: "image/webp", base64: "CCCC" });
+  });
+
+  it("decodes the persisted JSON string wrapper", () => {
+    const output = JSON.stringify(JSON.stringify({ type: "image", data: "WRAPPED", mimeType: "image/png" }));
+
+    expect(readImageResult(output)).toEqual({ mediaType: "image/png", base64: "WRAPPED" });
+  });
+
+  it("reads an image-generation URL result", () => {
+    const output = JSON.stringify({ image_url: "https://cdn.example.test/generated/shot.png" });
+
+    expect(readImageResult(output)).toEqual({
+      mediaType: "image/png",
+      base64: "",
+      url: "https://cdn.example.test/generated/shot.png",
+    });
+  });
+
+  it("reads an image-generation data URI", () => {
+    const output = JSON.stringify({ image_url: "data:image/jpeg;base64,DDDD" });
+
+    expect(readImageResult(output)).toEqual({
+      mediaType: "image/jpeg",
+      base64: "DDDD",
+      url: "data:image/jpeg;base64,DDDD",
+    });
+  });
+
+  it("reads the Codex image_generation_call result with mime_type", () => {
+    const output = JSON.stringify({
+      type: "image_generation_call",
+      status: "completed",
+      result: "GGGG",
+      mime_type: "image/webp",
+    });
+
+    expect(readImageResult(output)).toEqual({ mediaType: "image/webp", base64: "GGGG" });
+  });
+
+  it("reads the Codex imageGeneration item image.result shape", () => {
+    const output = JSON.stringify({
+      type: "imageGeneration",
+      image: { result: "HHHH", mime_type: "image/jpeg" },
+    });
+
+    expect(readImageResult(output)).toEqual({ mediaType: "image/jpeg", base64: "HHHH" });
+  });
+
+  it("reads a direct image data URI result", () => {
+    expect(readImageResult("data:image/png;base64,IIII")).toEqual({
+      mediaType: "image/png",
+      base64: "IIII",
+      url: "data:image/png;base64,IIII",
+    });
+  });
+
+  it("finds images nested in an MCP content envelope", () => {
+    const output = JSON.stringify({ result: { content: [{ type: "image", data: "EEEE", mimeType: "image/png" }] } });
+
+    expect(readImageResult(output)).toEqual({ mediaType: "image/png", base64: "EEEE" });
+  });
+
   it("ignores ordinary output without paying for a parse", () => {
     expect(readImageResult('{"ok":true}')).toBeNull();
     expect(readImageResult("plain terminal output")).toBeNull();

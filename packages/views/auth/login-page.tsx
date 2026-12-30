@@ -17,6 +17,8 @@ import { AnimatedHeight } from "@multica/ui/components/ui/animated-height";
 import { Input } from "@multica/ui/components/ui/input";
 import { Button } from "@multica/ui/components/ui/button";
 import { Label } from "@multica/ui/components/ui/label";
+import { BorderBeam } from "@multica/ui/components/common/border-beam";
+import { MulticaBleedMark, MulticaStarRow } from "@multica/ui/components/common/multica-graphics";
 import {
   InputOTP,
   InputOTPGroup,
@@ -401,8 +403,9 @@ export function LoginPage({
         : "email";
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-6">
-      <Card className="w-full max-w-sm py-0" data-slot="login-card">
+    <div className="relative isolate flex min-h-svh flex-col items-center justify-center gap-6 overflow-hidden bg-background px-4 py-8">
+      <LoginAtmosphere />
+      <Card className="relative z-10 w-full max-w-sm py-0" data-slot="login-card">
         <AnimatedHeight>
           <motion.div
             key={activeStep}
@@ -739,8 +742,29 @@ export function LoginPage({
             )}
           </motion.div>
         </AnimatedHeight>
+        <BorderBeam variant="brand" />
       </Card>
       {(activeStep === "email" || activeStep === "register") && hostedService && <TermsConsent />}
+    </div>
+  );
+}
+
+function LoginAtmosphere() {
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="login-atmosphere"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,color-mix(in_oklch,var(--brand)_12%,transparent),transparent_48%)]" />
+      <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(color-mix(in_oklch,var(--brand)_28%,transparent)_1px,transparent_1px)] [background-size:24px_24px]" />
+      <div className="absolute left-1/2 top-1/2 size-[min(88vw,48rem)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand/8" />
+      <div className="absolute left-1/2 top-1/2 size-[min(64vw,34rem)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand/6" />
+      <MulticaBleedMark className="absolute -top-[15rem] left-1/2 size-[34rem] -translate-x-1/2 text-brand/8" />
+      <MulticaBleedMark className="absolute -bottom-[13rem] -left-[12rem] size-[28rem] rotate-45 text-brand/5" />
+      <div className="absolute left-[13%] top-[27%] size-2 rounded-full bg-brand/55 shadow-[0_0_24px_color-mix(in_oklch,var(--brand)_55%,transparent)]" />
+      <div className="absolute right-[16%] top-[41%] size-1.5 rounded-full bg-brand/40 shadow-[0_0_18px_color-mix(in_oklch,var(--brand)_45%,transparent)]" />
+      <MulticaStarRow count={7} className="absolute bottom-8 left-1/2 w-28 -translate-x-1/2 text-brand/25" />
     </div>
   );
 }

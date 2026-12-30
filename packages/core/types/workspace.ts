@@ -117,8 +117,19 @@ export interface MemberWithUser {
   name: string;
   email: string;
   avatar_url: string | null;
+  /** Workspace account access is blocked while this flag is true. */
+  disabled?: boolean;
+  /** Workspace-wide cumulative token quota. Visible to managers and to the account itself. */
+  token_quota?: MemberTokenQuota;
   /** The projects a guest can access. Absent for every other role. */
   project_ids?: string[];
+}
+
+export interface MemberTokenQuota {
+  /** `null` means the workspace has not capped this account. */
+  limit: number | null;
+  /** Cumulative tokens used across every agent run in this workspace. */
+  used: number;
 }
 
 export interface Invitation {

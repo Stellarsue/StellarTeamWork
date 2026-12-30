@@ -96,7 +96,7 @@ export function RuntimeAccessSettingsTab() {
                 >
                   <div className="min-w-64">
                     {isOwner ? (
-                      <RuntimeAccessEditor runtime={runtime} />
+                      <RuntimeAccessEditor runtime={runtime} showTokenQuota />
                     ) : (
                       <div className="space-y-1.5">
                         <RuntimeAccessReadout runtime={runtime} />

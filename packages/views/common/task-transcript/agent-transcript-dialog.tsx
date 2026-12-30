@@ -2179,7 +2179,7 @@ export function StepBody({ item }: { item: TimelineItem }) {
     return (
       <figure className="px-2 py-1">
         <img
-          src={`data:${image.mediaType};base64,${image.base64}`}
+          src={image.url ?? `data:${image.mediaType};base64,${image.base64}`}
           alt={t(($) => $.transcript.image_result)}
           className="max-h-80 w-full rounded-md border object-contain"
         />

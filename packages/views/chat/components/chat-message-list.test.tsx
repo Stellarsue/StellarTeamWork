@@ -548,6 +548,54 @@ describe("ChatMessageList live timeline (MUL-3960 regression)", () => {
 });
 
 describe("ChatMessageList tool rows (#8835 regression)", () => {
+  it("shows an image-generation result inline instead of hiding it in the process fold", async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(chatKeys.taskMessages(TASK_ID), [
+      taskMsg(0, "text", { content: "Preparing the image." }),
+      taskMsg(1, "tool_use", {
+        tool: "image_generation",
+        input: { prompt: "a red kite over the sea" },
+      }),
+      taskMsg(2, "tool_result", {
+        tool: "image_generation",
+        output: JSON.stringify({
+          type: "image",
+          source: {
+            type: "base64",
+            media_type: "image/png",
+            data: "AAAA",
+          },
+        }),
+      }),
+    ]);
+
+    const { container } = render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <QueryClientProvider client={qc}>
+          <ChatMessageList
+            messages={[{
+              id: "settled-answer",
+              chat_session_id: "session-1",
+              role: "assistant",
+              content: "Here is the image.",
+              task_id: TASK_ID,
+              created_at: "2026-09-25T00:00:00Z",
+            }]}
+            pendingTask={null}
+            availability="online"
+          />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+
+    const image = await screen.findByRole("img");
+    expect(image).toHaveAttribute("src", "data:image/png;base64,AAAA");
+    expect(container.querySelector("[data-testid='chat-image-results']")).toBeInTheDocument();
+    expect(screen.getByText("Here is the image.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("2 steps"));
+    expect(screen.getByText("Preparing the image.")).toBeInTheDocument();
+  });
+
   // An HTTP-proxy MCP tool (treg's `call`) passes `query` as an object of URL
   // parameters. The row summary returned it as-is, React threw on an object
   // child, and expanding the settled fold took down the whole chat.

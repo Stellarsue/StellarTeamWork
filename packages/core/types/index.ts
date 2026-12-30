@@ -3,7 +3,21 @@ export type { Issue, IssueStatus, BuiltInIssueStatus, IssuePriority, IssueAssign
   IssueBlocker,
   IssueUnread,
 } from "./issue";
-export type { RagDebugHit, RagDebugResponse, DebugWorkspaceRagRequest } from "./rag";
+export type {
+  RagDebugHit,
+  RagDebugResponse,
+  DebugWorkspaceRagRequest,
+  DebugWorkspaceRagScopeRequest,
+  RagLibraryStats,
+  RagScopeView,
+  RagSourceSummary,
+  RagRetrievalRunSummary,
+  RagLibraryResponse,
+  RagScopeDetailResponse,
+  RagSourceChunk,
+  RagSourceDetailResponse,
+  RagRetrievalRunDetailResponse,
+} from "./rag";
 export type { NewsArticle, NewsProviderStatus, NewsSearchResponse, NewsSearchRequest } from "./news";
 export type {
   IssueStatusCategory,
@@ -139,7 +153,7 @@ export type {
   MikaBootstrapResponse,
 } from "./agent";
 export { RUNTIME_PROFILE_PROTOCOL_FAMILIES, RUNTIME_PROFILE_RUNTIME_TYPES } from "./agent";
-export type { Workspace, WorkspaceRepo, WorkspaceMcpServer, Member, MemberRole, User, MemberWithUser, Invitation, ShareLink, ShareLinkInfo } from "./workspace";
+export type { Workspace, WorkspaceRepo, WorkspaceMcpServer, Member, MemberRole, User, MemberWithUser, MemberTokenQuota, Invitation, ShareLink, ShareLinkInfo } from "./workspace";
 export type {
   ProjectDevelopmentHistoryConfig,
   ProjectDevelopmentHistoryConversation,

@@ -5,10 +5,12 @@ import { NewsEngineTab } from "./news-engine-tab";
 
 const h = vi.hoisted(() => ({
   searchNews: vi.fn(),
+  errorCode: vi.fn(),
 }));
 
 vi.mock("@multica/core/api", () => ({
   api: h,
+  errorCode: h.errorCode,
 }));
 vi.mock("@multica/core/paths", () => ({
   useCurrentWorkspace: () => ({ id: "workspace-1", name: "Acme" }),
@@ -17,6 +19,7 @@ vi.mock("@multica/core/paths", () => ({
 describe("NewsEngineTab", () => {
   beforeEach(() => {
     h.searchNews.mockReset();
+    h.errorCode.mockReset();
     h.searchNews.mockResolvedValue({
       query: "AI",
       articles: [
@@ -58,5 +61,18 @@ describe("NewsEngineTab", () => {
     expect(await screen.findByText("AI headline")).toBeInTheDocument();
     expect(screen.getByText("Example News")).toBeInTheDocument();
     expect(screen.getByText(/1 results/)).toBeInTheDocument();
+  });
+
+  it("explains when the server has no news provider configured", async () => {
+    h.searchNews.mockRejectedValue(new Error("news search is not configured"));
+    h.errorCode.mockReturnValue("news_search_unavailable");
+
+    renderWithI18n(<NewsEngineTab />);
+    fireEvent.change(screen.getByLabelText("Keywords"), { target: { value: "AI" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search news" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "News search is not configured. Add a provider API key to the server environment and restart the API.",
+    );
   });
 });

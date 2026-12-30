@@ -28,6 +28,8 @@
     "./config": "./config/index.ts",
     "./account-deletion": "./account-deletion/index.ts",
     "./auth": "./auth/index.ts",
+    "./rag": "./rag/index.ts",
+    "./rag/queries": "./rag/queries.ts",
     "./workspace": "./workspace/index.ts",
     "./workspace/queries": "./workspace/queries.ts",
     "./workspace/mutations": "./workspace/mutations.ts",

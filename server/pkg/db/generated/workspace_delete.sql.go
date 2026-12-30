@@ -524,6 +524,9 @@ deleted_accounting_entries AS (
 deleted_accounting_categories AS (
     DELETE FROM accounting_category WHERE workspace_id = $1
 ),
+deleted_account_token_quotas AS (
+    DELETE FROM account_token_quota WHERE workspace_id = $1
+),
 deleted_issue_blockers AS (
  DELETE FROM issue_blocker WHERE workspace_id=$1
 ),

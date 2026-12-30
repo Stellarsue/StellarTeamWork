@@ -658,6 +658,10 @@ type MemberWithUserResponse struct {
 	Name        string  `json:"name"`
 	Email       string  `json:"email"`
 	AvatarURL   *string `json:"avatar_url"`
+	Disabled    bool    `json:"disabled"`
+	// TokenQuota is visible to workspace managers and to the account itself.
+	// It is omitted from other members' payloads.
+	TokenQuota *MemberTokenQuotaResponse `json:"token_quota,omitempty"`
 	// ProjectIDs lists a guest's projects. Omitted for other roles, and for
 	// guests when a guest is asking.
 	ProjectIDs []string `json:"project_ids,omitempty"`
@@ -690,6 +694,7 @@ func (h *Handler) ListMembersWithUser(w http.ResponseWriter, r *http.Request) {
 	// each other. Nobody's projects are listed to a guest.
 	requester, _ := ctxMember(r.Context())
 	requesterIsGuest := projectaccess.IsGuestRole(requester.Role)
+	canViewAllQuotas := roleAllowed(requester.Role, "owner", "admin")
 	includeGuests := clientRendersGuestRole(r)
 	// Everyone else sees a guest's grants only on projects they can see
 	// themselves: a private project's id is not shown outside its members,
@@ -733,9 +738,13 @@ func (h *Handler) ListMembersWithUser(w http.ResponseWriter, r *http.Request) {
 			Name:        m.UserName,
 			Email:       m.UserEmail,
 			AvatarURL:   h.resolveAvatarURLPtr(textToPtr(m.UserAvatarUrl)),
+			Disabled:    m.UserDisabled,
 		}
 		if guest && !requesterIsGuest {
 			item.ProjectIDs = visibleProjectIDs(requesterHidden, guestProjects[m.UserID.Bytes])
+		}
+		if canViewAllQuotas || m.UserID.Bytes == requester.UserID.Bytes {
+			item.TokenQuota = memberTokenQuotaResponse(m.TokenLimit, m.TokenUsed)
 		}
 		resp = append(resp, item)
 	}
@@ -760,6 +769,7 @@ func (h *Handler) memberWithUserResponse(member db.Member, user db.User) MemberW
 		Name:        user.Name,
 		Email:       user.Email,
 		AvatarURL:   h.resolveAvatarURLPtr(textToPtr(user.AvatarUrl)),
+		Disabled:    user.DisabledAt.Valid,
 	}
 }
 

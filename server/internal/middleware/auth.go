@@ -40,6 +40,21 @@ func rejectDeniedUser(w http.ResponseWriter, r *http.Request, userID, email, aut
 		writeError(w, http.StatusServiceUnavailable, "failed to verify account access")
 		return true
 	}
+	if err := auth.CheckAccountNotDisabled(r.Context(), userID); err != nil {
+		if errors.Is(err, auth.ErrTemporarilyDisabledUser) {
+			slog.Warn(
+				"auth: disabled user rejected",
+				"path", r.URL.Path,
+				"user_id", userID,
+				"auth_path", authPath,
+			)
+			writeError(w, http.StatusForbidden, auth.TemporarilyDisabledUserError)
+			return true
+		}
+		slog.Error("auth: disabled account state check failed", "path", r.URL.Path, "user_id", userID, "error", err)
+		writeError(w, http.StatusServiceUnavailable, "failed to verify account access")
+		return true
+	}
 	if auth.IsTemporarilyDisabledUser(userID, email) {
 		slog.Warn(
 			"auth: temporarily disabled user rejected",

@@ -16,6 +16,8 @@ import {
   EMPTY_LIST_TELEGRAM_INSTALLATIONS_RESPONSE,
   EMPTY_REDEEM_TELEGRAM_BINDING_TOKEN_RESPONSE,
   RagDebugResponseSchema,
+  RagLibraryResponseSchema,
+  RagRetrievalRunDetailResponseSchema,
   AgentTaskListSchema,
   ReassignTaskResponseSchema,
   AgentActivityBucketListSchema,
@@ -30,6 +32,7 @@ import {
   DashboardFailureDailyListSchema,
   DashboardUsageByAgentListSchema,
   DashboardUsageDailyListSchema,
+  MemberWithUserSchema,
   ChatDraftRestoresResponseSchema,
   ChatPendingTaskSchema,
   ChatSessionListSchema,
@@ -2921,5 +2924,99 @@ describe("RAG debug response compatibility", () => {
       content: "部署说明",
       score: 0.8,
     });
+  });
+});
+
+describe("RAG library response compatibility", () => {
+  it("normalizes the workspace library payload with lenient defaults", () => {
+    const parsed = RagLibraryResponseSchema.parse({
+      stats: {
+        scope_count: 2,
+        enabled_scope_count: 1,
+        source_count: 1,
+        chunk_count: 3,
+        transcript_message_count: 5,
+        ignored_field: "kept out of the typed shape",
+      },
+      scopes: [{
+        id: "scope-1",
+        kind: "chat_session",
+        label: "Session",
+        enabled: true,
+        source_count: 1,
+        chunk_count: 3,
+        transcript_message_count: 5,
+      }],
+      sources: [{ id: "source-1", title: "Note", chunk_count: 3, scope_ids: ["scope-1"] }],
+      runs: [{ id: "run-1", query: "needle", hit_count: 2 }],
+    });
+    expect(parsed.stats).toMatchObject({
+      scope_count: 2,
+      enabled_scope_count: 1,
+      source_count: 1,
+      indexed_source_count: 0,
+      chunk_count: 3,
+      transcript_message_count: 5,
+      retrieval_run_count: 0,
+    });
+    expect(parsed.scopes[0]).toMatchObject({ id: "scope-1", label: "Session", enabled: true });
+    expect(parsed.sources[0]).toMatchObject({ title: "Note", scope_keys: [], scope_ids: ["scope-1"] });
+    expect(parsed.runs[0]).toMatchObject({ id: "run-1", query: "needle", hit_count: 2, session_title: "" });
+  });
+
+  it("normalizes recorded run hits from their citation shape", () => {
+    const parsed = RagRetrievalRunDetailResponseSchema.parse({
+      id: "run-1",
+      query: "needle",
+      status: "ok",
+      hits: [{
+        text: "recorded chunk",
+        token_count: 2,
+        citation: {
+          source_id: "source-1",
+          source_type: "text",
+          title: "Note",
+          scope_key: "chat_session:ws:::session",
+          score: 0.5,
+        },
+      }],
+    });
+    expect(parsed.hits[0]).toMatchObject({
+      source_id: "source-1",
+      source_type: "text",
+      title: "Note",
+      content: "recorded chunk",
+      score: 0.5,
+    });
+    expect(parsed.scope_keys).toEqual([]);
+  });
+});
+
+describe("MemberWithUserSchema token quota", () => {
+  const base = {
+    id: "member-1",
+    workspace_id: "ws-1",
+    user_id: "user-1",
+    role: "member",
+    created_at: "2026-01-01T00:00:00Z",
+    name: "Alice",
+    email: "alice@example.test",
+    avatar_url: null,
+  };
+
+  it("parses a finite or unlimited quota", () => {
+    expect(MemberWithUserSchema.parse({
+      ...base,
+      token_quota: { limit: 1000, used: 250 },
+    }).token_quota).toEqual({ limit: 1000, used: 250 });
+
+    expect(MemberWithUserSchema.parse({
+      ...base,
+      token_quota: { limit: null, used: 0 },
+    }).token_quota).toEqual({ limit: null, used: 0 });
+  });
+
+  it("omits the quota when an older server does not return it", () => {
+    expect(MemberWithUserSchema.parse(base).token_quota).toBeUndefined();
   });
 });

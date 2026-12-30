@@ -229,7 +229,7 @@ func (h *Handler) issueJWT(user db.User) (string, error) {
 	if user.DeletedAt.Valid {
 		return "", auth.ErrAccountDeleted
 	}
-	if auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email) {
+	if user.DisabledAt.Valid || auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email) {
 		return "", auth.ErrTemporarilyDisabledUser
 	}
 	// `sid` identifies this login for as long as it lasts: sliding renewal
@@ -269,7 +269,7 @@ func (h *Handler) findOrCreateUser(ctx context.Context, email string) (user db.U
 	if err != nil && !isNew {
 		return db.User{}, false, err
 	}
-	if !isNew && auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email) {
+	if !isNew && (user.DisabledAt.Valid || auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email)) {
 		return db.User{}, false, auth.ErrTemporarilyDisabledUser
 	}
 
@@ -307,7 +307,7 @@ func (h *Handler) findOrCreatePasswordUser(ctx context.Context, email string) (u
 	}
 	user, err = h.Queries.GetUserByEmail(ctx, email)
 	if err == nil {
-		if auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email) {
+		if user.DisabledAt.Valid || auth.IsTemporarilyDisabledUser(uuidToString(user.ID), user.Email) {
 			return db.User{}, false, auth.ErrTemporarilyDisabledUser
 		}
 		return user, false, nil
@@ -454,7 +454,7 @@ func (h *Handler) SendCode(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		// User already exists → always allowed to login
-		if auth.IsTemporarilyDisabledUser(uuidToString(existingUser.ID), existingUser.Email) {
+		if existingUser.DisabledAt.Valid || auth.IsTemporarilyDisabledUser(uuidToString(existingUser.ID), existingUser.Email) {
 			writeError(w, http.StatusForbidden, auth.TemporarilyDisabledUserError)
 			return
 		}

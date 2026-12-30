@@ -271,6 +271,9 @@ server/internal/rag
 - `GET/POST /api/chat/sessions/{id}/rag/sources`、`GET/POST /api/projects/{id}/rag/sources` 和 `GET/POST /api/chat/folders/{id}/rag/sources`
 - `POST /api/chat/sessions/{id}/rag/debug`
 - `POST /api/workspaces/{id}/rag/debug`，仅 workspace owner/admin 可用
+- `GET /api/workspaces/{id}/rag/library`，列出当前可见的检索范围、来源、最近检索记录和统计；范围过滤遵循会话/文件夹创建者与项目可见性规则
+- `GET /api/workspaces/{id}/rag/scopes/{scopeId}`、`GET /api/workspaces/{id}/rag/sources/{sourceId}`、`GET /api/workspaces/{id}/rag/runs/{runId}`，查看范围详情、来源分片，以及回放一次检索记录实际命中的分片
+- `POST /api/workspaces/{id}/rag/scopes/{scopeId}/debug`，对单个已保存范围执行检索；会话范围仍由服务端推导其项目/文件夹 allow-list
 - 来源写入当前支持 `text` 和 `doc`，来源范围由服务端从会话解析
 
 响应只返回 scope 状态、来源摘要、索引进度和引用信息，不返回内部向量 ID。
@@ -284,6 +287,7 @@ server/internal/rag
 - 用现有 PostgreSQL 全文能力实现跨项目隔离
 - 完成 claim 集成、提示词注入和作用域单元测试
 - 完成来源索引基础层、scope 管理 API 和设置页检索调试分组
+- 设置页 RAG 检索可列出工作区已入库的范围、来源、检索记录和可检索聊天消息，并支持点进范围测试检索、回放历史检索记录和查看来源分片
 
 ### 阶段二（当前）
 

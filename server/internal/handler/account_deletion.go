@@ -721,12 +721,14 @@ func (h *Handler) commitAccountDeletion(ctx context.Context, userID pgtype.UUID,
 		}
 	}
 
-	used, err := qtx.MarkVerificationCodeUsed(ctx, codeID)
-	if err != nil {
-		return out, err
-	}
-	if used == 0 {
-		return out, errAccountDeletionCodeUsed
+	if codeID.Valid {
+		used, err := qtx.MarkVerificationCodeUsed(ctx, codeID)
+		if err != nil {
+			return out, err
+		}
+		if used == 0 {
+			return out, errAccountDeletionCodeUsed
+		}
 	}
 
 	// Kept only until the cleanup removes the object behind it.

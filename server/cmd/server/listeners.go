@@ -132,6 +132,7 @@ func registerListeners(bus *events.Bus, b realtime.Broadcaster, audience ...priv
 		protocol.EventInvitationRevoked:  true,
 		protocol.EventIssueUnreadChanged: true,
 		protocol.EventAccountDeleted:     true,
+		protocol.EventAccountDisabled:    true,
 	}
 
 	// account:deleted — closes every realtime connection of the deleted
@@ -143,6 +144,17 @@ func registerListeners(bus *events.Bus, b realtime.Broadcaster, audience ...priv
 		}
 		realtime.M.RecordEvent(e.Type)
 		b.SendToUser(e.ActorID, realtime.AccountDeletedFrame(e.ActorID))
+	})
+
+	// account:disabled closes every realtime connection of the suspended
+	// account on every node. Re-enabling does not emit a frame, so the next
+	// login or connection can proceed normally.
+	bus.Subscribe(protocol.EventAccountDisabled, func(e events.Event) {
+		if e.ActorID == "" {
+			return
+		}
+		realtime.M.RecordEvent(e.Type)
+		b.SendToUser(e.ActorID, realtime.AccountDisabledFrame(e.ActorID))
 	})
 
 	// Helper: marshal event and send to a specific user.

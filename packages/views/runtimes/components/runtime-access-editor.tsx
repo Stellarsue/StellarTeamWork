@@ -9,7 +9,9 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AgentRuntime } from "@multica/core/types";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { memberListOptions } from "@multica/core/workspace/queries";
+import { parseTokenLimitInput, remainingAccountTokens } from "@multica/core/workspace";
+import { memberListOptions, workspaceKeys } from "@multica/core/workspace/queries";
+import { api } from "@multica/core/api";
 import { useUpdateRuntime } from "@multica/core/runtimes/mutations";
 import { refreshFeaturesOnLockedError, usePaidFeatureAccess } from "@multica/core/billing";
 import { Button } from "@multica/ui/components/ui/button";
@@ -32,6 +34,7 @@ import {
   usePaidFeatureErrorMessage,
 } from "../../billing";
 import { useT } from "../../i18n";
+import { formatTokens } from "../utils";
 import {
   RevokeRuntimeAccessDialog,
   parseRuntimeAccessRevocationPlan,
@@ -105,33 +108,28 @@ export function useRuntimeAccess(runtime: AgentRuntime) {
     [members, runtime.owner_id, memberSharing.canAdd, persisted],
   );
 
-  const apply = (scope: RuntimeAccessScope, sharedWith: string[], onApplied?: () => void) => {
-    updateRuntime.mutate(
-      {
+  const apply = async (scope: RuntimeAccessScope, sharedWith: string[], onApplied?: () => void) => {
+    try {
+      await updateRuntime.mutateAsync({
         runtimeId: runtime.id,
         patch: { visibility: scope === "public" ? "public" : "private", shared_with: sharedWith },
-      },
-      {
-        onSuccess: () => {
-          onApplied?.();
-          toast.success(t(($) => $.detail.visibility_toast_updated, {
-            visibility: t(($) => $.detail.visibility_label[scope]),
-          }));
-        },
-        onError: (err) => {
-          const plan = parseRuntimeAccessRevocationPlan(err);
-          if (plan) {
-            onApplied?.();
-            setRevokeMembers(sharedWith);
-            setRevokePlan(plan);
-            setRevokeOpen(true);
-            return;
-          }
-          refreshFeaturesOnLockedError(qc, wsId, err);
-          toast.error(paidFeatureError(err, err instanceof Error && err.message ? err.message : t(($) => $.detail.visibility_toast_failed)));
-        },
-      },
-    );
+      });
+      onApplied?.();
+      toast.success(t(($) => $.detail.visibility_toast_updated, {
+        visibility: t(($) => $.detail.visibility_label[scope]),
+      }));
+    } catch (err) {
+      const plan = parseRuntimeAccessRevocationPlan(err);
+      if (plan) {
+        onApplied?.();
+        setRevokeMembers(sharedWith);
+        setRevokePlan(plan);
+        setRevokeOpen(true);
+        return;
+      }
+      refreshFeaturesOnLockedError(qc, wsId, err);
+      toast.error(paidFeatureError(err, err instanceof Error && err.message ? err.message : t(($) => $.detail.visibility_toast_failed)));
+    }
   };
 
   return {
@@ -157,15 +155,52 @@ export function useRuntimeAccess(runtime: AgentRuntime) {
  * draft popover that persists only on Save, so a partial selection is never
  * shared.
  */
-export function RuntimeAccessEditor({ runtime }: { runtime: AgentRuntime }) {
+export function RuntimeAccessEditor({
+  runtime,
+  showTokenQuota = false,
+}: {
+  runtime: AgentRuntime;
+  /** Workspace admins can set the account-wide token cap while sharing. */
+  showTokenQuota?: boolean;
+}) {
   const { t } = useT("runtimes");
+  const qc = useQueryClient();
   const {
     wsId, current, persisted, recipients, candidates, memberSharing, membersDisabled,
     saving, disabled, apply, revokeDialog,
   } = useRuntimeAccess(runtime);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [quotaSaving, setQuotaSaving] = useState(false);
   const scopeIndicatorId = useId();
   const reduceMotion = useReducedMotion();
+  const busy = saving || quotaSaving;
+
+  const saveMembers = async (ids: string[], quotaChanges: MemberTokenQuotaChange[]) => {
+    if (quotaChanges.length === 0) {
+      await apply("members", ids, () => setPickerOpen(false));
+      return;
+    }
+    setQuotaSaving(true);
+    try {
+      try {
+        await Promise.all(
+          quotaChanges.map((change) =>
+            api.setMemberTokenQuota(wsId, change.userId, change.tokenLimit),
+          ),
+        );
+      } catch {
+        // A batch may have persisted a prefix of the quota changes. Refresh so
+        // the inputs and remaining-token readouts show what the server kept.
+        await qc.invalidateQueries({ queryKey: workspaceKeys.members(wsId) });
+        toast.error(t(($) => $.detail.token_quota_save_failed));
+        return;
+      }
+      await qc.invalidateQueries({ queryKey: workspaceKeys.members(wsId) });
+      await apply("members", ids, () => setPickerOpen(false));
+    } finally {
+      setQuotaSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-2">
@@ -179,7 +214,7 @@ export function RuntimeAccessEditor({ runtime }: { runtime: AgentRuntime }) {
             key={scope}
             scope={scope}
             active={current === scope}
-            disabled={disabled}
+            disabled={disabled || busy}
             indicatorId={scopeIndicatorId}
             reduceMotion={reduceMotion}
             onClick={() => {
@@ -187,26 +222,35 @@ export function RuntimeAccessEditor({ runtime }: { runtime: AgentRuntime }) {
             }}
           />
         ))}
-        <Popover open={pickerOpen} onOpenChange={(open) => setPickerOpen(open && !disabled && !membersDisabled)}>
+        <Popover
+          open={pickerOpen}
+          onOpenChange={(open) => setPickerOpen(open && !disabled && !busy && !membersDisabled)}
+        >
           <PopoverTrigger
             render={
               <ScopeButton
                 scope="members"
                 active={current === "members"}
-                disabled={disabled || membersDisabled}
+                disabled={disabled || busy || membersDisabled}
                 indicatorId={scopeIndicatorId}
                 reduceMotion={reduceMotion}
               />
             }
           />
-          <PopoverContent align="end" className="w-72 p-0">
+          <PopoverContent
+            align="end"
+            className={showTokenQuota ? "w-[min(26rem,calc(100vw-2rem))] p-0" : "w-72 p-0"}
+          >
             {pickerOpen ? (
               <MemberPicker
                 members={candidates}
                 initial={persisted}
-                saving={saving}
+                saving={busy}
                 onCancel={() => setPickerOpen(false)}
-                onSave={(ids) => apply("members", ids, () => setPickerOpen(false))}
+                onSave={showTokenQuota
+                  ? saveMembers
+                  : (ids) => void apply("members", ids, () => setPickerOpen(false))}
+                showTokenQuota={showTokenQuota}
               />
             ) : null}
           </PopoverContent>
@@ -297,6 +341,17 @@ function ScopeButton({
   );
 }
 
+export interface MemberTokenQuotaChange {
+  userId: string;
+  tokenLimit: number | null;
+}
+
+interface MemberPickerMember {
+  user_id: string;
+  name: string;
+  token_quota?: { limit: number | null; used: number };
+}
+
 export function MemberPicker({
   members,
   initial,
@@ -306,23 +361,34 @@ export function MemberPicker({
   title,
   allowEmpty = false,
   scopeChange = false,
+  showTokenQuota = false,
 }: {
-  members: Array<{ user_id: string; name: string }>;
+  members: MemberPickerMember[];
   initial: string[];
   saving: boolean;
   onCancel: () => void;
-  onSave: (ids: string[]) => void;
+  onSave: (ids: string[], quotaChanges: MemberTokenQuotaChange[]) => void;
   /** Defaults to the runtime's "Share with members". */
   title?: string;
   /** Whether saving nobody is a valid list. */
   allowEmpty?: boolean;
   /** Saving also switches the access scope, so an unchanged list still saves. */
   scopeChange?: boolean;
+  /** Let workspace admins set each account's workspace-wide token cap here. */
+  showTokenQuota?: boolean;
 }) {
   const { t } = useT("runtimes");
   const { t: tc } = useT("common");
   const [selected, setSelected] = useState(initial);
   const [query, setQuery] = useState("");
+  // Only edited fields live in local state, so a late member refresh keeps the
+  // server value as the baseline instead of looking like a pending clear.
+  const [limits, setLimits] = useState<Record<string, string>>({});
+  const rawLimitFor = (member: MemberPickerMember) =>
+    limits[member.user_id] ??
+    (member.token_quota?.limit === null || member.token_quota?.limit === undefined
+      ? ""
+      : String(member.token_quota.limit));
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? members.filter((member) => member.name.toLowerCase().includes(needle))
@@ -330,10 +396,48 @@ export function MemberPicker({
   // Order-insensitive: the server stores the list sorted.
   const dirty = selected.length !== initial.length || selected.some((id) => !initial.includes(id));
 
+  const parsedLimits = useMemo(
+    () => Object.fromEntries(members.map((member) => [
+      member.user_id,
+      parseTokenLimitInput(
+        limits[member.user_id] ??
+        (member.token_quota?.limit === null || member.token_quota?.limit === undefined
+          ? ""
+          : String(member.token_quota.limit)),
+      ),
+    ])) as Record<string, ReturnType<typeof parseTokenLimitInput>>,
+    [members, limits],
+  );
+  const invalidQuota = showTokenQuota && selected.some((id) => {
+    const parsed = parsedLimits[id];
+    return parsed !== undefined && !parsed.valid;
+  });
+  // Only selected accounts are part of this runtime assignment. Unselected
+  // rows keep their last saved quota untouched.
+  const quotaChanges: MemberTokenQuotaChange[] = showTokenQuota
+    ? members.flatMap((member) => {
+        if (!selected.includes(member.user_id)) return [];
+        const parsed = parsedLimits[member.user_id];
+        if (!parsed?.valid) return [];
+        if (parsed.value === (member.token_quota?.limit ?? null)) return [];
+        return [{ userId: member.user_id, tokenLimit: parsed.value }];
+      })
+    : [];
+
   return (
     <div className="flex flex-col">
       <div className="space-y-2 border-b px-3 py-2.5">
         <p className="text-caption font-medium">{title ?? t(($) => $.detail.visibility_members_title)}</p>
+        {showTokenQuota ? (
+          <p className="text-micro leading-4 text-muted-foreground">
+            {t(($) => $.detail.token_quota_note)}
+          </p>
+        ) : null}
+        {invalidQuota ? (
+          <p role="alert" className="text-micro text-destructive">
+            {t(($) => $.detail.token_quota_invalid)}
+          </p>
+        ) : null}
         {members.length >= MEMBER_SEARCH_THRESHOLD ? (
           <Input
             value={query}
@@ -345,7 +449,7 @@ export function MemberPicker({
           />
         ) : null}
       </div>
-      <div className="max-h-64 overflow-y-auto overscroll-contain py-1">
+      <div className={showTokenQuota ? "max-h-80 overflow-y-auto overscroll-contain py-1" : "max-h-64 overflow-y-auto overscroll-contain py-1"}>
         {members.length === 0 || visible.length === 0 ? (
           <p className="px-3 py-3 text-caption text-muted-foreground">
             {members.length === 0
@@ -354,20 +458,73 @@ export function MemberPicker({
           </p>
         ) : visible.map((member) => {
           const id = `runtime-share-${member.user_id}`;
+          const isSelected = selected.includes(member.user_id);
+          const parsed = parsedLimits[member.user_id] ?? { valid: true as const, value: null };
+          const quota = member.token_quota;
+          const used = quota?.used ?? 0;
+          const previewLimit = parsed.valid ? parsed.value : (quota?.limit ?? null);
+          const remaining = remainingAccountTokens(previewLimit, used);
+          const remainingLabel = remaining === null
+            ? t(($) => $.detail.token_quota_unlimited)
+            : t(($) => $.detail.token_quota_remaining, { remaining: formatTokens(remaining) });
+          const usageTitle = remaining === null
+            ? t(($) => $.detail.token_quota_usage_unlimited, { used: formatTokens(used) })
+            : t(($) => $.detail.token_quota_usage, {
+                used: formatTokens(used),
+                remaining: formatTokens(remaining),
+              });
           return (
-            <div key={member.user_id} className="flex items-center gap-2 px-3 py-1.5 hover:bg-surface-hover">
+            <div
+              key={member.user_id}
+              className={showTokenQuota
+                ? "flex items-center gap-2 px-3 py-2 hover:bg-surface-hover"
+                : "flex items-center gap-2 px-3 py-1.5 hover:bg-surface-hover"}
+            >
               <Checkbox
                 id={id}
-                checked={selected.includes(member.user_id)}
+                checked={isSelected}
                 disabled={saving}
                 onCheckedChange={(checked) => setSelected((ids) => checked === true
                   ? [...ids, member.user_id]
                   : ids.filter((value) => value !== member.user_id))}
               />
-              <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <ActorAvatar actorType="member" actorId={member.user_id} size="sm" />
-                <span className="truncate text-caption">{member.name}</span>
-              </label>
+                <div className="min-w-0 flex-1">
+                  <label htmlFor={id} className="block cursor-pointer truncate text-caption">
+                    {member.name}
+                  </label>
+                  {showTokenQuota ? (
+                    <span className="block truncate text-micro text-muted-foreground">
+                      {t(($) => $.detail.token_quota_scope)}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              {showTokenQuota ? (
+                <div className="flex w-28 shrink-0 flex-col items-end gap-1">
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    value={rawLimitFor(member)}
+                    disabled={saving || !isSelected}
+                    aria-invalid={!parsed.valid}
+                    aria-label={t(($) => $.detail.token_quota_input, { name: member.name })}
+                    placeholder={t(($) => $.detail.token_quota_placeholder)}
+                    onChange={(event) => setLimits((current) => ({
+                      ...current,
+                      [member.user_id]: event.target.value,
+                    }))}
+                    className={`h-7 w-28 px-2 text-right text-caption tabular-nums ${parsed.valid ? "" : "border-destructive"}`}
+                  />
+                  <span
+                    title={usageTitle}
+                    className="max-w-full truncate text-micro tabular-nums text-muted-foreground"
+                  >
+                    {remainingLabel}
+                  </span>
+                </div>
+              ) : null}
             </div>
           );
         })}
@@ -379,11 +536,18 @@ export function MemberPicker({
         <Button
           type="button"
           size="sm"
-          onClick={() => onSave(selected)}
-          disabled={saving || (!dirty && !scopeChange) || (!allowEmpty && selected.length === 0)}
+          onClick={() => onSave(selected, quotaChanges)}
+          disabled={
+            saving ||
+            (!dirty && quotaChanges.length === 0 && !scopeChange) ||
+            invalidQuota ||
+            (!allowEmpty && selected.length === 0)
+          }
           aria-busy={saving}
         >
-          {tc(($) => $.save)}
+          {showTokenQuota
+            ? t(($) => $.detail.token_quota_save)
+            : tc(($) => $.save)}
         </Button>
       </div>
     </div>
