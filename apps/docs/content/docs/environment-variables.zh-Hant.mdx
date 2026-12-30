@@ -143,7 +143,7 @@ MULTICA_PUBLIC_URL=https://api.multica.example.com
 | `DISABLE_WORKSPACE_CREATION` | `false` | 禁止所有使用者新建工作區；沒有 owner/admin 例外 |
 | `WORKSPACE_CREATION_ALLOWED_EMAILS` | 空 | 允許新建工作區的完整信箱地址，逗號分隔。設定後其他使用者新建會返回 403。`DISABLE_WORKSPACE_CREATION=true` 優先。不授予訪問其他工作區的權限 |
 | `ACCESS_ALLOWED_EMAILS` | 空 | 允許登入和呼叫 API 的帳號，逗號分隔：完整信箱（`alice@example.com`）或整個網域（`*@example.com`）。設定後其他帳號的所有請求返回 403，既有帳號和受邀使用者也不例外。條目格式錯誤時後端無法啟動 |
-| `INSTANCE_ADMIN_EMAILS` | 空 | 允許管理所有註冊使用者和實例級 Token 配額的帳號登入名（信箱或本機使用者名稱，以逗號分隔，不區分大小寫），入口在**設定 → 使用者管理 → 全部使用者**。留空則隱藏該頁面 |
+| `INSTANCE_ADMIN_EMAILS` | 空 | 用於初始化實例管理員白名單的帳號登入名（信箱或本機使用者名稱，以逗號分隔，不區分大小寫），入口在**設定 → 使用者管理 → 全部使用者**。在頁面儲存後以資料庫中的白名單為準 |
 | `MULTICA_DEV_VERIFICATION_CODE` | 空 | 固定 6 位測試驗證碼；僅當 `APP_ENV` 為 `development`、`dev`、`local` 或 `test` 時生效 |
 
 白名單的準確判斷順序見[登入與註冊](/auth-setup#註冊範圍控制)。

@@ -126,6 +126,7 @@ import type {
   MemberWithUser,
   MemberTokenQuota,
   InstanceUser,
+  InstanceAdminSettings,
   CreateInstanceUserRequest,
   UpdateInstanceUserRequest,
   User,
@@ -741,6 +742,7 @@ import {
   MemberWithUserSchema,
   InstanceUserListSchema,
   InstanceUserSchema,
+  InstanceAdminSettingsSchema,
   EMPTY_SHARE_LINK,
   EMPTY_SHARE_LINK_INFO,
   EMPTY_JOIN_SHARE_LINK_RESPONSE,
@@ -4831,6 +4833,23 @@ export class ApiClient {
     const raw = await this.fetch<unknown>("/api/instance/users");
     return parseWithFallback(raw, InstanceUserListSchema, [], {
       endpoint: "GET /api/instance/users",
+    });
+  }
+
+  async getInstanceAdminSettings(): Promise<InstanceAdminSettings> {
+    const raw = await this.fetch<unknown>("/api/instance/admins");
+    return parseWithFallback(raw, InstanceAdminSettingsSchema, { admin_emails: [], source: "database" }, {
+      endpoint: "GET /api/instance/admins",
+    });
+  }
+
+  async updateInstanceAdminSettings(adminEmails: string[]): Promise<InstanceAdminSettings> {
+    const raw = await this.fetch<unknown>("/api/instance/admins", {
+      method: "PUT",
+      body: JSON.stringify({ admin_emails: adminEmails }),
+    });
+    return parseWithFallback(raw, InstanceAdminSettingsSchema, { admin_emails: adminEmails, source: "database" }, {
+      endpoint: "PUT /api/instance/admins",
     });
   }
 

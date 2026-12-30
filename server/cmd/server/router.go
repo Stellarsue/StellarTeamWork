@@ -2057,6 +2057,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		r.With(handler.RequireHumanActor).Patch("/api/instance/users/{userId}", h.UpdateInstanceUser)
 		r.With(handler.RequireHumanActor).Delete("/api/instance/users/{userId}", h.DeleteInstanceUser)
 		r.With(handler.RequireHumanActor).Put("/api/instance/users/{userId}/token-quota", h.SetInstanceUserTokenQuota)
+		r.With(handler.RequireHumanActor).Get("/api/instance/admins", h.GetInstanceAdminSettings)
+		r.With(handler.RequireHumanActor).Put("/api/instance/admins", h.UpdateInstanceAdminSettings)
 		// News search is a user-scoped, human-only endpoint. The engine keeps
 		// provider credentials server-side and aggregates configured sources.
 		r.With(handler.RequireHumanActor).Post("/api/news/search", h.SearchNews)

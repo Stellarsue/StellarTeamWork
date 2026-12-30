@@ -143,7 +143,7 @@ SMTP takes priority over Resend whenever `SMTP_HOST` is non-empty.
 | `DISABLE_WORKSPACE_CREATION` | `false` | Blocks all users from creating workspaces; no owner/admin exception |
 | `WORKSPACE_CREATION_ALLOWED_EMAILS` | empty | Full email addresses allowed to create workspaces, comma-separated. When set, all other users get 403. `DISABLE_WORKSPACE_CREATION=true` takes precedence. Grants no access to other workspaces |
 | `ACCESS_ALLOWED_EMAILS` | empty | Accounts allowed to sign in and call the API, comma-separated: exact addresses (`alice@example.com`) or whole domains (`*@example.com`). When set, everyone else gets 403, including existing accounts and invited users. An invalid entry stops the backend from starting |
-| `INSTANCE_ADMIN_EMAILS` | empty | Exact account logins (emails or local usernames, comma-separated, case-insensitive) allowed to manage all registered users and instance-wide token quotas under **Settings → User management → All users**. Empty disables the page |
+| `INSTANCE_ADMIN_EMAILS` | empty | Bootstrap account logins (emails or local usernames, comma-separated, case-insensitive) allowed to manage all registered users and instance-wide token quotas under **Settings → User management → All users**. After the list is saved there, the database-backed list takes precedence |
 | `MULTICA_DEV_VERIFICATION_CODE` | empty | Fixed 6-digit test code; takes effect only when `APP_ENV` is `development`, `dev`, `local`, or `test` |
 
 For the exact allowlist evaluation order, see [Sign-in and signup](/auth-setup#signup-restrictions).

@@ -5764,6 +5764,11 @@ export const InstanceUserSchema = z.object({
 
 export const InstanceUserListSchema = z.array(InstanceUserSchema);
 
+export const InstanceAdminSettingsSchema = z.object({
+  admin_emails: z.array(z.string()).default([]),
+  source: z.string().optional().default("database"),
+}).loose();
+
 export const JoinShareLinkResponseSchema = z.object({
   member: MemberWithUserSchema,
   workspace_id: z.string(),

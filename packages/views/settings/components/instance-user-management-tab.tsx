@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Ban, CheckCircle2, Loader2, Pencil, Plus, Shield, Trash2, UserRound } from "@multica/ui/icons";
@@ -8,6 +8,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { Label } from "@multica/ui/components/ui/label";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
+import { Textarea } from "@multica/ui/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +42,19 @@ const instanceUserKeys = {
   all: ["instance", "users"] as const,
 };
 
+const instanceAdminKeys = {
+  all: ["instance", "admins"] as const,
+};
+
+function parseAdminEmails(value: string) {
+  return Array.from(new Set(
+    value
+      .split(/[\n,]+/)
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean),
+  ));
+}
+
 export function InstanceUserManagementTab() {
   const { t } = useT("settings");
   const wsId = useWorkspaceId();
@@ -50,7 +64,13 @@ export function InstanceUserManagementTab() {
     queryKey: instanceUserKeys.all,
     queryFn: () => api.listInstanceUsers(),
   });
+  const adminsQuery = useQuery({
+    queryKey: instanceAdminKeys.all,
+    queryFn: () => api.getInstanceAdminSettings(),
+  });
   const [search, setSearch] = useState("");
+  const [adminEmailsText, setAdminEmailsText] = useState("");
+  const [adminsSaving, setAdminsSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<InstanceUser | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<InstanceUser | null>(null);
@@ -69,6 +89,12 @@ export function InstanceUserManagementTab() {
   const [editLimit, setEditLimit] = useState("");
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (adminsQuery.data) {
+      setAdminEmailsText(adminsQuery.data.admin_emails.join("\n"));
+    }
+  }, [adminsQuery.data]);
+
   const filtered = useMemo(() => {
     const users = usersQuery.data ?? [];
     const needle = search.trim().toLowerCase();
@@ -84,6 +110,9 @@ export function InstanceUserManagementTab() {
 
   const parsedCreateLimit = parseTokenLimitInput(createLimit);
   const parsedEditLimit = parseTokenLimitInput(editLimit);
+  const parsedAdminEmails = useMemo(() => parseAdminEmails(adminEmailsText), [adminEmailsText]);
+  const savedAdminEmails = adminsQuery.data?.admin_emails ?? [];
+  const adminEmailsDirty = parsedAdminEmails.join("\n") !== savedAdminEmails.map((email) => email.trim().toLowerCase()).join("\n");
   const editQuotaTooLow = Boolean(
     editTarget &&
     parsedEditLimit.valid &&
@@ -111,6 +140,26 @@ export function InstanceUserManagementTab() {
     await qc.invalidateQueries({ queryKey: instanceUserKeys.all });
     if (wsId) {
       await qc.invalidateQueries({ queryKey: workspaceKeys.members(wsId) });
+    }
+  };
+
+  const saveAdminSettings = async () => {
+    if (adminsSaving || !parsedAdminEmails.length || !adminEmailsDirty) return;
+    setAdminsSaving(true);
+    try {
+      const result = await api.updateInstanceAdminSettings(parsedAdminEmails);
+      setAdminEmailsText(result.admin_emails.join("\n"));
+      qc.setQueryData(instanceAdminKeys.all, result);
+      await qc.invalidateQueries({ queryKey: instanceUserKeys.all });
+      toast.success(t(($) => $.instance_users.admins_saved));
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : t(($) => $.instance_users.admins_save_failed),
+      );
+    } finally {
+      setAdminsSaving(false);
     }
   };
 
@@ -240,6 +289,38 @@ export function InstanceUserManagementTab() {
       description={t(($) => $.instance_users.description)}
       scope="account"
     >
+      <SettingsSection
+        title={t(($) => $.instance_users.admins_title)}
+        description={t(($) => $.instance_users.admins_description)}
+      >
+        <SettingsCard>
+          <div className="space-y-2 px-4 py-3.5">
+            <Label htmlFor="instance-admin-emails">{t(($) => $.instance_users.admins_label)}</Label>
+            <Textarea
+              id="instance-admin-emails"
+              value={adminEmailsText}
+              onChange={(event) => setAdminEmailsText(event.target.value)}
+              placeholder={t(($) => $.instance_users.admins_placeholder)}
+              rows={4}
+              disabled={adminsQuery.isLoading || adminsSaving}
+              aria-describedby="instance-admin-emails-hint"
+            />
+            <p id="instance-admin-emails-hint" className="text-caption text-muted-foreground">
+              {t(($) => $.instance_users.admins_hint)}
+            </p>
+          </div>
+          <div className="flex justify-end border-t border-surface-border px-4 py-3.5">
+            <Button
+              type="button"
+              onClick={saveAdminSettings}
+              disabled={adminsQuery.isLoading || adminsSaving || !parsedAdminEmails.length || !adminEmailsDirty}
+            >
+              {adminsSaving ? t(($) => $.instance_users.admins_saving) : t(($) => $.instance_users.admins_save)}
+            </Button>
+          </div>
+        </SettingsCard>
+      </SettingsSection>
+
       <SettingsSection
         title={t(($) => $.instance_users.section_title)}
         description={t(($) => $.instance_users.section_description)}

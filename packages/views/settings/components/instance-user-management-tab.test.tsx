@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,6 +10,8 @@ import type { InstanceUser } from "@multica/core/types";
 
 const api = vi.hoisted(() => ({
   listInstanceUsers: vi.fn(),
+  getInstanceAdminSettings: vi.fn(),
+  updateInstanceAdminSettings: vi.fn(),
   createInstanceUser: vi.fn(),
   updateInstanceUser: vi.fn(),
   deleteInstanceUser: vi.fn(),
@@ -78,6 +81,14 @@ function renderPage() {
 
 beforeEach(() => {
   api.listInstanceUsers.mockResolvedValue(USERS);
+  api.getInstanceAdminSettings.mockResolvedValue({
+    admin_emails: ["admin@example.test"],
+    source: "database",
+  });
+  api.updateInstanceAdminSettings.mockResolvedValue({
+    admin_emails: ["admin@example.test", "ops@example.test"],
+    source: "database",
+  });
   api.createInstanceUser.mockResolvedValue(USERS[0]);
   api.updateInstanceUser.mockResolvedValue(USERS[0]);
   api.deleteInstanceUser.mockResolvedValue(undefined);
@@ -89,6 +100,19 @@ afterEach(() => {
 });
 
 describe("InstanceUserManagementTab", () => {
+  it("updates the instance administrator allowlist", async () => {
+    renderPage();
+    const input = await screen.findByDisplayValue("admin@example.test");
+    fireEvent.change(input, { target: { value: "admin@example.test\nops@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save allowlist" }));
+    await waitFor(() => {
+      expect(api.updateInstanceAdminSettings).toHaveBeenCalledWith([
+        "admin@example.test",
+        "ops@example.test",
+      ]);
+    });
+  });
+
   it("lists registered users with total quota and protects instance admins", async () => {
     renderPage();
     expect(await screen.findByText("Alice")).toBeInTheDocument();

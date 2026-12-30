@@ -15,3 +15,16 @@ func TestInstanceAdminForEmailMatchesConfiguredLoginsCaseInsensitively(t *testin
 		}
 	}
 }
+
+func TestNormalizeInstanceAdminEmailsTrimsLowercasesAndDeduplicates(t *testing.T) {
+	got := normalizeInstanceAdminEmails([]string{" Admin@Example.com ", "root", "admin@example.com", "", "ROOT"})
+	want := []string{"admin@example.com", "root"}
+	if len(got) != len(want) {
+		t.Fatalf("normalizeInstanceAdminEmails() = %#v, want %#v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("normalizeInstanceAdminEmails()[%d] = %q, want %q", i, got[i], want[i])
+		}
+	}
+}

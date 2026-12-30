@@ -36,3 +36,8 @@ export interface UpdateInstanceUserRequest {
   disabled?: boolean;
   token_limit?: number | null;
 }
+
+export interface InstanceAdminSettings {
+  admin_emails: string[];
+  source?: string;
+}

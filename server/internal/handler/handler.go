@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -101,10 +102,11 @@ type Config struct {
 	// decides who may create a workspace; it grants no cross-workspace
 	// visibility or admin rights (#9400).
 	WorkspaceCreationAllowedEmails []string
-	// InstanceAdminEmails lists the login emails (or local account names) that
-	// may manage every registered user on this deployment. It is deliberately
-	// environmental rather than a workspace role: workspace owners must not be
-	// able to reach another workspace's accounts.
+	// InstanceAdminEmails is the deployment-level bootstrap allowlist of login
+	// emails (or local account names) that may manage every registered user. Once
+	// an operator saves the allowlist in the instance settings page, the
+	// database-backed list takes precedence. It remains separate from workspace
+	// roles so workspace owners cannot reach another workspace's accounts.
 	InstanceAdminEmails []string
 	// VCSIntegrationEnabled gates the self-hosted Git provider integration
 	// (Forgejo / Gitea / GitLab) at the deployment level, independent of whether
@@ -492,7 +494,9 @@ type Handler struct {
 	// in the same branch that passes the storage to the adapter, so the two
 	// cannot drift), read-only from then on. Nil means no channel delivers
 	// files, which is what a deployment with no storage configured gets.
-	channelFileDelivery map[string]bool
+	channelFileDelivery   map[string]bool
+	instanceAdminEmailsMu sync.RWMutex
+	instanceAdminEmails   []string
 	// LLM is the basic LLM API layer (MUL-4238): a thin wrapper over the
 	// OpenAI Go SDK backing server-internal one-shot LLM helpers such as chat
 	// title generation. The generic passthrough endpoints were removed in
@@ -635,6 +639,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 		LLM: llmClient,
 		cfg: cfg,
 	}
+	h.initializeInstanceAdminEmails(context.Background())
 	h.WebhookDeliveryWorker = NewWebhookDeliveryWorker(h)
 	// The default passthrough scheduler reports sweeper-race recoveries so the
 	// daemon:register refresh fires even without the production batched wiring.

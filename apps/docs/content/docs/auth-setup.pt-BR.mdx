@@ -200,7 +200,7 @@ ACCESS_ALLOWED_EMAILS=*@example.com,contractor@partner.com
 
 ## Administrador da instância
 
-Defina `INSTANCE_ADMIN_EMAILS` como uma lista de logins de conta separados por vírgula (e-mails ou nomes de usuário locais, sem diferenciar maiúsculas) para permitir que essas contas gerenciem todos os usuários registrados. Administradores da instância veem **Configurações → Gerenciamento de usuários → Todos os usuários**, onde podem criar, editar, desativar e excluir contas e definir a cota total de tokens de cada usuário. Essa permissão é separada das funções do espaço de trabalho e não pode ser concedida por um proprietário ou administrador do espaço de trabalho. Deixe a variável vazia para ocultar a página. Reinicie o serviço de API após alterá-la.
+Defina `INSTANCE_ADMIN_EMAILS` como uma lista de logins de conta separados por vírgula (e-mails ou nomes de usuário locais, sem diferenciar maiúsculas) para permitir que essas contas gerenciem todos os usuários registrados. Administradores da instância veem **Configurações → Gerenciamento de usuários → Todos os usuários**, onde podem criar, editar, desativar e excluir contas e definir a cota total de tokens de cada usuário. Essa permissão é separada das funções do espaço de trabalho e não pode ser concedida por um proprietário ou administrador do espaço de trabalho. A variável inicializa a lista de permissões. Depois que um administrador da instância fizer login, a lista poderá ser editada nesta página e as alterações salvas serão aplicadas imediatamente. Mantenha pelo menos um administrador da instância atual na lista.
 
 A cota total de tokens de um usuário é o limite em toda a instância. Os limites dos membros de um espaço de trabalho são alocados a partir desse total e sua soma não pode ultrapassá-lo.
 
