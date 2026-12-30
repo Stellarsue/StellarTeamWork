@@ -343,7 +343,7 @@ describe("InboxEmptyState", () => {
     expect(screen.getByRole("heading", { name: "All caught up for this filter" })).toBeInTheDocument();
     expect(screen.getByText("4 other notifications in your inbox")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Inbox cleared" })).toBeNull();
-    // StellarsueBleedMark (viewBox 0 0 100 100) must not render in filtered-empty state.
+    // MulticaBleedMark (viewBox 0 0 100 100) must not render in filtered-empty state.
     expect(container.querySelector('svg[viewBox="0 0 100 100"]')).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /Clear filters and continue/ }));

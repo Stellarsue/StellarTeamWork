@@ -212,7 +212,7 @@ interface ProjectsSectionProps {
   activeChatSessionId?: string | null;
   /** Read-only conversations from the imported local Codex project. */
   localCodexThreads?: readonly LocalCodexThread[];
-  /** Maps a Stellarsue project id to its imported local Codex project id. */
+  /** Maps a Multica project id to its imported local Codex project id. */
   localCodexProjectLinks?: Readonly<Record<string, string>>;
 }
 

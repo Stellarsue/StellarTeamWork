@@ -45,7 +45,7 @@ systemctl --user disable --now multica-local-codex-gateway.service multica-local
 
 cat > "$UNIT_FILE" <<EOF
 [Unit]
-Description=Stellarsue local Codex Agent
+Description=Multica local Codex Agent
 
 [Service]
 EnvironmentFile=$ENV_FILE
@@ -61,5 +61,5 @@ EOF
 systemctl --user daemon-reload
 systemctl --user enable --now multica-local-codex-agent.service
 
-echo "Stellarsue Local Codex Agent 已安装并启动。"
+echo "Multica Local Codex Agent 已安装并启动。"
 echo "Gateway: http://127.0.0.1:47362"

@@ -188,9 +188,9 @@ interface DesktopAPI {
     reason?: "not_absolute" | "not_repo" | "unsupported" | "error";
     error?: string;
   }>;
-  /** Check whether the local gh CLI has already starred Stellarsue. */
+  /** Check whether the local gh CLI has already starred Multica. */
   checkGithubStar: () => Promise<GithubStarCheckResult>;
-  /** Star Stellarsue directly through the user's local gh CLI. */
+  /** Star Multica directly through the user's local gh CLI. */
   starGithubRepo: () => Promise<GithubStarActionResult>;
   /** Read every theme in the themes folder in user data, and start watching it. */
   readThemeFolder: () => Promise<ThemeFolderSnapshot>;

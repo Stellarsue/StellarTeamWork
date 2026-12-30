@@ -29,8 +29,8 @@ import { chatActivity, selectChatBarSessions, type ChatBarSession } from "./chat
 const EMPTY_SESSIONS: ChatSession[] = [];
 const STAR = starPath(STAR_STROKE);
 
-/** The star from the Stellarsue mark, in the text colour. */
-function StellarsueStar() {
+/** The star from the Multica mark, in the text colour. */
+function MulticaStar() {
   return (
     <svg aria-hidden viewBox="0 0 100 100" fill="currentColor">
       <path d={STAR} />
@@ -40,7 +40,7 @@ function StellarsueStar() {
 const DEFAULT_MAX_CHIPS = 3;
 
 /**
- * How many chips fit. The bar's other content (workspace status, Ask Stellarsue,
+ * How many chips fit. The bar's other content (workspace status, Ask Multica,
  * history) takes about 560px and a chip up to 170px; a narrow window gives up
  * chips before it squeezes the status.
  */
@@ -161,7 +161,7 @@ function ChatBarChip({
 
 /**
  * Quick chat in the bottom bar: a chip per chat that needs watching or was
- * opened here, then Ask Stellarsue, which starts a new chat, and the history.
+ * opened here, then Ask Multica, which starts a new chat, and the history.
  * The chat window opens above whichever control is pressed:
  * `useChatWindowAnchor` finds it by `data-chat-anchor`, and re-places the
  * window on a click that carries that attribute or `data-chat-anchor-trigger`.
@@ -227,7 +227,7 @@ export function ChatBar() {
     dismissChatFromBar(item.session.id, chatActivity(item.session));
   };
 
-  const askStellarsue = () => {
+  const askMultica = () => {
     if (askPressed) setOpen(false);
     else startNewChat();
   };
@@ -292,10 +292,10 @@ export function ChatBar() {
           type="button"
           data-chat-anchor="new"
           aria-pressed={askPressed}
-          onClick={askStellarsue}
+          onClick={askMultica}
           className={BOTTOM_BAR_ITEM_CLASS}
         >
-          <StellarsueStar />
+          <MulticaStar />
           {askLabel}
         </button>
       </TooltipHint>

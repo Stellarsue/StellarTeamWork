@@ -1,9 +1,9 @@
-# Stellarsue Local Codex Agent
+# Multica Local Codex Agent
 
 The Local Agent combines the read-only Codex reader and the loopback gateway
 into one process. It reads the current user's Codex files and exposes the same
 `/auth/local-codex/` routes used by the Web client. The agent never writes to
-Codex databases and only accepts short-lived Stellarsue gateway tokens.
+Codex databases and only accepts short-lived Multica gateway tokens.
 
 ## Development
 
@@ -61,7 +61,7 @@ The standalone macOS asset must be code-signed for Gatekeeper. The Desktop
 package signs the bundled Agent together with the application. Use that
 package when the standalone macOS asset is not signed by the release owner.
 
-The browser still needs to be logged in to the configured Stellarsue origin. The
+The browser still needs to be logged in to the configured Multica origin. The
 Agent only checks that short-lived session token against `/api/me` before it
 reads the current user's local Codex files.
 

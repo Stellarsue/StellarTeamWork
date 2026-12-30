@@ -39,7 +39,7 @@ PUBLIC_ORIGIN = os.environ.get("LOCAL_CODEX_PUBLIC_ORIGIN", "").rstrip("/")
 GATEWAY_ADDR = os.environ.get("LOCAL_CODEX_GATEWAY_ADDR", "127.0.0.1:47362")
 BRIDGE_HTML = """<!doctype html>
 <meta charset="utf-8">
-<title>Stellarsue</title>
+<title>Multica</title>
 <style>html,body{width:1px;height:1px;margin:0;overflow:hidden;background:transparent}</style>
 <script>
 (() => {
@@ -237,7 +237,7 @@ def main():
         raise SystemExit("LOCAL_CODEX_BACKEND_URL and LOCAL_CODEX_PUBLIC_ORIGIN are required")
     host, port = GATEWAY_ADDR.rsplit(":", 1)
     server = ThreadingHTTPServer((host, int(port)), AgentHandler)
-    print(f"Stellarsue local Codex agent listening on http://{GATEWAY_ADDR}", flush=True)
+    print(f"Multica local Codex agent listening on http://{GATEWAY_ADDR}", flush=True)
     server.serve_forever()
 
 

@@ -1,12 +1,12 @@
 ---
 title: "Feishu Bot: mencione agentes com @ para assumir tarefas"
-description: Integração nativa do Stellarsue com o Feishu. Mencione um agente de código com IA com @ em um grupo do Feishu ou envie uma DM para delegar trabalho, e crie tarefas com /issue.
+description: Integração nativa do Multica com o Feishu. Mencione um agente de código com IA com @ em um grupo do Feishu ou envie uma DM para delegar trabalho, e crie tarefas com /issue.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-A integração com o Feishu já vem integrada ao Stellarsue: você a conecta escaneando um QR code, sem precisar escrever código de bot. Conecte um agente do Stellarsue como um Feishu Bot e os membros da equipe podem enviar DMs a ele no Feishu, mencioná-lo com `@` em um grupo ou usar `/issue` para criar tarefas. As conversas e os registros de execução são salvos no espaço de trabalho do Stellarsue.
+A integração com o Feishu já vem integrada ao Multica: você a conecta escaneando um QR code, sem precisar escrever código de bot. Conecte um agente do Multica como um Feishu Bot e os membros da equipe podem enviar DMs a ele no Feishu, mencioná-lo com `@` em um grupo ou usar `/issue` para criar tarefas. As conversas e os registros de execução são salvos no espaço de trabalho do Multica.
 
 Cada bot corresponde a exatamente um agente. Para usar vários agentes no Feishu, conecte um bot para cada um deles.
 
@@ -25,7 +25,7 @@ Acesse **Mensageria**, clique em **Adicionar** e escolha **Feishu**.
 Escaneie o QR code com o Feishu e confirme a autorização. O QR code funciona apenas uma vez; se expirar, gere um novo.
 </Step>
 <Step>
-Volte ao Stellarsue. Após o vínculo, o Stellarsue exibe **Aguardando a primeira mensagem**. Envie uma mensagem ao bot no Feishu/Lark. **Conectado** significa que uma mensagem válida chegou a esse vínculo; isso não garante conectividade contínua, execução do agente ou respostas. Durante a implantação gradual, vínculos legados com histórico de conversa qualificado do vínculo atual podem manter sua evidência de recebimento. Vínculos sem essa evidência aguardam uma nova mensagem. Refazer o vínculo limpa o registro.
+Volte ao Multica. Após o vínculo, o Multica exibe **Aguardando a primeira mensagem**. Envie uma mensagem ao bot no Feishu/Lark. **Conectado** significa que uma mensagem válida chegou a esse vínculo; isso não garante conectividade contínua, execução do agente ou respostas. Durante a implantação gradual, vínculos legados com histórico de conversa qualificado do vínculo atual podem manter sua evidência de recebimento. Vínculos sem essa evidência aguardam uma nova mensagem. Refazer o vínculo limpa o registro.
 </Step>
 </Steps>
 
@@ -41,7 +41,7 @@ Na primeira vez que um membro enviar mensagem ao bot, ele receberá um link de v
 
 <Steps>
 <Step>
-Abra o link e entre no Stellarsue.
+Abra o link e entre no Multica.
 </Step>
 <Step>
 Confirme a conta do espaço de trabalho que deseja vincular.
@@ -51,19 +51,19 @@ Volte ao Feishu e envie a mensagem novamente.
 </Step>
 </Steps>
 
-Esse vínculo é como o Stellarsue sabe de qual membro do espaço de trabalho veio cada mensagem. Quem não for membro não pode usar o bot.
+Esse vínculo é como o Multica sabe de qual membro do espaço de trabalho veio cada mensagem. Quem não for membro não pode usar o bot.
 
 ## Delegue trabalho ao agente no Feishu
 
 ### Mensagens diretas
 
-Envie uma mensagem diretamente ao bot. Mensagens consecutivas permanecem na mesma conversa do Stellarsue, e as respostas do agente voltam para essa conversa.
+Envie uma mensagem diretamente ao bot. Mensagens consecutivas permanecem na mesma conversa do Multica, e as respostas do agente voltam para essa conversa.
 
 ### Mencione um agente com `@` em um grupo do Feishu
 
 Adicione o bot ao grupo primeiro, depois digite `@Bot` e descreva o que precisa. O bot responde apenas a mensagens que o mencionam explicitamente com `@`, e cada execução inclui as mensagens mais recentes do grupo como contexto. O agente executa em seu [runtime](/daemon-runtimes) e responde no grupo ou tópico original; para trabalhos que você deseja acompanhar no quadro, crie uma tarefa com `/issue` conforme descrito abaixo.
 
-Tanto em mensagens diretas quanto em chats em grupo, o prompt de cada execução também lista os IDs do Feishu da mensagem respondida: `chat_id`, `chat_type`, `message_id`, o `thread_id` do tópico quando a mensagem está em um tópico e `sender_open_id` (o `open_id` do remetente). Esses são IDs do Feishu, não do Stellarsue, permitindo que um agente com acesso próprio ao Feishu consulte a mensagem ou conversa original. O `open_id` é específico do app do bot conectado. IDs não registrados pelo Stellarsue são omitidos.
+Tanto em mensagens diretas quanto em chats em grupo, o prompt de cada execução também lista os IDs do Feishu da mensagem respondida: `chat_id`, `chat_type`, `message_id`, o `thread_id` do tópico quando a mensagem está em um tópico e `sender_open_id` (o `open_id` do remetente). Esses são IDs do Feishu, não do Multica, permitindo que um agente com acesso próprio ao Feishu consulte a mensagem ou conversa original. O `open_id` é específico do app do bot conectado. IDs não registrados pelo Multica são omitidos.
 
 Quando várias mensagens são combinadas em uma única execução, `message_id` identifica a última mensagem desse lote e `sender_open_id` identifica o remetente dessa mensagem. Uma execução recuperada de um tópico mais antigo pode incluir `thread_id` sem `message_id`.
 
@@ -82,9 +82,9 @@ A primeira linha vira o título e o restante vira a descrição. Enviar `/issue`
 
 Quando a entrega de arquivos está ativada, o texto da resposta e as imagens compatíveis geralmente aparecem na mesma mensagem do Feishu. As imagens são adicionadas à mensagem à medida que o carregamento termina. Os arquivos chegam separadamente na mesma conversa.
 
-Se a resposta tiver mais de quatro tabelas, o Stellarsue exibe todas elas em blocos de texto e coloca as imagens das tabelas no fim do cartão. Se o Feishu não conseguir criar o cartão ou recusá-lo por exceder o limite de tamanho, o Stellarsue tenta reenviar a resposta uma vez em texto simples. Se o envio der certo, as imagens chegam separadamente.
+Se a resposta tiver mais de quatro tabelas, o Multica exibe todas elas em blocos de texto e coloca as imagens das tabelas no fim do cartão. Se o Feishu não conseguir criar o cartão ou recusá-lo por exceder o limite de tamanho, o Multica tenta reenviar a resposta uma vez em texto simples. Se o envio der certo, as imagens chegam separadamente.
 
-Uma resposta somente com imagem pode usar uma mensagem de imagem. Imagens suportadas são limitadas a 10 MB; imagens não suportadas, maiores ou rejeitadas explicitamente são enviadas como arquivos, até 30 MB. Isso exige armazenamento de objetos e a permissão de upload de recursos do aplicativo. Se a entrega falhar ou não puder ser confirmada, os anexos continuam disponíveis na resposta no Stellarsue. Verifique a conversa antes de solicitar o reenvio.
+Uma resposta somente com imagem pode usar uma mensagem de imagem. Imagens suportadas são limitadas a 10 MB; imagens não suportadas, maiores ou rejeitadas explicitamente são enviadas como arquivos, até 30 MB. Isso exige armazenamento de objetos e a permissão de upload de recursos do aplicativo. Se a entrega falhar ou não puder ser confirmada, os anexos continuam disponíveis na resposta no Multica. Verifique a conversa antes de solicitar o reenvio.
 
 ## Gerenciar conexões
 
@@ -94,7 +94,7 @@ Após a desconexão, o bot deixa de receber novas mensagens. Conversas existente
 
 ## Configuração de auto-hospedagem [#self-hosting-setup]
 
-O Stellarsue Cloud não precisa de configuração adicional. Uma implantação auto-hospedada precisa primeiro definir uma chave usada para criptografar as credenciais do bot:
+O Multica Cloud não precisa de configuração adicional. Uma implantação auto-hospedada precisa primeiro definir uma chave usada para criptografar as credenciais do bot:
 
 ```dotenv
 MULTICA_LARK_SECRET_KEY=<base64-encoded 32-byte key>
@@ -116,9 +116,9 @@ Se o handshake WebSocket da conexão longa do bot precisar passar por um proxy H
 
 - **Sem botão de vínculo**: confirme se a conta atual é a proprietária do agente ou proprietária/administradora do espaço de trabalho e verifique se a chave de auto-hospedagem está configurada.
 - **QR code expirado**: feche o diálogo e inicie a conexão novamente.
-- **O bot pede vínculo de conta**: abra o link de vínculo e entre com a conta do Stellarsue correspondente àquele espaço de trabalho.
+- **O bot pede vínculo de conta**: abra o link de vínculo e entre com a conta do Multica correspondente àquele espaço de trabalho.
 - **O bot não executa**: verifique se o agente está arquivado e se o [runtime](/daemon-runtimes) usado por ele está online.
-- **O bot nunca responde**: o app precisa enviar eventos por conexão longa; o Stellarsue não possui endpoint de webhook. No console de desenvolvedor do Feishu/Lark, abra **Events & Callbacks → Event Configuration** e confirme se o método de assinatura é a conexão longa em vez de uma URL de solicitação, se `im.message.receive_v1` está assinado e se a versão do app com essa configuração foi publicada (e aprovada, quando o tenant revisa publicações). Um app configurado com URL de solicitação ainda completa o vínculo, exibe **Aguardando a primeira mensagem** e silenciosamente não recebe nada.
+- **O bot nunca responde**: o app precisa enviar eventos por conexão longa; o Multica não possui endpoint de webhook. No console de desenvolvedor do Feishu/Lark, abra **Events & Callbacks → Event Configuration** e confirme se o método de assinatura é a conexão longa em vez de uma URL de solicitação, se `im.message.receive_v1` está assinado e se a versão do app com essa configuração foi publicada (e aprovada, quando o tenant revisa publicações). Um app configurado com URL de solicitação ainda completa o vínculo, exibe **Aguardando a primeira mensagem** e silenciosamente não recebe nada.
 
 ## Próximos passos
 

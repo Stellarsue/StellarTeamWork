@@ -20,10 +20,10 @@ describe("local Codex agent resource path", () => {
     expect(
       localCodexAgentBinaryPath({
         appPath: "/repo/apps/desktop",
-        resourcesPath: "C:\\Program Files\\Stellarsue\\resources",
+        resourcesPath: "C:\\Program Files\\Multica\\resources",
         platform: "win32",
         development: false,
       }),
-    ).toBe(join("C:\\Program Files\\Stellarsue\\resources", "local-codex-agent", "multica-local-codex-agent.exe"));
+    ).toBe(join("C:\\Program Files\\Multica\\resources", "local-codex-agent", "multica-local-codex-agent.exe"));
   });
 });

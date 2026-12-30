@@ -1,13 +1,13 @@
 ---
 title: Telegram Bot
-description: Conecte um agente do Stellarsue ao seu próprio Telegram Bot para chats privados, menções em grupos, tópicos e /issue.
+description: Conecte um agente do Multica ao seu próprio Telegram Bot para chats privados, menções em grupos, tópicos e /issue.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 
-O Stellarsue usa um bot criado por você com o [@BotFather](https://t.me/BotFather) oficial do Telegram. Um bot corresponde a um agente do Stellarsue. Crie um bot separado para cada agente que precisar de sua própria identidade no Telegram.
+O Multica usa um bot criado por você com o [@BotFather](https://t.me/BotFather) oficial do Telegram. Um bot corresponde a um agente do Multica. Crie um bot separado para cada agente que precisar de sua própria identidade no Telegram.
 
 <Callout type="info">
 O suporte ao Telegram é [mantido pela comunidade](/community-maintained): ele acompanha todas as versões, mas não possui SLA oficial de suporte. Relate problemas no [GitHub Issues](https://github.com/multica-ai/multica/issues).
@@ -15,7 +15,7 @@ O suporte ao Telegram é [mantido pela comunidade](/community-maintained): ele a
 
 ## Antes de começar
 
-- Um proprietário ou administrador do espaço de trabalho do Stellarsue deve conectar o bot.
+- Um proprietário ou administrador do espaço de trabalho do Multica deve conectar o bot.
 - O servidor de API precisa conseguir acessar `https://api.telegram.org`.
 - Você precisa do token do bot emitido pelo @BotFather. Trate-o como uma senha.
 
@@ -40,18 +40,18 @@ Nunca cole o token em uma tarefa, mensagem de chat, log ou repositório de códi
 
 ### Conecte o bot a um agente [#2-connect-it-to-an-agent]
 
-1. No Stellarsue, abra **Agentes**, selecione um agente e abra **Mensageria**.
+1. No Multica, abra **Agentes**, selecione um agente e abra **Mensageria**.
 2. Clique em **Adicionar** e escolha **Telegram**.
 3. Cole o token do bot e clique em **Conectar**.
 
-O Stellarsue chama o Telegram para verificar o bot, confere se não há nenhum webhook de saída em conflito com o long polling, criptografa o token e inicia uma conexão supervisionada de `getUpdates`. Um bot já conectado a outro agente ou espaço de trabalho deve ser desconectado lá primeiro.
+O Multica chama o Telegram para verificar o bot, confere se não há nenhum webhook de saída em conflito com o long polling, criptografa o token e inicia uma conexão supervisionada de `getUpdates`. Um bot já conectado a outro agente ou espaço de trabalho deve ser desconectado lá primeiro.
 
 </Step>
 </Steps>
 
 ## Primeiro uso [#first-use-and-account-binding]
 
-Na primeira vez que um membro enviar mensagem ao bot, ele receberá um link de uso único para vínculo de conta no Stellarsue. Abra o link, entre no mesmo espaço de trabalho do Stellarsue, volte ao Telegram e envie a mensagem novamente. O link expira após 15 minutos; envie outra mensagem ao bot para obter um novo link.
+Na primeira vez que um membro enviar mensagem ao bot, ele receberá um link de uso único para vínculo de conta no Multica. Abra o link, entre no mesmo espaço de trabalho do Multica, volte ao Telegram e envie a mensagem novamente. O link expira após 15 minutos; envie outra mensagem ao bot para obter um novo link.
 
 Em um grupo, o bot nunca publica o link portador publicamente. Ele pede ao remetente que inicie um chat privado primeiro.
 
@@ -67,7 +67,7 @@ Responda a uma mensagem anterior para indicar ao agente do que você está falan
 
 ### Grupos e tópicos de fórum
 
-Adicione o bot a um grupo e mencione-o com `@` ou responda diretamente a uma das mensagens dele. As mensagens aceitas permanecem na conversa contínua do Stellarsue: cada grupo comum tem seu próprio chat, e tópicos de fórum são isolados em chats separados.
+Adicione o bot a um grupo e mencione-o com `@` ou responda diretamente a uma das mensagens dele. As mensagens aceitas permanecem na conversa contínua do Multica: cada grupo comum tem seu próprio chat, e tópicos de fórum são isolados em chats separados.
 
 Ao responder ao bot, a mensagem respondida é incluída com seu texto, como em um chat privado.
 
@@ -98,9 +98,9 @@ Quando uma resposta direcionada ao bot cita uma mensagem que contém uma foto ou
 ### Comandos
 
 - `/help` lista os comandos disponíveis sem iniciar uma execução do agente nem alterar o Chat atual.
-- `/new` cria um novo Chat vazio no Stellarsue e direciona as mensagens seguintes da conversa do Telegram para ele. `/new <message>` cria o Chat com essa mensagem como primeiro turno. Enviado como resposta dirigida ao bot, anexa a mensagem respondida a esse primeiro turno, e um `/new` sozinho inicia o agente com essa mensagem. Só um `/new` sozinho em resposta a uma mensagem de texto do bot em um grupo, sem trecho selecionado, cria o Chat vazio sem turno.
-- `/clear` mantém o Chat atual do Stellarsue e aplica um novo contexto visível para o agente à próxima mensagem não vazia. `/clear <message>` usa essa mensagem como primeiro turno após o limite de contexto; assim como no `/new`, uma resposta dirigida ao bot anexa a mensagem respondida, e um `/clear` sozinho inicia o próximo turno com ela, exceto em resposta a uma mensagem de texto do bot em um grupo sem trecho selecionado.
-- `/issue <title>` cria uma tarefa no Stellarsue; as linhas seguintes são usadas como sua descrição opcional. `/issue` sem título retorna instruções de uso.
+- `/new` cria um novo Chat vazio no Multica e direciona as mensagens seguintes da conversa do Telegram para ele. `/new <message>` cria o Chat com essa mensagem como primeiro turno. Enviado como resposta dirigida ao bot, anexa a mensagem respondida a esse primeiro turno, e um `/new` sozinho inicia o agente com essa mensagem. Só um `/new` sozinho em resposta a uma mensagem de texto do bot em um grupo, sem trecho selecionado, cria o Chat vazio sem turno.
+- `/clear` mantém o Chat atual do Multica e aplica um novo contexto visível para o agente à próxima mensagem não vazia. `/clear <message>` usa essa mensagem como primeiro turno após o limite de contexto; assim como no `/new`, uma resposta dirigida ao bot anexa a mensagem respondida, e um `/clear` sozinho inicia o próximo turno com ela, exceto em resposta a uma mensagem de texto do bot em um grupo sem trecho selecionado.
+- `/issue <title>` cria uma tarefa no Multica; as linhas seguintes são usadas como sua descrição opcional. `/issue` sem título retorna instruções de uso.
 - Sufixos de comando do Telegram como `/issue@your_bot` são suportados em grupos.
 - Um comando dentro de uma mensagem encaminhada não é executado. A mensagem chega ao agente como contexto marcado como encaminhado.
 
@@ -124,9 +124,9 @@ Um álbum (várias fotos ou arquivos enviados juntos) chega ao agente como uma �
 
 O Telegram permite que um bot baixe arquivos de até 20 MB. Quando um arquivo não pode ser obtido (grande demais, falha no download ou demora demais), o bot avisa você e o agente vê apenas um marcador no lugar dele; os arquivos da mesma mensagem que foram obtidos continuam chegando ao agente.
 
-Os arquivos produzidos pelo agente são enviados de volta como mensagens separadas: fotos de até 10 MB aparecem inline e todo o restante até 50 MB chega como arquivo. Se não for possível confirmar a entrega de um arquivo, o bot informa isso e o arquivo continua anexado à resposta no Stellarsue.
+Os arquivos produzidos pelo agente são enviados de volta como mensagens separadas: fotos de até 10 MB aparecem inline e todo o restante até 50 MB chega como arquivo. Se não for possível confirmar a entrega de um arquivo, o bot informa isso e o arquivo continua anexado à resposta no Multica.
 
-No texto da resposta, imagens (`![name](url)`) e cartões de arquivo (`!file[name](url)`) aparecem como links com o nome da imagem ou do arquivo. Referências a tarefas, projetos, agentes, squads e membros, inclusive um identificador de tarefa simples como `MUL-123`, levam à página correspondente no Stellarsue.
+No texto da resposta, imagens (`![name](url)`) e cartões de arquivo (`!file[name](url)`) aparecem como links com o nome da imagem ou do arquivo. Referências a tarefas, projetos, agentes, squads e membros, inclusive um identificador de tarefa simples como `MUL-123`, levam à página correspondente no Multica.
 
 Sem armazenamento de objetos, o bot responde a mídias com o aviso de mensagem não suportada, e o agente é informado de que não pode enviar arquivos. Figurinhas, localizações, enquetes e outras mensagens que não são arquivos recebem o mesmo aviso em chats privados e quando direcionadas ao bot em grupos; mensagens de grupo desse tipo não direcionadas ao bot permanecem silenciosas.
 
@@ -135,7 +135,7 @@ Sem armazenamento de objetos, o bot responde a mídias com o aviso de mensagem n
 
 ## Gerenciar conexões
 
-Abra **Configurações → Mensageria** para ver os agentes conectados agrupados por plataforma. Selecione um agente para abrir sua seção **Mensageria**. Proprietários e administradores do espaço de trabalho podem desconectar o bot pelo menu de gerenciamento nesse local. Desconectar interrompe o long polling e as respostas de saída, mas preserva as conversas e os registros de auditoria no Stellarsue.
+Abra **Configurações → Mensageria** para ver os agentes conectados agrupados por plataforma. Selecione um agente para abrir sua seção **Mensageria**. Proprietários e administradores do espaço de trabalho podem desconectar o bot pelo menu de gerenciamento nesse local. Desconectar interrompe o long polling e as respostas de saída, mas preserva as conversas e os registros de auditoria no Multica.
 
 ## Configuração de auto-hospedagem [#self-hosting-setup]
 
@@ -153,7 +153,7 @@ Os links de vínculo usam `MULTICA_APP_URL`, recorrendo a `FRONTEND_ORIGIN`. O e
 
 - **Não foi possível verificar o bot**: verifique primeiro a conectividade do servidor e as configurações de proxy. Gere um novo token somente quando o próprio Telegram rejeitar o atual.
 - **Conflito de webhook**: remova o webhook existente do bot antes de conectá-lo. O Telegram não permite `getUpdates` enquanto um webhook estiver ativo.
-- **Conflito de polling 409**: outra instância ou processo do Stellarsue está fazendo polling no mesmo bot. Interrompa o outro consumidor ou use um bot separado por ambiente.
+- **Conflito de polling 409**: outra instância ou processo do Multica está fazendo polling no mesmo bot. Interrompa o outro consumidor ou use um bot separado por ambiente.
 - **Sem resposta no grupo**: confirme se o bot está no grupo e se a mensagem o menciona com `@` ou responde a uma mensagem dele.
 - **Link de vínculo expirado**: envie outra mensagem privada ao bot e use o link mais recente.
 - **O bot não executa**: verifique se o agente está arquivado e se o [runtime](/daemon-runtimes) dele está online.

@@ -1,6 +1,6 @@
 # CLI and Agent Daemon Guide
 
-The `multica` CLI connects your local machine to Stellarsue. It handles authentication, workspace management, issue tracking, and runs the agent daemon that executes AI tasks locally.
+The `multica` CLI connects your local machine to Multica. It handles authentication, workspace management, issue tracking, and runs the agent daemon that executes AI tasks locally.
 
 ## Installation
 
@@ -52,7 +52,7 @@ When these variables are unset, the GitHub defaults remain unchanged.
 ## Quick Start
 
 ```bash
-# Connect to Stellarsue Cloud
+# Connect to Multica Cloud
 multica setup
 ```
 
@@ -116,7 +116,7 @@ Removes the stored authentication token.
 
 ## Agent Daemon
 
-The daemon is the local agent runtime. It detects available AI CLIs on your machine, registers them with the Stellarsue server, and executes tasks when agents are assigned work.
+The daemon is the local agent runtime. It detects available AI CLIs on your machine, registers them with the Multica server, and executes tasks when agents are assigned work.
 
 ### Start
 
@@ -170,7 +170,7 @@ multica config set disable_auto_reload true
 
 Agent CLIs (codex, claude, ...) are handled differently: when one of them is
 upgraded in place, the daemon re-probes its version and re-registers the runtime
-**without restarting**, so subsequent tasks pick up the new CLI while Stellarsue's
+**without restarting**, so subsequent tasks pick up the new CLI while Multica's
 availability stays independent of a third party's release cadence.
 
 Desktop-managed daemons ignore both, because the Desktop app owns its bundled
@@ -186,7 +186,7 @@ hint when nothing is registered, and otherwise stays out of the way.
 
 | Platform | Mechanism | Where |
 | --- | --- | --- |
-| Windows | Per-user Run key | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `Stellarsue` |
+| Windows | Per-user Run key | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `Multica` |
 | macOS | launchd LaunchAgent | `~/Library/LaunchAgents/ai.multica.daemon.plist` (runs at login) |
 | Linux | systemd user unit | `~/.config/systemd/user/multica-daemon.service`; without systemd, an XDG autostart entry under `~/.config/autostart/` |
 
@@ -196,7 +196,7 @@ Daemon settings are read from the profile's config (`multica config set ...`)
 at start. On Windows, the daemon inherits the environment of the user signing
 in. Add agent CLI directories to your Windows user `PATH` so the daemon can
 find them at login. On macOS and Linux, registration captures `PATH` from the
-shell and refreshes it when Stellarsue rewrites the entry. Set other environment
+shell and refreshes it when Multica rewrites the entry. Set other environment
 variables in your user environment. On Linux, `enable` also tells
 you (it does not run it for you) how to `loginctl enable-linger $USER` so a
 headless machine starts the unit at boot rather than at first login.
@@ -208,9 +208,9 @@ multica daemon autostart status --output json
 multica daemon autostart disable        # remove the registration
 ```
 
-Refresh: while an entry exists and carries Stellarsue's ownership marker,
+Refresh: while an entry exists and carries Multica's ownership marker,
 `daemon start` silently rewrites it so a moved executable (a Homebrew
-upgrade, a self-update) heals. An entry at the same path that Stellarsue did
+upgrade, a self-update) heals. An entry at the same path that Multica did
 not create — your own systemd unit, a hand-written LaunchAgent — is never
 refreshed and never overwritten: `enable`/`disable` refuse it and say which
 file is in the way, and the refresh is additionally skipped when the daemon
@@ -224,7 +224,7 @@ the managed unit file stays (unlinked), so the current session keeps the
 unit's restart policy across a binary update and only the next-login start
 goes away; on macOS the plist is deleted without a `launchctl bootout`, so
 the process launchd is supervising keeps running. Daemons started by the
-Stellarsue Desktop app are never registered or refreshed here: the app owns
+Multica Desktop app are never registered or refreshed here: the app owns
 that daemon's lifecycle through its own app-start daemon preference.
 
 ### Stop
@@ -335,10 +335,10 @@ The daemon auto-detects these AI CLIs on your PATH:
 | [Grok Build CLI](https://docs.x.ai/) | `grok` | xAI Grok Build CLI (ACP via `grok agent stdio`) |
 | [Qwen Code](https://github.com/QwenLM/qwen-code) | `qwen` | Alibaba Qwen Code (`qwen -p` with stream-json) |
 | [Amp](https://ampcode.com/docs/cli) | `amp` | Local `amp --execute --stream-json`; requires an access token in `AMP_API_KEY` for unattended execution. Model configuration selects an Amp mode. Managed MCP and live supplements are unsupported. |
-| [Factory Droid](https://docs.factory.com/droid-exec/overview) | `droid` | Native CLI 1.8.0+, `droid exec` with stream-json; sign in or set `FACTORY_API_KEY`. Uses `--auto high`; Stellarsue-managed MCP and live supplements are unsupported. |
+| [Factory Droid](https://docs.factory.com/droid-exec/overview) | `droid` | Native CLI 1.8.0+, `droid exec` with stream-json; sign in or set `FACTORY_API_KEY`. Uses `--auto high`; Multica-managed MCP and live supplements are unsupported. |
 | [QwenPaw](https://github.com/agentscope-ai/QwenPaw) | `qwenpaw` | QwenPaw ACP coding agent (ACP via `qwenpaw acp`; model is fixed by its own configuration) |
 | [MiniMax Code](https://github.com/MiniMax-AI/minimax-code) | `mcode` | MiniMax Code ACP coding agent (ACP via `mcode acp`; supports model/thinking-effort selection and run steering on 0.7.4+) |
-| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | `dsh` | DeepSeek Harness (`dsh --profile multica --stdio`; requires the Stellarsue runtime profile to be installed; reads AGENTS.md and .dsh/skills/) |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | `dsh` | DeepSeek Harness (`dsh --profile multica --stdio`; requires the Multica runtime profile to be installed; reads AGENTS.md and .dsh/skills/) |
 
 You need at least one installed. The daemon registers each detected CLI as an available runtime.
 
@@ -463,7 +463,7 @@ The daemon periodically scans `MULTICA_WORKSPACES_ROOT` for cleanup. The active-
 - **Merged branches** — on open issues, the same TTL runs from task completion, not the merge. The daemon can remove the whole task directory if at least one checkout has merged into the remote default branch, the others are merged or unchanged, and `workdir/` has no other non-hidden entries. Otherwise, it can still remove individual eligible checkouts.
 - **Unchanged & idle checkout reclamation** — on open issues, clean read-only `workdir/<repo>` checkouts (no uncommitted edits, untracked non-ignored files, or unpushed commits) are removed after `MULTICA_GC_UNCHANGED_CHECKOUT_TTL` (`24h` default) while keeping `logs/` and `output/`. For active chat sessions, clean pushed `workdir/<repo>` checkouts are removed after `MULTICA_GC_IDLE_CHAT_CHECKOUT_TTL` (`7d` default) while preserving chat metadata and history; a subsequent turn re-checks out on demand.
 - **Completed-task retention bound** — `MULTICA_GC_COMPLETED_TASK_TTL` fully removes an inactive issue task once its `.gc_meta.json` `completed_at` age exceeds the configured duration, even while the parent issue remains open. Cleanup waits for a successful parent-issue status check, never removes an active environment, and never fully removes a `local_directory` environment. A later rerun provisions a fresh environment instead of resuming the removed checkout.
-  - The default is `14d` on both Stellarsue Cloud and self-hosted servers. Set `0` to disable only this time limit. The other cleanup rules still apply.
+  - The default is `14d` on both Multica Cloud and self-hosted servers. Set `0` to disable only this time limit. The other cleanup rules still apply.
   - Removing an environment discards work an agent left uncommitted or unpushed on its branch, along with that task's `output/` and `logs/`. The per-conversation Codex session store (isolated per comment thread, issue assignment lane, chat, or doc) lives outside `MULTICA_WORKSPACES_ROOT` under its own TTL, so a later rerun still resumes the agent's prior session — it just starts from a fresh checkout. Size the TTL against that trade, and keep it comfortably above `MULTICA_GC_INTERVAL`: the active-root guard protects a task that is currently running, not one whose follow-up run is queued but unclaimed.
 - **Orphan cleanup** — task directories with no `.gc_meta.json` (e.g. left over from a daemon crash) are removed once they exceed `MULTICA_GC_ORPHAN_TTL`.
 - **Artifact-only cleanup** — when a task has been completed for at least `MULTICA_GC_ARTIFACT_TTL` but the issue is still open, regenerable build outputs beneath `workdir/` whose directory basename matches `MULTICA_GC_ARTIFACT_PATTERNS` are removed. Tracked files, nested `.git` directories, and symlinks/junctions are preserved; generic names (`dist`, `build`, `out`, `target`, `venv`, `coverage`) also require positive `.gitignore` confirmation inside a Git checkout. The daemon also reclaims the exact managed paths under `codex-home` (`.sandbox-bin`, `.tmp/plugins`, `.tmp/marketplaces`, `cache/remote_plugin_catalog`); old task metadata without `completed_at` becomes eligible for this managed-only cleanup after its `.gc_meta.json` file has been idle for `MULTICA_GC_ORPHAN_TTL`. The rest of the task (source, `.git`, `output/`, `logs/`, `.gc_meta.json`, Codex auth/config/session state) is preserved so the agent can resume it. The same basename patterns apply to unarchived chats that use a daemon-managed work directory once the chat status check succeeds and the last run has been complete for `MULTICA_GC_ARTIFACT_TTL`. After a successful cleanup, the daemon skips repeat scans for that run. A later completed run becomes eligible again after the same delay.
@@ -477,7 +477,7 @@ The daemon periodically scans `MULTICA_WORKSPACES_ROOT` for cleanup. The active-
   Short worktree cleanup and eligible cache eviction continue on every GC cycle, including while agents are active. Heavy repo maintenance (`git reflog expire` and `git gc --prune`, using `MULTICA_GC_REPO_PRUNE_AGE`, default `7d`) runs per repository whenever that repository has no active worktree or local environment; a foreground checkout or newly claimed task preempts it automatically and interrupted work remains pending for a later cycle. Operators can disable only these heavy commands with `MULTICA_GC_REPO_MAINTENANCE_ENABLED=false` without disabling worktree cleanup or cache eviction.
 
 - **Worktree dependency materialization** — repositories can declare gitignored paths in `.multica/worktree.toml` (`cow`, `shared`, and optional `copy_budget`) or `.worktreeinclude` (line-based compatibility list) so newly created worktrees reuse heavy dependencies without re-installing from scratch. `cow` entries clone via copy-on-write (`clonefile` on macOS APFS, `FICLONE` on Linux Btrfs/XFS) with a budget-bounded copy fallback (default `2 GiB` / `50,000` entries); `shared` entries create symlinks (or Windows directory junctions) that are safely unlinked before worktree deletion. Only relative, gitignored, untracked paths are accepted.
-- **Claude Code orphan transcript reclamation** — orphan Claude project transcript directories under `<CLAUDE_CONFIG_DIR|~/.claude>/projects/` whose Stellarsue task workdir under `MULTICA_WORKSPACES_ROOT` no longer exists are removed once untouched for `MULTICA_GC_CLAUDE_SESSION_TTL` (`14d` default, `0` disables). Only paths strictly matching `MULTICA_WORKSPACES_ROOT` are eligible, so user projects outside Stellarsue are never touched.
+- **Claude Code orphan transcript reclamation** — orphan Claude project transcript directories under `<CLAUDE_CONFIG_DIR|~/.claude>/projects/` whose Multica task workdir under `MULTICA_WORKSPACES_ROOT` no longer exists are removed once untouched for `MULTICA_GC_CLAUDE_SESSION_TTL` (`14d` default, `0` disables). Only paths strictly matching `MULTICA_WORKSPACES_ROOT` are eligible, so user projects outside Multica are never touched.
 - **Hermes session store reclamation** — a conversation's Hermes transcript (`state.db`) lives at `<profile dir>/hermes-sessions/<agent-id>/<hermes-profile>/<conversation>/`, outside any task directory, so a follow-up turn can resume it (see [Hermes agent memory](#hermes-agent-memory)). A store untouched for `MULTICA_GC_HERMES_SESSION_TTL` is removed. The default matches the Codex session store rather than the memory store above: these hold full transcripts, and reclaiming an idle one costs a thread that starts fresh (with a continuity notice), not an agent that forgot what it learned. A store a running task holds is never reclaimed.
 - **Hermes memory store reclamation** — a Hermes agent's long-term memory (`memories/`) lives at `<profile dir>/hermes-state/<agent-id>/<hermes-profile>/`, outside any task directory, so it survives across tasks and issues (see [Hermes agent memory](#hermes-agent-memory)). A store untouched for `MULTICA_GC_HERMES_MEMORY_TTL` is removed, giving a deleted agent's memory an eventual-reclamation guarantee. The default is deliberately long: these are a handful of markdown files, and reclaiming one is user-visible amnesia rather than a cache miss. A store a running task holds is never reclaimed.
 - **Task temp dir reclamation** — every task gets a private temp directory (`multica-task-*`) under the system temp base (`/tmp`, or `MULTICA_AGENT_TEMP_BASE`), exported to the agent as `TMPDIR`/`TMP`/`TEMP`. On Windows, every task instead inherits the daemon user's `TMP`/`TEMP`: Git Bash's `/tmp` mount is shared by all of the user's live Git Bash processes, whichever runtime started them, so it must never point at a task directory that will be deleted. `TMPDIR` stays task-local, and for Claude Code `CLAUDE_CODE_TMPDIR` defaults to that directory unless the user overrides it. It is removed when the run ends, but that removal never happens when the daemon is killed and does not succeed while a file inside is still open — common on Windows, where an open handle makes the delete fail outright. These directories live outside `MULTICA_WORKSPACES_ROOT`, so nothing else reclaimed them and whatever the end-of-run removal missed accumulated forever. Every GC cycle now sweeps the temp base. Liveness is decided by the directory's `.task_lock` — the same OS advisory lock an env root uses, which the kernel releases when the holding process dies — not by age: a directory still in use is never removed however old it is, including one owned by a different daemon sharing the same temp base, and a directory whose owner is gone is removed on the next cycle however new it is. Directories left by a daemon predating that lock carry no lock file, so nothing can be proven about them and age is the only signal available. Reclaiming those is an operator's explicit decision: `MULTICA_GC_TASK_TEMP_LEGACY_TTL` defaults to `0`, which leaves them in place. Set it to a duration only once you know no pre-lock daemon is still running tasks on this machine — a task may legitimately run for weeks (there is no default agent timeout), a daemon on another profile can still be on the old binary, and every daemon on the machine shares one temp base, so a TTL here can delete a `TMPDIR` that is still in use. Each GC cycle logs how many such directories it left alone. Even with a TTL set, a directory holding no task content is never reclaimed on age — an old empty leftover, or a shell left by a daemon that died between creating the directory and publishing its lock — because holding no content is exactly what a directory currently being published looks like, and deleting one of those would take the `TMPDIR` of a task that is starting. Those shells are a few bytes each. Only entries carrying the `multica-task-` prefix are ever considered — the temp base itself is usually shared with other programs — and a directory this sweep cannot read is never touched.
@@ -570,7 +570,7 @@ Two consequences are worth knowing before debugging a missing MCP tool:
 If a configured server produces no tools, check the daemon log for those warnings first, then confirm the runtime itself exposes the server's tools to the model — some ACP adapters apply their own tool-profile filtering after connecting.
 
 
-The daemon launches QwenPaw as `qwenpaw acp --workspace <per-task dir>`. It writes the task brief to `AGENTS.md`, and materialises the run's bound skills into `<per-task dir>/skills/` plus a `skill.json` manifest, so QwenPaw discovers them through its own workspace skill discovery. `acp` and `--workspace` are reserved: `custom_args` cannot override them. QwenPaw is the one runtime with no `MULTICA_QWENPAW_MODEL`: its `session/set_model` writes to a shared, persistent agent config rather than the session, so Stellarsue never sends it a model and leaves that choice to QwenPaw's own configuration.
+The daemon launches QwenPaw as `qwenpaw acp --workspace <per-task dir>`. It writes the task brief to `AGENTS.md`, and materialises the run's bound skills into `<per-task dir>/skills/` plus a `skill.json` manifest, so QwenPaw discovers them through its own workspace skill discovery. `acp` and `--workspace` are reserved: `custom_args` cannot override them. QwenPaw is the one runtime with no `MULTICA_QWENPAW_MODEL`: its `session/set_model` writes to a shared, persistent agent config rather than the session, so Multica never sends it a model and leaves that choice to QwenPaw's own configuration.
 
 The daemon launches MiniMax Code as `mcode acp`, writes the task brief to `AGENTS.md`, and injects bound skills under `.minimax/skills/`. The model picker lists the models and `thinkingEffort` levels reported by `mcode acp` (verified on 0.7.4; an older CLI that advertises neither leaves the picker empty) and applies the selected model and thinking level to the session. Run steering uses `mcode/session/steer` on MCode 0.7.4+. MCode advertises `loadSession` from 0.1.3, so a later run loads the prior session; a CLI that does not advertise it falls back to a fresh session.
 
@@ -583,7 +583,7 @@ tool descendants remain in a Windows job object and are terminated on task clean
 or cancellation; agent jobs do not permit breakaway. Other platforms and older or
 unrecognized Hermes versions retain their existing ACP startup behavior.
 
-Hermes discovers skills only from its own home, so binding Stellarsue skills to a Hermes agent makes the daemon build a per-task `HERMES_HOME` overlay for that agent. The agent's long-term memory (`memories/`) does **not** live inside that task-scoped overlay: it is linked to a persistent store at
+Hermes discovers skills only from its own home, so binding Multica skills to a Hermes agent makes the daemon build a per-task `HERMES_HOME` overlay for that agent. The agent's long-term memory (`memories/`) does **not** live inside that task-scoped overlay: it is linked to a persistent store at
 
 ```
 <profile dir>/hermes-state/<agent-id>/<hermes-profile>/
@@ -593,17 +593,17 @@ so the same agent keeps its memory across tasks and issues. `<hermes-profile>` i
 
 Consequences worth knowing:
 
-- **Memory is agent-scoped but runtime-local.** One agent's memory is never visible to another, and the user's own `~/.hermes/memories` is never read or written. The store lives in this runtime's Stellarsue profile directory, so it does **not** follow the agent to another machine — an agent that runs on two runtimes has a separate memory line on each. Everything else in the home — auth, config, plugins — is still shared from the user's real home by symlink, so the agent does not need its own login.
+- **Memory is agent-scoped but runtime-local.** One agent's memory is never visible to another, and the user's own `~/.hermes/memories` is never read or written. The store lives in this runtime's Multica profile directory, so it does **not** follow the agent to another machine — an agent that runs on two runtimes has a separate memory line on each. Everything else in the home — auth, config, plugins — is still shared from the user's real home by symlink, so the agent does not need its own login.
 - **To carry existing local memory in**, copy it into the store once: `cp -R ~/.hermes/memories/. "<profile dir>/hermes-state/<agent-id>/default/"`. To wipe an agent's memory, delete that directory.
 - **Conversation history is covered too, in a separate store.** Hermes keeps every ACP session in `<HERMES_HOME>/state.db`, which the overlay links to a per-conversation store at `<profile dir>/hermes-sessions/<agent-id>/<hermes-profile>/<issue-id | chat_\<chat-session-id\>>/`, so a follow-up turn resumes the actual transcript. The shard is per conversation rather than per agent on purpose: tasks of one conversation run one after another, so a shard has a single writer at a time, while two issues never share a database. A host that cannot create the link (Windows without symlink privileges) keeps the database task-local instead, untouched — the link is proven creatable before anything is moved, and a copy is never used, because a copied SQLite database would absorb the turn's writes into a file the next task discards.
 - **Concurrent tasks of one agent are last-writer-wins.** Hermes rewrites its memory files whole, so two tasks writing memory at the same time can overwrite each other.
-- **Every Hermes agent gets the overlay in practice**, so every one of them gets a persistent memory store. The daemon builds the overlay only when a task carries skills, but the server appends Stellarsue's built-in skills to every agent's skill set (`LoadAgentSkillBundles`), so that list is never empty — leaving an agent's own skill list empty does not opt out of the overlay, and is not a way to keep using the host's `~/.hermes/memories`.
+- **Every Hermes agent gets the overlay in practice**, so every one of them gets a persistent memory store. The daemon builds the overlay only when a task carries skills, but the server appends Multica's built-in skills to every agent's skill set (`LoadAgentSkillBundles`), so that list is never empty — leaving an agent's own skill list empty does not opt out of the overlay, and is not a way to keep using the host's `~/.hermes/memories`.
 
-`MULTICA_CLAUDE_ARGS`, `MULTICA_CODEX_ARGS`, `MULTICA_CODEBUDDY_ARGS`, `MULTICA_QWEN_ARGS`, `MULTICA_AMP_ARGS`, `MULTICA_DROID_ARGS`, and `MULTICA_QWENPAW_ARGS` are parsed with POSIX shellword quoting, so values such as `--model "gpt-5.1 codex" --sandbox read-only` are split like a shell command line. Agent arguments are applied in this order: hardcoded Stellarsue defaults, daemon-wide env defaults, then per-agent `custom_args` from the task.
+`MULTICA_CLAUDE_ARGS`, `MULTICA_CODEX_ARGS`, `MULTICA_CODEBUDDY_ARGS`, `MULTICA_QWEN_ARGS`, `MULTICA_AMP_ARGS`, `MULTICA_DROID_ARGS`, and `MULTICA_QWENPAW_ARGS` are parsed with POSIX shellword quoting, so values such as `--model "gpt-5.1 codex" --sandbox read-only` are split like a shell command line. Agent arguments are applied in this order: hardcoded Multica defaults, daemon-wide env defaults, then per-agent `custom_args` from the task.
 
 ### Self-Hosted Server
 
-When connecting to a self-hosted Stellarsue instance, the easiest approach is:
+When connecting to a self-hosted Multica instance, the easiest approach is:
 
 ```bash
 # With no saved addresses or URL overrides, connect to localhost
@@ -988,8 +988,8 @@ design — same flag, different scope:
 
 Outside those two modes (`--thread` without `--tail`, or no `--thread`
 and no `--recent`) the cursor flags are rejected so they cannot silently
-no-op. The server emits the cursor headers (`X-Stellarsue-Next-Before` /
-`X-Stellarsue-Next-Before-Id`) only when an older page actually exists —
+no-op. The server emits the cursor headers (`X-Multica-Next-Before` /
+`X-Multica-Next-Before-Id`) only when an older page actually exists —
 exact-boundary pages (e.g. `--tail 3` on a thread with exactly 3
 replies) intentionally return no cursor so callers stop paginating.
 
@@ -1093,7 +1093,7 @@ The `runs` command shows all past and current executions for an issue, including
 
 ## Inbox reminders
 
-Use an issue key or UUID to snooze any visible issue, even if it has no notifications in your inbox. In that case, Stellarsue creates a standalone reminder.
+Use an issue key or UUID to snooze any visible issue, even if it has no notifications in your inbox. In that case, Multica creates a standalone reminder.
 
 ```bash
 multica inbox snooze --issue MUL-123 --until "monday 9am"   # also tomorrow, "fri 3pm", "next week", "dec 25", YYYY-MM-DD, 3h, 1d, RFC 3339
@@ -1228,7 +1228,7 @@ multica issue search "Login" --project <project-id>
 ## Setup
 
 ```bash
-# One-command setup for Stellarsue Cloud: configure, authenticate, and start the daemon
+# One-command setup for Multica Cloud: configure, authenticate, and start the daemon
 multica setup
 
 # For local self-hosted deployments
@@ -1557,9 +1557,9 @@ multica doc folder move <folder-id> --parent <folder-id>|root [--visibility work
 
 A workspace doc can hold **262,144 characters** (Unicode code points). `doc create`, `doc update`, `doc edit`, and `doc restore` reject longer writes with HTTP 413 (`field_too_long`). If a stored doc already exceeds the limit, you can keep its length or shorten it, but not make it longer. Above **65,536 characters**, edits use the revision-checked API instead of live co-editing.
 
-## Stellarsue MCP (stdio bridge)
+## Multica MCP (stdio bridge)
 
-Expose your Stellarsue workspace as a local stdio Model Context Protocol (MCP) server for external coding agents and MCP clients without configuring OAuth or a separate static token:
+Expose your Multica workspace as a local stdio Model Context Protocol (MCP) server for external coding agents and MCP clients without configuring OAuth or a separate static token:
 
 ```bash
 # Pin calls to a specific workspace slug (forwards to /w/<slug>/mcp)
@@ -1571,7 +1571,7 @@ multica mcp --workspace <workspace-slug> --token mul_xxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 `multica mcp` reads newline-delimited JSON-RPC 2.0 messages from stdin and forwards them over HTTP. A slug locks the connection to one workspace via `<server-url>/w/<slug>/mcp`. With a UUID, the bridge sends requests to `<server-url>/mcp` and sets the default workspace in `X-Workspace-ID`. A tool's `workspace` argument can override that default within the token's scope. A workspace-scoped token stays bound to its workspace.
 
-The bridge forwards `initialize.clientInfo.name` in `X-MCP-Client` so comments and audit logs identify the external client. See **Settings → Stellarsue MCP** for remote Streamable HTTP OAuth 2.1 setup and static token fallback.
+The bridge forwards `initialize.clientInfo.name` in `X-MCP-Client` so comments and audit logs identify the external client. See **Settings → Multica MCP** for remote Streamable HTTP OAuth 2.1 setup and static token fallback.
 
 ## Other Commands
 

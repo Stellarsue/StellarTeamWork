@@ -117,7 +117,7 @@ function makeMenuOptions(
 ): BuildDaemonTrayMenuOptions {
   return {
     platform: "darwin",
-    appName: "Stellarsue",
+    appName: "Multica",
     locale: "en",
     status: {
       state: "running",
@@ -579,7 +579,7 @@ describe("setupDaemonTray", () => {
   it("attaches native setContextMenu on macOS without click overrides, deduplicates polls, and refreshes on unread inbox changes", () => {
     const controller = setupDaemonTray({
       platform: "darwin",
-      appName: "Stellarsue",
+      appName: "Multica",
       initialLocale: "zh-Hans",
       initialIsDark: false,
       ...baseHandlers(),
@@ -672,7 +672,7 @@ describe("setupDaemonTray", () => {
     const handlers = baseHandlers();
     setupDaemonTray({
       platform: "linux",
-      appName: "Stellarsue",
+      appName: "Multica",
       initialLocale: "en",
       initialIsDark: false,
       ...handlers,

@@ -2,7 +2,7 @@
 
 这是基于 [`multica`](https://github.com/multica-ai/multica) 的本地个人使用版本，基础代码对应上游提交 [`499642a7d65c1b03931d450f28ff2515c5965d54`](https://github.com/multica-ai/multica/tree/499642a7d65c1b03931d450f28ff2515c5965d54)。此次修改精简了 Web 端宣传和定价页面，增加本机登录、工作台左侧「本地 Codex」菜单、只读的项目与会话检索功能，以及本地单机运行所需的 CLI 打包和连接配置。
 
-[本机部署与使用说明](deploy/local-mac/README.md) · [Linux 本地 Codex 网关](deploy/local-linux/README.md) · [Stellarsue 许可证](LICENSE) · [版权声明](NOTICE)
+[本机部署与使用说明](deploy/local-mac/README.md) · [Linux 本地 Codex 网关](deploy/local-linux/README.md) · [Multica 许可证](LICENSE) · [版权声明](NOTICE)
 
 本机登录仅适合单用户环境，请勿将服务暴露到公网。仓库不包含个人登录配置、设备密钥或会话数据。
 
@@ -36,12 +36,12 @@ powershell -ExecutionPolicy Bypass -File .\deploy\single-machine\build.ps1 -Zip
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/logo-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.gif">
-  <img alt="Stellarsue" src="docs/assets/logo-light.gif" width="240">
+  <img alt="Multica" src="docs/assets/logo-light.gif" width="240">
 </picture>
 
 **The team workspace for your coding agents.**
 
-Stellarsue connects Antigravity, Claude Code, Codex, and the other coding agents your team already
+Multica connects Antigravity, Claude Code, Codex, and the other coding agents your team already
 uses to one shared board. Assign issues, run recurring checks in the background, and review every
 diff together — on your own machines or in the cloud. Source-available, self-hostable, no vendor
 lock-in.
@@ -66,14 +66,14 @@ lock-in.
   </a>
 </p>
 
-[Website](https://multica.ai) · [Docs](https://multica.ai/docs) · [Quickstart](https://multica.ai/docs/cloud-quickstart) · [Download](https://multica.ai/download) · [Vision](VISION.md) · [Self-Hosting](SELF_HOSTING.md) · [Discord](https://discord.gg/W8gYBn226t) · [X](https://x.com/StellarsueAI)
+[Website](https://multica.ai) · [Docs](https://multica.ai/docs) · [Quickstart](https://multica.ai/docs/cloud-quickstart) · [Download](https://multica.ai/download) · [Vision](VISION.md) · [Self-Hosting](SELF_HOSTING.md) · [Discord](https://discord.gg/W8gYBn226t) · [X](https://x.com/MulticaAI)
 
 **English | [简体中文](README.zh.md) | [日本語](README.ja.md) | [Português (Brasil)](README.pt-BR.md)**
 
 </div>
 
 <p align="center">
-  <img src="apps/docs/public/images/docs/workspace-overview.webp" alt="A Stellarsue board where agents and their human teammates are moving work across columns" width="100%">
+  <img src="apps/docs/public/images/docs/workspace-overview.webp" alt="A Multica board where agents and their human teammates are moving work across columns" width="100%">
 </p>
 
 <p align="center">
@@ -82,20 +82,20 @@ lock-in.
 
 ---
 
-## What is Stellarsue?
+## What is Multica?
 
 You already run Antigravity, Claude Code, Codex, and other coding agents. Each one lives in its own terminal
 tab, forgets everything when the session ends, and leaves you re-explaining the same context for
 the fourth time today. The more agents you add, the more of your day goes to babysitting them.
 
-Stellarsue puts those agents and your teammates in one workspace. An agent gets assigned an issue,
+Multica puts those agents and your teammates in one workspace. An agent gets assigned an issue,
 picks it up on its own, works on a runtime you control, comments as it goes, and hands the result
 back for review. The intent, the run, the decisions, and the diff stay connected to the same
 issue — so nobody reconstructs context, and nothing ships without a human saying so.
 
-### When to use Stellarsue
+### When to use Multica
 
-Stellarsue fits when:
+Multica fits when:
 
 - **Several people share the same agents** and need to control who can run each one, see what each
   is working on, and review what it delivers. See
@@ -103,7 +103,7 @@ Stellarsue fits when:
 - **Your team mixes agent CLIs** — Antigravity for some, Claude Code, Codex, or Cursor for others —
   and wants one board for all of them instead of one app per vendor.
 - **Agents should run on machines you control** — laptops, build servers, VMs — with the tool
-  logins you already pay for, and Stellarsue itself can be self-hosted.
+  logins you already pay for, and Multica itself can be self-hosted.
 - **Work repeats** — triage, audits, dependency bumps — and should run on a schedule or webhook.
 
 It's probably not what you need when:
@@ -111,7 +111,7 @@ It's probably not what you need when:
 - You're one developer running a few agents side by side and want a diff viewer and terminal per
   task: a local worktree manager fits better.
 - You want a single vendor's closed cloud agent with no shared team board or mix of coding tools.
-- Planning is the center of your process: Stellarsue has projects, workflows, and Gantt views, but no
+- Planning is the center of your process: Multica has projects, workflows, and Gantt views, but no
   sprints, cycles, or roadmaps.
 
 How it compares: [Linear and Jira](https://multica.ai/docs/compare/linear-jira) ·
@@ -125,14 +125,14 @@ How it compares: [Linear and Jira](https://multica.ai/docs/compare/linear-jira) 
 *Antigravity, Claude Code, Codex, Cursor — you don't pick one. Connect them all.*
 
 <p align="center">
-  <img src="docs/assets/readme/team.webp" alt="An agent's page in Stellarsue: Builder is online and working on an issue, next to its recent runs, runtime, and success rate" width="100%">
+  <img src="docs/assets/readme/team.webp" alt="An agent's page in Multica: Builder is online and working on an issue, next to its recent runs, runtime, and success rate" width="100%">
 </p>
 
 - **[The agent CLIs you already use](#supported-agent-clis-31) →** Antigravity, Claude Code, Codex, Cursor, Copilot, OpenCode, and more.
 - **[Agents as teammates](https://multica.ai/docs/agents) →** Give each one a name and choose a runtime — they show up on the board like anyone else.
 - **[Squads](https://multica.ai/docs/squads) →** Put agents and people on one team; the leader routes the work.
 - **[Skills](https://multica.ai/docs/skills) →** Turn a solved problem into a playbook every agent reuses.
-- **[Your own runtime](https://multica.ai/docs/daemon-runtimes) →** The daemon runs your tools on your laptop or server. Execution logs sent to Stellarsue can include code snippets.
+- **[Your own runtime](https://multica.ai/docs/daemon-runtimes) →** The daemon runs your tools on your laptop or server. Execution logs sent to Multica can include code snippets.
 
 ## Hand off the work.
 
@@ -173,30 +173,30 @@ How it compares: [Linear and Jira](https://multica.ai/docs/compare/linear-jira) 
 - **[Security model](https://multica.ai/docs/security-model) →** What an agent can reach, and what it can't.
 - **[Slack, Feishu/Lark, DingTalk, WeCom, Telegram, and WeChat](https://multica.ai/docs/channels) →** Trigger and follow agent work where your team already talks. WeChat accepts private messages only from the account that scans its connection QR code. New Feishu/Lark connections are open to mainland-China Feishu only for now; DingTalk, WeCom, Telegram, and WeChat are [community-maintained](https://multica.ai/docs/community-maintained).
 - **Web, [desktop](https://multica.ai/docs/desktop-app), and [mobile](https://multica.ai/docs/mobile-app) →** The same workspace on macOS, Windows, Linux, iPhone, and iPad — the iOS app builds from source today, not yet on the App Store.
-- **[CLI and API](https://multica.ai/docs/cli) →** Every surface is scriptable. Agents drive Stellarsue through the same CLI you do.
+- **[CLI and API](https://multica.ai/docs/cli) →** Every surface is scriptable. Agents drive Multica through the same CLI you do.
 
 ---
 
 ## Get started
 
 - **Cloud** — sign up at **[multica.ai](https://multica.ai)**. No terminal required.
-- **Desktop** — download **[Stellarsue Desktop](https://multica.ai/download)** for macOS, Windows, or
+- **Desktop** — download **[Multica Desktop](https://multica.ai/download)** for macOS, Windows, or
   Linux. After sign-in, it automatically connects this computer and detects your coding tools.
 - **Self-host** — run the whole stack on your own infrastructure; see below.
 
 | | Cloud | Desktop | Self-host |
 | --- | --- | --- | --- |
 | What it is | The hosted workspace at multica.ai, in your browser | An app for macOS, Windows, and Linux with a built-in daemon | The server, web app, and database on your own infrastructure |
-| Where workspace data lives | Stellarsue Cloud | On the server Desktop connects to: Cloud by default, or your [self-hosted instance](https://multica.ai/docs/desktop-app#connecting-to-a-self-hosted-instance) | Your servers |
+| Where workspace data lives | Multica Cloud | On the server Desktop connects to: Cloud by default, or your [self-hosted instance](https://multica.ai/docs/desktop-app#connecting-to-a-self-hosted-instance) | Your servers |
 | Where agents run | Computers you connect with the CLI | The computer Desktop runs on, plus any others you connect | Computers you connect to your server |
-| Who runs the server | Stellarsue | Whoever runs the server it connects to | You, including upgrades and backups |
+| Who runs the server | Multica | Whoever runs the server it connects to | You, including upgrades and backups |
 | Choose it when | You want to start without hosting anything | You want agents on your own computer without a terminal | Workspace data must stay on your infrastructure |
 
 Self-hosting for use inside your organization is free under the [license](#license).
 
 The one prerequisite: the machine that will run agents needs at least one
 [supported agent CLI](#supported-agent-clis-31) installed and signed in — Antigravity, Claude Code,
-Codex, Cursor, and friends. Stellarsue drives them; it doesn't ship them.
+Codex, Cursor, and friends. Multica drives them; it doesn't ship them.
 
 <details>
 <summary><b>Self-hosting the whole thing</b></summary>
@@ -248,7 +248,7 @@ Full walkthrough: [Quickstart](https://multica.ai/docs/cloud-quickstart) · [Tut
 
 ## Supported agent CLIs (31)
 
-Stellarsue does not ship a model. It drives the agent CLIs you already have installed and
+Multica does not ship a model. It drives the agent CLIs you already have installed and
 authenticated — 31 of them — so switching providers is a dropdown, not a migration. The daemon
 detects every supported CLI on a machine, and different agents in one workspace can use different CLIs.
 
@@ -284,7 +284,7 @@ How they differ — models, MCP, session resume, steering, and skills — is in
 | I want to… | Start here |
 | --- | --- |
 | Get an agent doing something today | [Quickstart](https://multica.ai/docs/cloud-quickstart) · [Tutorial](https://multica.ai/docs/tutorial) |
-| Understand how the pieces fit | [Core concepts](https://multica.ai/docs/concepts) · [How Stellarsue works](https://multica.ai/docs/how-multica-works) |
+| Understand how the pieces fit | [Core concepts](https://multica.ai/docs/concepts) · [How Multica works](https://multica.ai/docs/how-multica-works) |
 | Share agents across a team | [Team agent pool](https://multica.ai/docs/team-agent-pool) · [Members and roles](https://multica.ai/docs/members-roles) · [Squads](https://multica.ai/docs/squads) |
 | Create and configure agents | [Agents](https://multica.ai/docs/agents) · [Create an agent](https://multica.ai/docs/agents-create) · [Skills](https://multica.ai/docs/skills) |
 | Get work to an agent | [Triggering agents](https://multica.ai/docs/triggering-agents) · [Assigning issues](https://multica.ai/docs/assigning-issues) · [Mentions](https://multica.ai/docs/mentioning-agents) |
@@ -292,8 +292,8 @@ How they differ — models, MCP, session resume, steering, and skills — is in
 | Connect Git and chat tools | [GitHub](https://multica.ai/docs/github-integration) · [Self-hosted Git](https://multica.ai/docs/vcs-integration) · [Channels](https://multica.ai/docs/channels) |
 | Run it on my own infrastructure | [Self-hosting](SELF_HOSTING.md) · [Security model](https://multica.ai/docs/security-model) · [Environment variables](https://multica.ai/docs/environment-variables) |
 | Script it | [CLI reference](https://multica.ai/docs/cli) · [CLI and daemon guide](CLI_AND_DAEMON.md) · [Auth tokens](https://multica.ai/docs/auth-tokens) |
-| Drive Stellarsue from Antigravity, Claude Code, Codex, or Cursor | [Stellarsue MCP](https://multica.ai/docs/multica-mcp) · [Stellarsue CLI skill](https://github.com/multica-ai/multica-cli) |
-| Compare Stellarsue with other tools | [Linear and Jira](https://multica.ai/docs/compare/linear-jira) · [OpenHands, Devin, Factory](https://multica.ai/docs/compare/openhands-devin-factory) · [Worktree managers](https://multica.ai/docs/compare/worktree-managers) |
+| Drive Multica from Antigravity, Claude Code, Codex, or Cursor | [Multica MCP](https://multica.ai/docs/multica-mcp) · [Multica CLI skill](https://github.com/multica-ai/multica-cli) |
+| Compare Multica with other tools | [Linear and Jira](https://multica.ai/docs/compare/linear-jira) · [OpenHands, Devin, Factory](https://multica.ai/docs/compare/openhands-devin-factory) · [Worktree managers](https://multica.ai/docs/compare/worktree-managers) |
 | Work out why an agent is stuck | [Runs](https://multica.ai/docs/tasks) · [Troubleshooting](https://multica.ai/docs/troubleshooting) |
 
 The docs are also available in [简体中文](https://multica.ai/docs/zh), [繁體中文](https://multica.ai/docs/zh-Hant),
@@ -406,7 +406,7 @@ The reader stays on this computer and reads `%USERPROFILE%\.codex` in read-only 
 gateway listens on `127.0.0.1:47362`; the development web app proxies only
 `/auth/local-codex/*` to it. Restart the Next.js process after changing `next.config.ts`.
 
-After a local Codex project has been imported into a Stellarsue project, the Work panel
+After a local Codex project has been imported into a Multica project, the Work panel
 uploads the discovered transcripts in the background to the active workspace. The Web
 database stores only the transcript copy and metadata needed for remote viewing. The
 local reader remains the source for later refreshes. A browser on another computer can
@@ -495,7 +495,7 @@ We release most weekdays, so `main` moves quickly — pull often.
 
 ---
 
-## Why "Stellarsue"?
+## Why "Multica"?
 
 **Mult**iplexed **I**nformation and **C**omputing **A**gent — a nod to Multics, the 1960s
 operating system that introduced time-sharing so several people could use one machine as if each

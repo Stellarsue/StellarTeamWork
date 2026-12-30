@@ -7,7 +7,7 @@ const copy = {
   en: {
     title: "Create an issue with an agent (C)",
     chapters: ["Press C", "Describe the goal", "Create & start"],
-    caption: "Press C from anywhere in the workspace, write a plain-language goal, and let Stellarsue draft and start the issue.",
+    caption: "Press C from anywhere in the workspace, write a plain-language goal, and let Multica draft and start the issue.",
   },
   zh: {
     title: "按 C 快速通过智能体创建任务",
@@ -37,7 +37,7 @@ const copy = {
   "pt-BR": {
     title: "Criar uma tarefa com um agente (C)",
     chapters: ["Pressionar C", "Descrever o objetivo", "Criar e iniciar"],
-    caption: "Pressione C de qualquer lugar no espaço de trabalho, escreva o objetivo em linguagem natural e deixe o Stellarsue rascunhar e iniciar a tarefa.",
+    caption: "Pressione C de qualquer lugar no espaço de trabalho, escreva o objetivo em linguagem natural e deixe o Multica rascunhar e iniciar a tarefa.",
   },
 };
 

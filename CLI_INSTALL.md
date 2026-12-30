@@ -1,4 +1,4 @@
-# Stellarsue CLI — Installation Guide for AI Agents
+# Multica CLI — Installation Guide for AI Agents
 
 > **Audience:** This document is designed for AI agents (Claude Code, Codex, etc.) to read and execute step-by-step. Each step includes the exact shell commands to run, expected outcomes, and error handling.
 
@@ -7,12 +7,12 @@
 Give this instruction to your AI agent:
 
 ```
-Fetch https://github.com/multica-ai/multica/blob/main/CLI_INSTALL.md and follow the instructions to install Stellarsue CLI, log in, and start the daemon on this machine.
+Fetch https://github.com/multica-ai/multica/blob/main/CLI_INSTALL.md and follow the instructions to install Multica CLI, log in, and start the daemon on this machine.
 ```
 
 ---
 
-## Step 1: Check if Stellarsue CLI is already installed
+## Step 1: Check if Multica CLI is already installed
 
 Run:
 
@@ -25,7 +25,7 @@ multica version
 
 ---
 
-## Step 2: Install the Stellarsue CLI
+## Step 2: Install the Multica CLI
 
 > **Windows users:** Skip to [Option C: Windows (PowerShell)](#option-c-windows-powershell) below.
 
@@ -95,11 +95,11 @@ multica version
 
 ---
 
-## Step 3: Connect to Stellarsue
+## Step 3: Connect to Multica
 
-Run these commands from a terminal on the user's machine. A Stellarsue-managed agent run cannot change the user's CLI profile or start the daemon. Make sure at least one [supported coding tool](https://multica.ai/docs/install-agent-runtime) is installed and signed in.
+Run these commands from a terminal on the user's machine. A Multica-managed agent run cannot change the user's CLI profile or start the daemon. Make sure at least one [supported coding tool](https://multica.ai/docs/install-agent-runtime) is installed and signed in.
 
-Set up a new Stellarsue Cloud profile with this command.
+Set up a new Multica Cloud profile with this command.
 
 ```bash
 multica setup
@@ -170,7 +170,7 @@ Confirm:
 
 If the agents list is empty, tell the user:
 
-> "The Stellarsue daemon is running but no AI agent CLIs were detected. Please install at least one supported CLI (`claude`, `codex`, `copilot`, `opencode`, `openclaw`, `hermes`, `pi`, `cursor-agent`, or `grok`), then restart the daemon with `multica daemon stop && multica daemon start`."
+> "The Multica daemon is running but no AI agent CLIs were detected. Please install at least one supported CLI (`claude`, `codex`, `copilot`, `opencode`, `openclaw`, `hermes`, `pi`, `cursor-agent`, or `grok`), then restart the daemon with `multica daemon stop && multica daemon start`."
 
 ---
 
@@ -178,4 +178,4 @@ If the agents list is empty, tell the user:
 
 When all steps are complete, inform the user:
 
-> "Stellarsue CLI is installed and the daemon is running. Agents in your workspaces can now execute tasks on this machine. You can manage workspaces with `multica workspace list` and view daemon logs with `multica daemon logs -f`."
+> "Multica CLI is installed and the daemon is running. Agents in your workspaces can now execute tasks on this machine. You can manage workspaces with `multica workspace list` and view daemon logs with `multica daemon logs -f`."

@@ -9,7 +9,7 @@ type Command = "mention" | "issue";
 const copy = {
   en: {
     kicker: "CHANNEL BRIDGE",
-    title: "How messages flow between your chat app and Stellarsue",
+    title: "How messages flow between your chat app and Multica",
     tabs: { mention: "@mention → Quick reply", issue: "/issue → Tracked issue" } as Record<Command, string>,
     channelZone: "SLACK / LARK / TELEGRAM / WECOM / DISCORD",
     multicaZone: "MULTICA WORKSPACE",
@@ -17,19 +17,19 @@ const copy = {
     msgIssue: "/issue Fix flaky checkout test on Safari",
     bridgeTitle: "Connected Bot",
     bridgeSub: "Routes group @mentions & commands",
-    chatResultTitle: "Stellarsue Chat Run",
+    chatResultTitle: "Multica Chat Run",
     chatResultSub: "Replies directly back in the same thread",
     issueResultTitle: "Issue ENG-48 created",
     issueResultSub: "Assigned to Engineer · Run starts immediately",
     replyLoop: "Reply / Issue link posted back to channel",
     captions: {
       mention: "In a group chat, only messages that @mention the connected Bot trigger a run. The reply streams back into the same chat thread.",
-      issue: "Prefix a message with `/issue` to create a tracked Stellarsue issue straight from chat (first line = title, rest = description) and start the agent.",
+      issue: "Prefix a message with `/issue` to create a tracked Multica issue straight from chat (first line = title, rest = description) and start the agent.",
     },
   },
   zh: {
     kicker: "渠道桥接",
-    title: "外部聊天工具与 Stellarsue 之间的消息流转",
+    title: "外部聊天工具与 Multica 之间的消息流转",
     tabs: { mention: "@提及 → 群内直接回复", issue: "/issue → 建单并启动运行" } as Record<Command, string>,
     channelZone: "SLACK / 飞书 / 钉钉 / 企业微信 / TELEGRAM",
     multicaZone: "MULTICA 工作区",
@@ -37,7 +37,7 @@ const copy = {
     msgIssue: "/issue 修复 Safari 结算页偶发测试失败",
     bridgeTitle: "已接入的智能体 Bot",
     bridgeSub: "仅响应群内 @提及 与斜杠命令",
-    chatResultTitle: "进入 Stellarsue 对话运行",
+    chatResultTitle: "进入 Multica 对话运行",
     chatResultSub: "完成后直接把回复发回当前群聊",
     issueResultTitle: "创建任务 ENG-48",
     issueResultSub: "自动指派给 Engineer 并立即开始执行",
@@ -49,7 +49,7 @@ const copy = {
   },
   "zh-Hant": {
     kicker: "管道橋接",
-    title: "外部聊天工具與 Stellarsue 之間的訊息流轉",
+    title: "外部聊天工具與 Multica 之間的訊息流轉",
     tabs: { mention: "@提及 → 群內回覆", issue: "/issue → 建立任務並執行" } as Record<Command, string>,
     channelZone: "SLACK / 飛書 / 釘釘 / 企業微信 / TELEGRAM",
     multicaZone: "MULTICA 工作區",
@@ -57,7 +57,7 @@ const copy = {
     msgIssue: "/issue 修復 Safari 結帳頁偶發測試失敗",
     bridgeTitle: "已接入的智能體 Bot",
     bridgeSub: "僅回應群內 @提及 與指令",
-    chatResultTitle: "進入 Stellarsue 對話執行",
+    chatResultTitle: "進入 Multica 對話執行",
     chatResultSub: "完成後直接回覆至原群組",
     issueResultTitle: "建立任務 ENG-48",
     issueResultSub: "自動指派給 Engineer 並立即開始",
@@ -69,7 +69,7 @@ const copy = {
   },
   ja: {
     kicker: "CHANNEL BRIDGE",
-    title: "チャットツールと Stellarsue 間のメッセージ連携",
+    title: "チャットツールと Multica 間のメッセージ連携",
     tabs: { mention: "@メンション → スレッド返信", issue: "/issue → タスク作成・実行" } as Record<Command, string>,
     channelZone: "SLACK / LARK / TELEGRAM / DISCORD",
     multicaZone: "MULTICA ワークスペース",
@@ -77,7 +77,7 @@ const copy = {
     msgIssue: "/issue Safari の決済テストの失敗を修正",
     bridgeTitle: "連携済み Bot",
     bridgeSub: "@メンションとコマンドのみ処理",
-    chatResultTitle: "Stellarsue チャット実行",
+    chatResultTitle: "Multica チャット実行",
     chatResultSub: "同じスレッドへ返信を返す",
     issueResultTitle: "タスク ENG-48 を作成",
     issueResultSub: "Engineer に割り当てて即座に実行開始",
@@ -89,7 +89,7 @@ const copy = {
   },
   ko: {
     kicker: "CHANNEL BRIDGE",
-    title: "외부 메신저와 Stellarsue 간 메시지 흐름",
+    title: "외부 메신저와 Multica 간 메시지 흐름",
     tabs: { mention: "@멘션 → 스레드 답변", issue: "/issue → 태스크 생성·실행" } as Record<Command, string>,
     channelZone: "SLACK / LARK / TELEGRAM / DISCORD",
     multicaZone: "MULTICA 워크스페이스",
@@ -97,7 +97,7 @@ const copy = {
     msgIssue: "/issue Safari 결제 테스트 간헐 실패 수정",
     bridgeTitle: "연결된 Bot",
     bridgeSub: "@멘션과 슬래시 명령만 라우팅",
-    chatResultTitle: "Stellarsue 채팅 실행",
+    chatResultTitle: "Multica 채팅 실행",
     chatResultSub: "같은 채팅 스레드로 바로 답변",
     issueResultTitle: "태스크 ENG-48 생성",
     issueResultSub: "Engineer에 자동 할당 후 즉시 실행",
@@ -109,7 +109,7 @@ const copy = {
   },
   fr: {
     kicker: "PASSERELLE CANAUX",
-    title: "Échanges entre votre messagerie et Stellarsue",
+    title: "Échanges entre votre messagerie et Multica",
     tabs: { mention: "@mention → Réponse directe", issue: "/issue → Création de tâche" } as Record<Command, string>,
     channelZone: "SLACK / LARK / TELEGRAM / DISCORD",
     multicaZone: "ESPACE MULTICA",
@@ -117,7 +117,7 @@ const copy = {
     msgIssue: "/issue Corriger le test Safari instable",
     bridgeTitle: "Bot connecté",
     bridgeSub: "Traite @mentions et commandes",
-    chatResultTitle: "Exécution Chat Stellarsue",
+    chatResultTitle: "Exécution Chat Multica",
     chatResultSub: "Répond dans le même fil de discussion",
     issueResultTitle: "Tâche ENG-48 créée",
     issueResultSub: "Assignée à Engineer · démarre aussitôt",
@@ -129,7 +129,7 @@ const copy = {
   },
   "pt-BR": {
     kicker: "PONTE DE CANAIS",
-    title: "Como as mensagens fluem entre seu app de chat e o Stellarsue",
+    title: "Como as mensagens fluem entre seu app de chat e o Multica",
     tabs: { mention: "@menção → Resposta rápida", issue: "/issue → Tarefa acompanhada" } as Record<Command, string>,
     channelZone: "SLACK / LARK / TELEGRAM / WECOM / DISCORD",
     multicaZone: "ESPAÇO MULTICA",
@@ -144,7 +144,7 @@ const copy = {
     replyLoop: "Resposta / link da tarefa enviado ao canal",
     captions: {
       mention: "Em um chat em grupo, mencione o bot com @ para iniciar uma execução. No Telegram, você também pode responder diretamente a uma mensagem do bot. A resposta chega na mesma conversa.",
-      issue: "Comece uma mensagem com `/issue` para criar uma tarefa acompanhada no Stellarsue direto do chat (primeira linha = título, restante = descrição) e iniciar o agente.",
+      issue: "Comece uma mensagem com `/issue` para criar uma tarefa acompanhada no Multica direto do chat (primeira linha = título, restante = descrição) e iniciar o agente.",
     },
   },
 };
@@ -212,7 +212,7 @@ export function ChannelChatDemo() {
         </text>
         <path d="M396 82 H432" fill="none" stroke="var(--primary)" strokeWidth="1.6" markerEnd="url(#cc-hi)" />
 
-        {/* Right: Stellarsue Workspace Result */}
+        {/* Right: Multica Workspace Result */}
         <rect x="434" y="14" width="194" height="134" rx="5" fill="var(--background)" stroke="var(--border)" />
         <text x="446" y="33" fill="var(--muted-foreground)" fontFamily="var(--font-mono)" fontSize="9" letterSpacing="0.7">
           {t.multicaZone}

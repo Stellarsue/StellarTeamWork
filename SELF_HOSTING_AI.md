@@ -1,13 +1,13 @@
 # Self-Hosting Setup (for AI Agents)
 
-This document is designed for AI agents to execute. Follow these steps exactly to deploy a local Stellarsue instance and connect to it.
+This document is designed for AI agents to execute. Follow these steps exactly to deploy a local Multica instance and connect to it.
 
 ## Prerequisites
 
 - Git, curl, OpenSSL, Docker, and Docker Compose v2 or later on macOS or Linux
 - At least one [supported AI coding tool](https://multica.ai/docs/install-agent-runtime) on `PATH` and signed in, such as `claude` or `codex`
 
-Run setup in a local terminal outside Stellarsue-managed agent runs. The installer can download the CLI from GitHub Releases without Homebrew. The manual steps below use Make and Homebrew.
+Run setup in a local terminal outside Multica-managed agent runs. The installer can download the CLI from GitHub Releases without Homebrew. The manual steps below use Make and Homebrew.
 
 ## Install
 
@@ -19,7 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/ins
 multica setup self-host
 ```
 
-Wait for the server output `✓ Stellarsue server is running and CLI is ready!` before running `multica setup self-host`.
+Wait for the server output `✓ Multica server is running and CLI is ready!` before running `multica setup self-host`.
 
 **Expected result:**
 - Frontend at http://localhost:3000

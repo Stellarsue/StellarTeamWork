@@ -1,5 +1,5 @@
 /**
- * Stellarsue brand geometry.
+ * Multica brand geometry — brand guidelines v5 (MUL-8687).
  *
  * Two shapes. The star: four straight strokes through one centre, 45° apart,
  * eight equal arms with flat ends cut on one circle. The wordmark (G2): drawn
@@ -57,9 +57,6 @@ export const ICON_TILE_RADIUS = 22.5;
 /** At 24px and below the star grows and thickens so every arm keeps two pixels. */
 export const ICON_SMALL_MAX_PX = 24;
 
-/** The soft blue used by the Stellarsue mark across light and dark surfaces. */
-export const STELLARSUE_BLUE = "#8ecbff";
-
 export interface IconStar {
   /** The star's share of the tile width. */
   scale: number;
@@ -80,9 +77,14 @@ export function iconStarTransform(scale: number): string {
   return `translate(${off} ${off}) scale(${scale})`;
 }
 
-// ---------- wordmark: monoline Stellarsue with a star lead ----------
+// ---------- wordmark (G2): stroke 16, arch 62, x-height 76, ascender 30 ----------
 export const WORDMARK_STROKE = 16;
-export const WORDMARK_STAR = { r: 30, cx: 42, cy: 38, stroke: 11 } as const;
+/**
+ * The star on the i: radius 16, centre 23 above the x-height, so its top clears
+ * the l by 9 and its bottom clears the stem by 7. Stroke 18 in its own grid
+ * (0.36× the letters) — the standalone 11 would vanish at this size.
+ */
+export const WORDMARK_STAR = { r: 16, cy: -23, stroke: 18 } as const;
 
 export interface WordmarkLetter {
   /** Centre-line, stroked at WORDMARK_STROKE. */
@@ -92,29 +94,42 @@ export interface WordmarkLetter {
 }
 
 function buildWordmark() {
+  const t = WORDMARK_STROKE;
+  const W = 62;
   const X = 76;
-  const gap = 10;
-  const glyphs: Record<string, [number, (x: number) => string]> = {
-    S: [62, (x) => `M${r3(x + 56)} -12C${r3(x + 42)} -22 ${r3(x + 14)} -22 ${r3(x + 8)} -6C${r3(x + 2)} 10 ${r3(x + 14)} 19 ${r3(x + 34)} 24C${r3(x + 52)} 29 ${r3(x + 60)} 40 ${r3(x + 54)} 56C${r3(x + 46)} 78 ${r3(x + 14)} 82 ${r3(x + 4)} 64`],
-    s: [58, (x) => `M${r3(x + 54)} 12C${r3(x + 42)} 2 ${r3(x + 14)} 2 ${r3(x + 8)} 18C${r3(x + 2)} 34 ${r3(x + 14)} 39 ${r3(x + 32)} 42C${r3(x + 50)} 45 ${r3(x + 58)} 52 ${r3(x + 52)} 66C${r3(x + 44)} 84 ${r3(x + 14)} 82 ${r3(x + 4)} 68`],
-    t: [62, (x) => `M${r3(x + 31)} -24V76M${r3(x + 5)} 10H${r3(x + 57)}`],
-    e: [62, (x) => `M${r3(x + 6)} 42H${r3(x + 56)}C${r3(x + 56)} 17 ${r3(x + 40)} 6 ${r3(x + 28)} 6C${r3(x + 12)} 6 ${r3(x + 4)} 20 ${r3(x + 4)} 40C${r3(x + 4)} 62 ${r3(x + 18)} 76 ${r3(x + 38)} 76C${r3(x + 46)} 76 ${r3(x + 53)} 73 ${r3(x + 58)} 67`],
-    l: [32, (x) => `M${r3(x + 16)} -30V76`],
-    a: [62, (x) => `M${r3(x + 8)} 30C${r3(x + 16)} 8 ${r3(x + 50)} 8 ${r3(x + 58)} 30V76M${r3(x + 58)} 50H${r3(x + 28)}C${r3(x + 10)} 50 ${r3(x + 8)} 76 ${r3(x + 28)} 76C${r3(x + 42)} 76 ${r3(x + 58)} 68 ${r3(x + 58)} 56`],
-    r: [58, (x) => `M${r3(x + 10)} 76V8M${r3(x + 10)} 28C${r3(x + 18)} 8 ${r3(x + 42)} 4 ${r3(x + 58)} 20`],
-    u: [62, (x) => `M${r3(x + 8)} 8V48C${r3(x + 8)} 66 ${r3(x + 18)} 76 ${r3(x + 30)} 76C${r3(x + 42)} 76 ${r3(x + 58)} 66 ${r3(x + 58)} 48V8`],
+  const asc = 30;
+  const gap = 12;
+  const r = (W - t) / 2;
+  const a = t / 2;
+  const cy1 = a + r;
+  const cy2 = X - a - r;
+  const c45 = Math.SQRT1_2;
+  const A = (x1: number, y1: number) => `A${r3(r)} ${r3(r)} 0 0 1 ${r3(x1)} ${r3(y1)}`;
+  const Ar = (x1: number, y1: number) => `A${r3(r)} ${r3(r)} 0 0 0 ${r3(x1)} ${r3(y1)}`;
+  const glyphs: Record<string, [number, (x: number) => string, ((x: number) => string)?]> = {
+    m: [4 * r + t, (x) => `M${r3(x + a)} ${X}V${r3(cy1)}${A(x + a + 2 * r, cy1)}V${X}M${r3(x + a + 2 * r)} ${r3(cy1)}${A(x + a + 4 * r, cy1)}V${X}`],
+    u: [2 * r + t, (x) => `M${r3(x + a)} 0V${r3(cy2)}${Ar(x + a + 2 * r, cy2)}M${r3(x + a + 2 * r)} 0V${X}`],
+    l: [t, (x) => `M${r3(x + a)} ${-asc}V${X}`],
+    t: [2.5 * t, (x) => `M${r3(x + 0.75 * t + a)} ${r3(-asc * 0.66)}V${X}M${r3(x)} ${r3(a)}H${r3(x + 2.5 * t)}`],
+    i: [t, (x) => `M${r3(x + a)} 0V${X}`, (x) => starPath(WORDMARK_STAR.stroke, x + a, WORDMARK_STAR.cy, WORDMARK_STAR.r)],
+    c: [(W / 2) * (1 + c45), (x) => {
+      const cx = x + W / 2;
+      return `M${r3(cx + r * c45)} ${r3(cy1 - r * c45)}${Ar(cx - r, cy1)}V${r3(cy2)}${Ar(cx + r * c45, cy2 + r * c45)}`;
+    }],
+    a: [W, (x) => `M${r3(x + a)} ${r3(cy1)}${A(x + a + 2 * r, cy1)}V${r3(cy2)}${A(x + a, cy2)}ZM${r3(x + a + 2 * r)} 0V${X}`],
   };
-  const word = "Stellarsue";
+  // Optical kerning: the four pairs that read loose at the default spacing.
+  const kern: Record<string, number> = { lt: 0.8, ti: 0.85, ic: 0.92, ca: 0.8 };
+  const word = "multica";
   const letters: WordmarkLetter[] = [];
-  let x = 94;
-  letters.push({ d: "", star: starPath(WORDMARK_STAR.stroke, WORDMARK_STAR.cx, WORDMARK_STAR.cy, WORDMARK_STAR.r) });
+  let x = 0;
   for (let k = 0; k < word.length; k++) {
-    const [w, d] = glyphs[word[k]!]!;
-    letters.push({ d: d(x) });
+    const [w, d, star] = glyphs[word[k]!]!;
+    letters.push({ d: d(x), star: star?.(x) });
     x += w;
-    if (k < word.length - 1) x += gap;
+    if (k < word.length - 1) x += gap * (kern[word[k]! + word[k + 1]!] ?? 1);
   }
-  const top = -38.5;
+  const top = Math.min(-asc, WORDMARK_STAR.cy - WORDMARK_STAR.r) - 0.5;
   return { letters, viewBox: `0 ${r3(top)} ${r3(x)} ${r3(X - top)}` };
 }
 

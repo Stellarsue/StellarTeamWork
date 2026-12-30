@@ -1,12 +1,12 @@
 ---
 title: Usando a CLI
-description: Instale e faça login na CLI do Stellarsue e gerencie espaços de trabalho, tarefas, agentes e runtimes pelo terminal.
+description: Instale e faça login na CLI do Multica e gerencie espaços de trabalho, tarefas, agentes e runtimes pelo terminal.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-A CLI do Stellarsue conecta runtimes locais e gerencia espaços de trabalho, tarefas, agentes e automações pelo terminal. Esta página cobre os fluxos mais comuns; as flags suportadas pela versão instalada são sempre definidas pelo `--help` de cada comando.
+A CLI do Multica conecta runtimes locais e gerencia espaços de trabalho, tarefas, agentes e automações pelo terminal. Esta página cobre os fluxos mais comuns; as flags suportadas pela versão instalada são sempre definidas pelo `--help` de cada comando.
 
 ## Instalação
 
@@ -45,8 +45,8 @@ multica version
 
 Escolha o serviço ao qual está se conectando:
 
-<Tabs items={["Stellarsue Cloud", "Instância self-hosted"]}>
-<Tab value="Stellarsue Cloud">
+<Tabs items={["Multica Cloud", "Instância self-hosted"]}>
+<Tab value="Multica Cloud">
 
 ```bash
 multica setup
@@ -326,7 +326,7 @@ multica agent update <agent-id> --mcp-config-file ./mcp.json
 - As flags `--custom-env` existem apenas em `agent create`. Altere variáveis depois com `agent env set`, que substitui todo o conjunto; chaves cujo valor é `****` mantêm o valor existente. `agent env get` e `agent env set` imprimem valores mascarados como `****`; adicione `--show-values` para vê-los, por exemplo para copiar variáveis para outro agente.
 - `agent update --mcp-config null` limpa a configuração MCP.
 - `--custom-args` é um array JSON colocado ao final dos argumentos de inicialização. Escolha o modelo com `--model`; algumas ferramentas rejeitam `--model` dentro dos argumentos personalizados.
-- `--permission-mode` controla quem pode acionar o agente: `private` apenas para o proprietário, ou `public_to` com `--public-to-workspace` ou `--public-to-member <user-id>`. `--visibility private|workspace` é a forma antiga e mapeia para `--permission-mode`; quando ambos são informados, `--permission-mode` prevalece. No Stellarsue Cloud, `--public-to-member` exige o plano Business; veja [Planos e faturamento](/billing#business-features).
+- `--permission-mode` controla quem pode acionar o agente: `private` apenas para o proprietário, ou `public_to` com `--public-to-workspace` ou `--public-to-member <user-id>`. `--visibility private|workspace` é a forma antiga e mapeia para `--permission-mode`; quando ambos são informados, `--permission-mode` prevalece. No Multica Cloud, `--public-to-member` exige o plano Business; veja [Planos e faturamento](/billing#business-features).
 
 ### Histórico de execuções de agentes
 
@@ -464,7 +464,7 @@ multica autopilot trigger-update <autopilot-id> <trigger-id> --clear-event-filte
 | `repo` | Gerenciar repositórios do espaço de trabalho e fazer checkout localmente |
 | `daemon`, `runtime` | Iniciar e parar o daemon local; visualizar e gerenciar runtimes |
 | `env` | Iniciar, parar e listar os ambientes declarados por um repositório (apenas dentro de execuções de agente) |
-| `mcp` | Executar uma ponte MCP stdio local para o seu espaço de trabalho Stellarsue |
+| `mcp` | Executar uma ponte MCP stdio local para o seu espaço de trabalho Multica |
 | `attachment` | Enviar ou baixar anexos |
 | `user profile` | Visualizar ou atualizar o perfil do usuário atual |
 | `auth`, `login`, `setup` | Fazer login, conferir status de autenticação e inicializar uma conexão |
@@ -509,14 +509,14 @@ multica config show --profile staging
 
 Não defina `MULTICA_DAEMON_PORT` no shell do host, serviço Compose ou entrypoint de contêiner que inicia um daemon. O daemon do host normalmente deriva sua porta de saúde de `--profile`; se essa porta não puder ser vinculada, ele usa uma porta loopback disponível e injeta a porta real nas execuções de agente por conta própria. Remova a variável completamente de ambientes de inicialização antigos: as versões 0.4.22 e 0.4.23 caso contrário confundem esse shell com uma execução gerenciada e recusam o login. Versões mais novas permitem que o login humano protegido e `daemon status` se recuperem quando a porta é o único sinal de execução, mas comandos comuns de API e de resolução de perfil permanecem intencionalmente bloqueados (fail-closed) até a variável ser removida.
 
-Quando a CLI roda dentro de uma execução de agente gerenciada pelo daemon, ela não carrega nem modifica esses arquivos de perfil pertencentes ao usuário humano. Comandos da API do Stellarsue autenticam-se com a credencial com escopo de execução injetada pelo daemon. `config show` e `config set` usam estado privado local da execução; comandos humanos/locais como `login`, `logout`, `setup`, `workspace switch`, alterações de caminho de perfil de runtime local, `daemon start` / `stop` / `restart`, `daemon logs`, `daemon gc` e `daemon probe-runtimes` ficam indisponíveis. `auth status` não imprime conteúdo de token nesse contexto.
+Quando a CLI roda dentro de uma execução de agente gerenciada pelo daemon, ela não carrega nem modifica esses arquivos de perfil pertencentes ao usuário humano. Comandos da API do Multica autenticam-se com a credencial com escopo de execução injetada pelo daemon. `config show` e `config set` usam estado privado local da execução; comandos humanos/locais como `login`, `logout`, `setup`, `workspace switch`, alterações de caminho de perfil de runtime local, `daemon start` / `stop` / `restart`, `daemon logs`, `daemon gc` e `daemon probe-runtimes` ficam indisponíveis. `auth status` não imprime conteúdo de token nesse contexto.
 
 `daemon status` e `daemon disk-usage` permanecem disponíveis para que um agente possa inspecionar o runtime que o hospeda, limitados àquele runtime: `status` consulta a porta de saúde injetada pelo daemon, e `disk-usage` analisa a raiz de workspaces injetada pelo daemon. Nenhum deles aceita `--profile`; `disk-usage` também rejeita `--all-profiles` e `--workspaces-root`, e sua coluna STATUS fica em branco porque resolvê-la exigiria o token salvo do humano. Use `du` e `df` para qualquer coisa fora desse escopo.
 
-Isso protege a resolução implícita de perfis da CLI do Stellarsue enquanto preserva as variáveis normais `HOME` e XDG usadas por outras ferramentas de provedores. Não é uma fronteira de sistema de arquivos do sistema operacional: processos rodando com o mesmo usuário do sistema ainda podem abrir um caminho explicitamente conhecido. Use um usuário dedicado, contêiner, VM ou isolamento equivalente quando essa garantia mais forte for necessária.
+Isso protege a resolução implícita de perfis da CLI do Multica enquanto preserva as variáveis normais `HOME` e XDG usadas por outras ferramentas de provedores. Não é uma fronteira de sistema de arquivos do sistema operacional: processos rodando com o mesmo usuário do sistema ainda podem abrir um caminho explicitamente conhecido. Use um usuário dedicado, contêiner, VM ou isolamento equivalente quando essa garantia mais forte for necessária.
 
 <Callout type="warning">
-Arquivos de configuração da CLI contêm tokens que podem acessar o Stellarsue como você. Não faça commit deles em repositórios, não os envie para logs nem os compartilhe com outras pessoas.
+Arquivos de configuração da CLI contêm tokens que podem acessar o Multica como você. Não faça commit deles em repositórios, não os envie para logs nem os compartilhe com outras pessoas.
 </Callout>
 
 ## Referência de comandos
@@ -563,7 +563,7 @@ Migração da análise em CSV: substitua `--attachment a,b` por `--attachment a 
 | | `usage <issue-id>` | Ver uso agregado de tokens | |
 | | `rerun-task <run-id>` | Repetir uma execução específica com seu agente e contexto de disparo originais | `--issue`, `--fresh` |
 | | `cancel-task <task-id>` | Cancelar uma execução em andamento ou na fila | `--issue` |
-| `project` | `get/create/update/delete` | Gerenciar projetos | `create`: `--title` (obrigatório), `--lead`, `--workflow`, `--status`, `--icon`, `--start-date`, `--due-date`, `--repo` (repetível), `--visibility` (`workspace` ou `private`), `--member` (repetível, com `--visibility private`); `update`: `--visibility`, `--member` (adiciona os membros se o projeto já for privado ou estiver sendo tornado privado). No Stellarsue Cloud, tornar um projeto privado ou adicionar membros exige o plano Business |
+| `project` | `get/create/update/delete` | Gerenciar projetos | `create`: `--title` (obrigatório), `--lead`, `--workflow`, `--status`, `--icon`, `--start-date`, `--due-date`, `--repo` (repetível), `--visibility` (`workspace` ou `private`), `--member` (repetível, com `--visibility private`); `update`: `--visibility`, `--member` (adiciona os membros se o projeto já for privado ou estiver sendo tornado privado). No Multica Cloud, tornar um projeto privado ou adicionar membros exige o plano Business |
 | | `list` | Listar e filtrar projetos | `--status`, `--priority`, `--lead`, `--search`, `--archived`, `--sort` (`name`, `priority`, `status`, `progress`, `start_date`, `due_date`, `created_at`, `last_activity_at`), `--direction` (`asc` / `desc`), `--limit` (1–200), `--offset` |
 | | `overview <id>` | Retornar o projeto, seu progresso, recursos, agentes em execução e atividade recente em uma única leitura | `--output` (`json` por padrão, ou `table`) |
 | | `progress <id>` | Exibir progresso do projeto, histórico semanal, previsão e detalhamento | `--history`, `--by` (`assignee` ou `label`), `--output` (`table` ou `json`) |
@@ -635,7 +635,7 @@ Migração da análise em CSV: substitua `--attachment a,b` por `--attachment a 
 | | `profile list/create/update/delete` | Gerenciar perfis personalizados de runtime | `create`: `--display-name`, `--command-name` (ambos obrigatórios), `--runtime-type` (ou o antigo `--protocol-family`), `--daemon-id`, `--description`, `--fixed-args` (array JSON); `update`: `--daemon-id`, `--enabled`, `--fixed-args` (`'[]'` remove) |
 | | `profile set-path/unset-path <profile-id>` | Fixar um caminho de executável local (apenas local, nunca enviado ao servidor) | `set-path` exige um caminho absoluto em `--path` |
 | `env` | `start <name>` / `stop <name>` / `list` | Iniciar, parar ou listar os ambientes declarados desta tarefa; apenas dentro de uma execução de agente. Veja [Ambientes](/environments) | `start`: `--wait` (padrão `true`); todos: `--output` (`table` ou `json`) |
-| `mcp` | — | Executar uma ponte MCP stdio local que encaminha mensagens JSON-RPC 2.0 para `/mcp` ou `/w/<slug>/mcp`. Veja [Stellarsue MCP](/multica-mcp) | `--workspace` (um slug restringe a conexão a um único espaço de trabalho. Um UUID apenas define o espaço de trabalho padrão), `--token` (`mul_...`; padrão `MULTICA_TOKEN` ou seu perfil conectado) |
+| `mcp` | — | Executar uma ponte MCP stdio local que encaminha mensagens JSON-RPC 2.0 para `/mcp` ou `/w/<slug>/mcp`. Veja [Multica MCP](/multica-mcp) | `--workspace` (um slug restringe a conexão a um único espaço de trabalho. Um UUID apenas define o espaço de trabalho padrão), `--token` (`mul_...`; padrão `MULTICA_TOKEN` ou seu perfil conectado) |
 
 ### Adicionais
 
@@ -650,16 +650,16 @@ Migração da análise em CSV: substitua `--attachment a,b` por `--attachment a 
 | `update` | — | Atualizar a CLI para a versão mais recente | |
 | `version` | — | Imprimir informações de versão | `--output` (`text` ou `json`) |
 
-## Operando o Stellarsue a partir de outro agente de código
+## Operando o Multica a partir de outro agente de código
 
-Se a maior parte do seu trabalho já acontece dentro do Codex, Claude Code ou Cursor, você pode operar o Stellarsue de lá em vez de trocar para um terminal. A [skill da CLI do Stellarsue](https://github.com/multica-ai/multica-cli) ensina esses agentes a conduzir os comandos desta página com segurança: lendo tarefas e tópicos de comentários sem desperdiçar tokens, escrevendo comentários por meio de arquivo e lidando com os efeitos colaterais de menções, mudanças de status e atribuições.
+Se a maior parte do seu trabalho já acontece dentro do Codex, Claude Code ou Cursor, você pode operar o Multica de lá em vez de trocar para um terminal. A [skill da CLI do Multica](https://github.com/multica-ai/multica-cli) ensina esses agentes a conduzir os comandos desta página com segurança: lendo tarefas e tópicos de comentários sem desperdiçar tokens, escrevendo comentários por meio de arquivo e lidando com os efeitos colaterais de menções, mudanças de status e atribuições.
 
 Ela executa inteiramente pela sua CLI autenticada e não concede nenhum acesso próprio — as permissões continuam vindo do seu login, do perfil selecionado e do espaço de trabalho. Exige a CLI v0.4.26 ou mais recente. O README do repositório cobre a instalação para o marketplace de plugins do Claude Code, o instalador de skills do Codex, o Cursor e qualquer outra ferramenta que carregue instruções em Markdown.
 
 ## Próximos passos
 
-- [Stellarsue MCP](/multica-mcp) — conecte clientes MCP externos via OAuth 2.1, tokens estáticos ou `multica mcp`.
-- [Skill da CLI do Stellarsue](https://github.com/multica-ai/multica-cli) — opere o Stellarsue pelo Codex, Claude Code ou Cursor.
+- [Multica MCP](/multica-mcp) — conecte clientes MCP externos via OAuth 2.1, tokens estáticos ou `multica mcp`.
+- [Skill da CLI do Multica](https://github.com/multica-ai/multica-cli) — opere o Multica pelo Codex, Claude Code ou Cursor.
 - [Autenticação e tokens](/auth-tokens) — criação, renovação e revogação de PATs.
 - [Solução de problemas](/troubleshooting) — diagnóstico de erros de comando e execuções que não iniciam.
 - [Criar e configurar um agente](/agents-create) — a semântica completa de cada campo de `agent create`.

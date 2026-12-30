@@ -236,7 +236,7 @@ describe("LoginPage", () => {
         );
       });
       expect(
-        await screen.findByRole("button", { name: "Open Stellarsue Desktop" }),
+        await screen.findByRole("button", { name: "Open Multica Desktop" }),
       ).toBeInTheDocument();
     } finally {
       Object.defineProperty(window, "location", {

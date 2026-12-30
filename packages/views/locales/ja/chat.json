@@ -26,9 +26,9 @@
     "cancel": "Cancel"
   },
   "fab": {
-    "running": "Stellarsue が作業中です...",
+    "running": "Multica が作業中です...",
     "unread_other": "未読のチャット {{count}}件",
-    "default": "Stellarsue に質問"
+    "default": "Multica に質問"
   },
   "bar": {
     "history": "チャット履歴",

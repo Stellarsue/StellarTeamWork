@@ -26,10 +26,10 @@
     "cancel": "Cancel"
   },
   "fab": {
-    "running": "Stellarsue работает...",
+    "running": "Multica работает...",
     "unread_one": "{{count}} непрочитанный чат",
     "unread_other": "{{count}} непрочитанных чата",
-    "default": "Спросить Stellarsue",
+    "default": "Спросить Multica",
     "unread_few": "{{count}} непрочитанных чата",
     "unread_many": "{{count}} непрочитанных чатов"
   },

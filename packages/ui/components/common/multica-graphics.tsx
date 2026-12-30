@@ -6,7 +6,7 @@ const STAR_STAGGER_S = 0.11;
 const ROW_GAP = 0.4;
 const THIN_STAR = starPath(STAR_GRAPHIC_STROKE);
 
-interface StellarsueStarRowProps extends React.ComponentProps<"svg"> {
+interface MulticaStarRowProps extends React.ComponentProps<"svg"> {
   /** Number of stars; each one stands for a teammate. */
   count: number;
   /**
@@ -24,14 +24,14 @@ interface StellarsueStarRowProps extends React.ComponentProps<"svg"> {
  * A row of thin stars, one per teammate — the star-field graphic from the
  * brand guidelines. Decorative and low-contrast; fill follows `currentColor`.
  */
-export function StellarsueStarRow({
+export function MulticaStarRow({
   count,
   join = false,
   delay = 0,
   lastClassName,
   className,
   ...props
-}: StellarsueStarRowProps) {
+}: MulticaStarRowProps) {
   const step = 100 * (1 + ROW_GAP);
   const width = step * (count - 1) + 100;
   const delayOf = (i: number) => delay + i * STAR_STAGGER_S + (i === count - 1 ? 0.3 : 0);
@@ -56,7 +56,7 @@ export function StellarsueStarRow({
   );
 }
 
-interface StellarsueBleedMarkProps extends React.ComponentProps<"svg"> {
+interface MulticaBleedMarkProps extends React.ComponentProps<"svg"> {
   /** Turn into place once, after this many seconds. Omit for static. */
   enterDelay?: number;
 }
@@ -66,7 +66,7 @@ interface StellarsueBleedMarkProps extends React.ComponentProps<"svg"> {
  * graphic from the brand guidelines. Position it with `className`; fill
  * follows `currentColor`.
  */
-export function StellarsueBleedMark({ enterDelay, className, ...props }: StellarsueBleedMarkProps) {
+export function MulticaBleedMark({ enterDelay, className, ...props }: MulticaBleedMarkProps) {
   return (
     <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" className={cn("block", className)} {...props}>
       <path

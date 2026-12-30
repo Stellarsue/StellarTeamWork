@@ -12,7 +12,7 @@ import (
 // return the small JSON response through postMessage.
 const localCodexBridgeTemplate = `<!doctype html>
 <meta charset="utf-8">
-<title>Stellarsue</title>
+<title>Multica</title>
 <style>html,body{width:1px;height:1px;margin:0;overflow:hidden;background:transparent}</style>
 <script>
 (() => {

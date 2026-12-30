@@ -396,7 +396,7 @@ try {
             Write-Host $result.Output
             Fail-Test "[$($case.Label)] expected an actionable occupied-port error naming $held and $($case.Setting)"
         }
-        if ($result.Probes.Count -gt 0 -or $result.Output -match "Starting Stellarsue services") {
+        if ($result.Probes.Count -gt 0 -or $result.Output -match "Starting Multica services") {
             Write-Host $result.Output
             Fail-Test "[$($case.Label)] installer started the stack despite the occupied port"
         }
@@ -439,7 +439,7 @@ foreach ($case in $composeCases) {
             Fail-Test "[$($case.Label)] expected the error to contain: $text"
         }
     }
-    if ($result.Probes.Count -gt 0 -or $result.Output -match "Pulling official Stellarsue images") {
+    if ($result.Probes.Count -gt 0 -or $result.Output -match "Pulling official Multica images") {
         Write-Host $result.Output
         Fail-Test "[$($case.Label)] installer pulled or started the stack despite an unusable Docker Compose"
     }
@@ -453,7 +453,7 @@ foreach ($case in $composeCases) {
 $readyCase = @{ Label = "backend ready"; Env = @{}; Mutation = $null; Backend = "8080"; Frontend = "3000" }
 $readyResult = Invoke-InstallerCase -Case $readyCase
 Assert-PublishedPorts -Case $readyCase -Result $readyResult
-foreach ($text in @("[OK] Stellarsue server is running", "[OK] Stellarsue server is running and CLI is ready!")) {
+foreach ($text in @("[OK] Multica server is running", "[OK] Multica server is running and CLI is ready!")) {
     if ($readyResult.Output -notmatch [regex]::Escape($text)) {
         Write-Host $readyResult.Output
         Fail-Test "[$($readyCase.Label)] expected the output to contain: $text"
@@ -467,13 +467,13 @@ if ($readyResult.Output -match "did not pass its health check" -or $readyResult.
 $unreadyCase = @{ Label = "health timeout"; Env = @{ MULTICA_TEST_HEALTH_UNAVAILABLE = "1" }; Mutation = $null; Backend = "8080"; Frontend = "3000" }
 $unreadyResult = Invoke-InstallerCase -Case $unreadyCase
 Assert-PublishedPorts -Case $unreadyCase -Result $unreadyResult
-if ($unreadyResult.Output -match "Stellarsue server is running") {
+if ($unreadyResult.Output -match "Multica server is running") {
     Write-Host $unreadyResult.Output
     Fail-Test "[$($unreadyCase.Label)] installer claimed the backend was running after all health probes failed"
 }
 foreach ($text in @(
         "Backend readiness was not confirmed",
-        "[!] Stellarsue CLI is ready, but the backend did not pass its health check.",
+        "[!] Multica CLI is ready, but the backend did not pass its health check.",
         "Check the logs before connecting:",
         "docker compose -f docker-compose.selfhost.yml logs")) {
     if ($unreadyResult.Output -notmatch [regex]::Escape($text)) {

@@ -14,18 +14,18 @@ describe("daemon quit dialog copy", () => {
   });
 
   it.each([
-    ["zh-CN", "退出 Stellarsue"],
-    ["zh-SG", "退出 Stellarsue"],
-    ["zh-Hant", "結束 Stellarsue"],
-    ["zh-TW", "結束 Stellarsue"],
-    ["zh-HK", "結束 Stellarsue"],
-    ["zh-MO", "結束 Stellarsue"],
-    ["ja-JP", "Stellarsue を終了"],
-    ["ko-KR", "Stellarsue 종료"],
-    ["fr-FR", "Quitter Stellarsue"],
-    ["es-ES", "Salir de Stellarsue"],
-    ["ru-RU", "Выйти из Stellarsue"],
-    ["", "Quit Stellarsue"],
+    ["zh-CN", "退出 Multica"],
+    ["zh-SG", "退出 Multica"],
+    ["zh-Hant", "結束 Multica"],
+    ["zh-TW", "結束 Multica"],
+    ["zh-HK", "結束 Multica"],
+    ["zh-MO", "結束 Multica"],
+    ["ja-JP", "Multica を終了"],
+    ["ko-KR", "Multica 종료"],
+    ["fr-FR", "Quitter Multica"],
+    ["es-ES", "Salir de Multica"],
+    ["ru-RU", "Выйти из Multica"],
+    ["", "Quit Multica"],
   ])("resolves OS language %s using the native menu locale policy", (language, title) => {
     const options = quitConfirmationOptions(language, 3);
     expect(options.title).toBe(title);

@@ -1004,7 +1004,7 @@ function parseWithChrono(
 
 /**
  * Parse natural language into one or more future local Date instants.
- * Powered by `chrono-node` with a thin Stellarsue adapter for product defaults
+ * Powered by `chrono-node` with a thin Multica adapter for product defaults
  * (9:00 AM bare dates, late-night day+ snapping, Sunday `next monday`
  * disambiguation, EN/ZH shorthand, strict whole-input matching, and typed errors).
  */
@@ -1060,7 +1060,7 @@ export function parseNaturalDateTime(
 
 /**
  * Parse natural language into one or more local calendar days ("YYYY-MM-DD").
- * Shares the same `chrono-node` + Stellarsue adapter core as `parseNaturalDateTime`,
+ * Shares the same `chrono-node` + Multica adapter core as `parseNaturalDateTime`,
  * rolling yearless dates and unqualified weekdays forward to the nearest
  * upcoming day while still allowing explicit past dates.
  */

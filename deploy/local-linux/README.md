@@ -25,7 +25,7 @@ This directory provides the Linux equivalent of the macOS and Windows local Code
 - The reader listens on `127.0.0.1:47361` and reads `~/.codex` in read-only mode.
 - The gateway listens on `127.0.0.1:47362` and forwards authenticated browser requests to the reader.
 
-The browser can keep using a remote Stellarsue web server. The gateway checks the short-lived token issued by that server before it forwards a request to the reader.
+The browser can keep using a remote Multica web server. The gateway checks the short-lived token issued by that server before it forwards a request to the reader.
 
 ## Install
 
@@ -47,7 +47,7 @@ systemctl --user status multica-local-codex-gateway.service
 curl http://127.0.0.1:47362/auth/local-codex/bridge
 ```
 
-After the gateway responds, refresh the Stellarsue local Codex project scan in the browser.
+After the gateway responds, refresh the Multica local Codex project scan in the browser.
 
 ## Logs and removal
 

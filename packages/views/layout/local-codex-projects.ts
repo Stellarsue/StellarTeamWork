@@ -26,7 +26,7 @@ export interface LocalCodexThread {
   sourceId?: string;
   /** Original Codex thread id, used when rendering a server-only record. */
   localThreadId?: string;
-  /** Stellarsue project containing the server-side copy, when known. */
+  /** Multica project containing the server-side copy, when known. */
   workspaceProjectId?: string | null;
 }
 
@@ -165,7 +165,7 @@ function resetLocalCodexBridge(): void {
 
 /**
  * Open the loopback bridge during the user's click gesture. A top-level
- * loopback window is allowed by Chromium even when the Stellarsue page itself is
+ * loopback window is allowed by Chromium even when the Multica page itself is
  * plain HTTP. An iframe is rejected by the browser's local-network checks.
  */
 export function primeLocalCodexBridge(): void {
@@ -429,7 +429,7 @@ async function requestLocalCodex(route: string, body: Record<string, unknown> = 
         credentials: "omit",
         headers: {
           "Content-Type": "application/json",
-          "X-Stellarsue-Local": "1",
+          "X-Multica-Local": "1",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(body),
@@ -445,7 +445,7 @@ async function requestLocalCodex(route: string, body: Record<string, unknown> = 
 
 async function throwLocalCodexError(response: Response): Promise<never> {
   if (response.status === 401) {
-    throw new Error("本地 Codex 读取需要先登录 Stellarsue");
+    throw new Error("本地 Codex 读取需要先登录 Multica");
   }
   if (response.status === 403) {
     throw new Error("本地 Codex Gateway 拒绝了当前网页来源，请检查 Gateway 配置");
@@ -634,7 +634,7 @@ async function resolveLocalCodexProjectIds(project: Project, index: LocalCodexIn
 
   // Older imported projects may have no stored mapping and no local directory
   // resource. A unique name match still lets their Codex history be attached
-  // to the intended Stellarsue project without mixing similarly named projects.
+  // to the intended Multica project without mixing similarly named projects.
   if (ids.size === 0) {
     const title = normalizedProjectName(project.title);
     const sameName = index.projects.filter((localProject) => normalizedProjectName(localProject.name) === title);
@@ -655,7 +655,7 @@ export async function syncLocalCodexProject(project: Project): Promise<number> {
       .map((thread) => [thread.id, thread] as const),
   );
   // A previous sync can have stored the local project while leaving the
-  // Stellarsue project unset. Reuse the server's local-thread identifiers to
+  // Multica project unset. Reuse the server's local-thread identifiers to
   // rebind those records even when the reader now reports the thread as
   // projectless.
   try {

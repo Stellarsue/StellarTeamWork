@@ -121,7 +121,7 @@ expect_no_output() {
 # Healthy backend: success summary on the port Compose published.
 run_wait official STUB_HEALTHY=1 STUB_BACKEND_STATE=running
 expect_status healthy 0
-expect_output healthy "✓ Stellarsue is running!"
+expect_output healthy "✓ Multica is running!"
 expect_output healthy "Backend:  http://localhost:9100"
 
 # Running but not yet healthy: keep the grace path for a slow start, and keep

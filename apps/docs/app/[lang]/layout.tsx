@@ -48,11 +48,11 @@ const sourceSerif = Source_Serif_4({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | Stellarsue Docs",
-    default: "Stellarsue Docs",
+    template: "%s | Multica Docs",
+    default: "Multica Docs",
   },
   description:
-    "Documentation for Stellarsue, the team workspace for coding agents.",
+    "Documentation for Multica, the team workspace for coding agents.",
 };
 
 export function generateStaticParams() {

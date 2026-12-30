@@ -71,7 +71,7 @@ vi.mock("@multica/ui/components/common/theme-provider", () => ({
   useTheme: () => ({ theme: "system" }),
 }));
 vi.mock("@multica/ui/components/common/multica-icon", () => ({
-  StellarsueIcon: () => <div data-testid="app-loading" />,
+  MulticaIcon: () => <div data-testid="app-loading" />,
 }));
 vi.mock("@multica/ui/components/ui/sonner", () => ({ Toaster: () => null }));
 vi.mock("@multica/views/locales", () => ({ RESOURCES: { en: {} } }));

@@ -5,21 +5,21 @@ description: 了解浏览器登录、个人访问令牌，以及智能体执行�
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-日常使用 Stellarsue 时，你主要会接触两种凭据：浏览器登录会话和个人访问令牌。浏览器会话用于 Web 与 Desktop；个人访问令牌用于 CLI、守护进程、脚本和 API。
+日常使用 Multica 时，你主要会接触两种凭据：浏览器登录会话和个人访问令牌。浏览器会话用于 Web 与 Desktop；个人访问令牌用于 CLI、守护进程、脚本和 API。
 
 ## 浏览器登录会话
 
-通过邮箱验证码或 Google 登录后，Stellarsue 会把 JWT 保存到名为 `multica_auth` 的 HttpOnly cookie 中。浏览器自动携带它，JavaScript 无法直接读取。
+通过邮箱验证码或 Google 登录后，Multica 会把 JWT 保存到名为 `multica_auth` 的 HttpOnly cookie 中。浏览器自动携带它，JavaScript 无法直接读取。
 
 会话默认有效 30 天，但这不是从登录起算的倒计时：持续使用的会话会在到期前自动续期，所以不需要每隔一段时间重新登录一次。续期只在剩余有效期过半之后才发生，因此闲置的会话可能在最后一次使用后不到 30 天就失效。自托管管理员可以通过 `AUTH_TOKEN_TTL` 调整有效期，见[登录与注册](/auth-setup#登录有效期)。退出登录会清除当前浏览器的认证与 CSRF cookie。
 
-浏览器 cookie 不适合复制到脚本或 CLI；从终端访问 Stellarsue 使用个人访问令牌。
+浏览器 cookie 不适合复制到脚本或 CLI；从终端访问 Multica 使用个人访问令牌。
 
 ## 个人访问令牌
 
 个人访问令牌（PAT）以 `mul_` 开头，代表你的账号。它可以访问你有权访问的全部工作区和 API，需要像密码一样保管。
 
-在 **设置 → API Token** 中创建令牌时，需要填写名称，并选择 30 天、90 天、1 年或永不过期，默认选中 90 天。完整令牌只显示一次；收起后，Stellarsue 只保留：
+在 **设置 → API Token** 中创建令牌时，需要填写名称，并选择 30 天、90 天、1 年或永不过期，默认选中 90 天。完整令牌只显示一次；收起后，Multica 只保留：
 
 - 令牌的哈希值；
 - 用于辨认它的开头几位；
@@ -27,7 +27,7 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 完整值无法找回，丢失时吊销旧令牌并创建新的。
 
-仅限 [Stellarsue MCP](/multica-mcp) 使用的静态 `mul_` 令牌（权限限定为 `mcp:read` 或 `mcp:read` + `mcp:write`，并绑定到单个工作区）在 **设置 → Stellarsue MCP** 中生成与吊销，不显示在 **设置 → API Token** 中，且无法调用常规 REST、守护进程或 WebSocket 接口。
+仅限 [Multica MCP](/multica-mcp) 使用的静态 `mul_` 令牌（权限限定为 `mcp:read` 或 `mcp:read` + `mcp:write`，并绑定到单个工作区）在 **设置 → Multica MCP** 中生成与吊销，不显示在 **设置 → API Token** 中，且无法调用常规 REST、守护进程或 WebSocket 接口。
 
 <Callout type="warning">
 不要把 PAT 写入仓库、任务、评论、截图或日志，也不要直接放进会被保存的 shell 命令中。
@@ -42,7 +42,7 @@ import { Callout } from "fumadocs-ui/components/callout";
 ~/.multica/profiles/<name>/config.json
 ```
 
-守护进程使用同一个 PAT 连接 Stellarsue。带过期时间的 `mul_` PAT 在剩余有效期不足 7 天时自动续期，延长到当时起 90 天后。续期失败不会改变令牌本身；令牌已经过期或被吊销时，需要重新运行 `multica login`。
+守护进程使用同一个 PAT 连接 Multica。带过期时间的 `mul_` PAT 在剩余有效期不足 7 天时自动续期，延长到当时起 90 天后。续期失败不会改变令牌本身；令牌已经过期或被吊销时，需要重新运行 `multica login`。
 
 如果浏览器无法访问这个回调地址（例如 SSH 会话、容器或云主机），运行 `multica login --remote`。CLI 会打印一个 URL；在任意设备的浏览器中授权后，把页面显示的一次性登录码粘贴回终端，CLI 会创建同样有效期 90 天的 PAT。登录码绑定了这次 CLI 运行生成的 PKCE challenge（[RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)），只有打印该 URL 的 CLI 才能兑换；它只能使用一次，5 分钟后失效。登录成功后这个 URL 即作废，再次授权只会提示链接已使用，不会再生成新的登录码。只授权你自己发起的登录请求。
 
@@ -82,7 +82,7 @@ API 请求按调用方限流，算法是漏桶：每个桶装得下一小时的�
 - **智能体执行**：每次执行的临时令牌各有一个桶。
 - **认证失败**：按 IP 地址计。
 
-在 Stellarsue Cloud 上，个人访问令牌的额度取决于工作区的套餐。自托管实例默认不限流，除非管理员设置了额度，见[环境变量](/environment-variables)。
+在 Multica Cloud 上，个人访问令牌的额度取决于工作区的套餐。自托管实例默认不限流，除非管理员设置了额度，见[环境变量](/environment-variables)。
 
 每个被计数的响应都带有这些 header：
 
@@ -106,9 +106,9 @@ API 请求按调用方限流，算法是漏桶：每个桶装得下一小时的�
 
 如果令牌可能泄露，到 **设置 → API Token** 中立即吊销。吊销后，这个 PAT 无法再次使用，已经保存它的其他电脑和脚本也会失去访问权限。
 
-## Stellarsue MCP OAuth 2.1 令牌
+## Multica MCP OAuth 2.1 令牌
 
-通过 [Stellarsue MCP](/multica-mcp) OAuth 2.1 连接的外部 MCP 客户端会获得有效期 1 小时的 `moa_` 访问令牌与有效期 30 天的轮换式 `mor_` 刷新令牌（重放已轮换或已吊销的刷新令牌会立即吊销整组授权）。`moa_` 令牌仅可用于 MCP 端点，常规 REST 与守护进程接口会拒绝它；随时可在 **设置 → Stellarsue MCP → 连接** 断开以立即吊销对应授权和全部令牌。
+通过 [Multica MCP](/multica-mcp) OAuth 2.1 连接的外部 MCP 客户端会获得有效期 1 小时的 `moa_` 访问令牌与有效期 30 天的轮换式 `mor_` 刷新令牌（重放已轮换或已吊销的刷新令牌会立即吊销整组授权）。`moa_` 令牌仅可用于 MCP 端点，常规 REST 与守护进程接口会拒绝它；随时可在 **设置 → Multica MCP → 连接** 断开以立即吊销对应授权和全部令牌。
 
 ## 智能体执行的临时令牌
 
@@ -130,7 +130,7 @@ API 请求按调用方限流，算法是漏桶：每个桶装得下一小时的�
 
 ## 接下来
 
-- [Stellarsue MCP](/multica-mcp) — 通过 OAuth 2.1 或工作区限定静态密钥连接外部 MCP 客户端。
+- [Multica MCP](/multica-mcp) — 通过 OAuth 2.1 或工作区限定静态密钥连接外部 MCP 客户端。
 - [使用 CLI](/cli) — `login`、`auth status` 和 profile 配置。
 - [守护进程与运行时](/daemon-runtimes) — PAT 续期发生的位置。
 - [登录与注册](/auth-setup) — 会话有效期与注册限制的服务端配置。

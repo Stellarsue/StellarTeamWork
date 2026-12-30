@@ -76,5 +76,5 @@ Start-Process -FilePath $powershell -ArgumentList @(
   "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", $runner
 ) -WorkingDirectory $installDir -WindowStyle Hidden | Out-Null
 
-Write-Host "Stellarsue Local Codex Agent 已安装并启动。"
+Write-Host "Multica Local Codex Agent 已安装并启动。"
 Write-Host "Gateway: http://127.0.0.1:47362"

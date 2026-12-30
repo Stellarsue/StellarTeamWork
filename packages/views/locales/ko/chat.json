@@ -26,9 +26,9 @@
     "cancel": "Cancel"
   },
   "fab": {
-    "running": "Stellarsue가 작업 중입니다...",
+    "running": "Multica가 작업 중입니다...",
     "unread_other": "읽지 않은 채팅 {{count}}개",
-    "default": "Stellarsue에 묻기"
+    "default": "Multica에 묻기"
   },
   "bar": {
     "history": "채팅 기록",

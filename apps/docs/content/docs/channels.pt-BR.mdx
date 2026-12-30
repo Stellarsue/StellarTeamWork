@@ -1,12 +1,12 @@
 ---
 title: Integrações de chat
-description: Conecte agentes do Stellarsue ao Feishu, Lark, Slack, DingTalk, WeCom, Telegram ou WeChat e use-os nas ferramentas de chat que sua equipe já utiliza.
+description: Conecte agentes do Multica ao Feishu, Lark, Slack, DingTalk, WeCom, Telegram ou WeChat e use-os nas ferramentas de chat que sua equipe já utiliza.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { ChannelChatDemo } from "@/components/demos/channel-chat-demo";
 
-As integrações de chat permitem que a equipe faça perguntas a um agente em uma DM, mencione o bot com `@` em um chat em grupo ou crie tarefas direto da janela de chat, sem abrir o Stellarsue.
+As integrações de chat permitem que a equipe faça perguntas a um agente em uma DM, mencione o bot com `@` em um chat em grupo ou crie tarefas direto da janela de chat, sem abrir o Multica.
 
 Feishu/Lark, Slack, DingTalk, WeCom, Telegram e WeChat estão disponíveis. O WeChat aceita mensagens privadas apenas da conta que escaneia o QR code de conexão. Todos compartilham a mesma mecânica de sessão, identidade e execução, mas são instalados de formas diferentes.
 
@@ -14,18 +14,18 @@ Feishu/Lark, Slack, DingTalk, WeCom, Telegram e WeChat estão disponíveis. O We
 
 | | Feishu / Lark | Slack | DingTalk | WeCom | Telegram | WeChat |
 |---|---|---|---|---|---|---|
-| Instalação | Gere um QR code no Stellarsue e autorize escaneando-o com o Feishu | Crie um app no Slack e cole dois tokens no Stellarsue | Crie um app interno e um robô em modo Stream e cole o AppKey e o AppSecret no Stellarsue | Crie um bot inteligente com a conexão longa ativada no console administrativo do WeCom e cole o Bot ID e o Secret no Stellarsue | Crie um bot com o @BotFather e cole o token dele no Stellarsue | Escaneie um QR code com sua própria conta do WeChat |
+| Instalação | Gere um QR code no Multica e autorize escaneando-o com o Feishu | Crie um app no Slack e cole dois tokens no Multica | Crie um app interno e um robô em modo Stream e cole o AppKey e o AppSecret no Multica | Crie um bot inteligente com a conexão longa ativada no console administrativo do WeCom e cole o Bot ID e o Secret no Multica | Crie um bot com o @BotFather e cole o token dele no Multica | Escaneie um QR code com sua própria conta do WeChat |
 | Enviar DM ao agente | Suportado | Suportado | Suportado | Suportado | Suportado | Apenas a conta que escaneou o QR code |
 | Grupos ou canais | Acionado ao mencionar o bot com `@` | Acionado ao mencionar o bot com `@` | Acionado ao mencionar o bot com `@` | Acionado ao mencionar o bot com `@` | Acionado ao mencionar com `@` ou responder ao bot | Não suportado |
 | Criar tarefas | Comando de mensagem `/issue`; cria a tarefa exatamente a partir do texto enviado | Comando de barra `/issue`; o agente redige a descrição antes de criar | Comando de mensagem `/issue`; cria a tarefa exatamente a partir do texto enviado | Comando de mensagem `/issue`; cria a tarefa exatamente a partir do texto enviado | Comando de mensagem `/issue`; cria a tarefa exatamente a partir do texto enviado | Comando de mensagem `/issue`; cria a tarefa exatamente a partir do texto enviado |
-| Listar comandos | `/help` | `@Stellarsue /help` | `/help` | `/help` | `/help` | `/help` |
-| Iniciar um novo Chat | `/new [message]` | DM: `/new [message]`; canal/thread: `@Stellarsue /new [message]` | `/new [message]` | `/new [message]` | `/new [message]` | `/new [message]` |
-| Limpar o contexto do Chat atual | `/clear [message]` | DM: `/clear [message]`; canal/thread: `@Stellarsue /clear [message]` | `/clear [message]` | `/clear [message]` | `/clear [message]` | `/clear [message]` |
+| Listar comandos | `/help` | `@Multica /help` | `/help` | `/help` | `/help` | `/help` |
+| Iniciar um novo Chat | `/new [message]` | DM: `/new [message]`; canal/thread: `@Multica /new [message]` | `/new [message]` | `/new [message]` | `/new [message]` | `/new [message]` |
+| Limpar o contexto do Chat atual | `/clear [message]` | DM: `/clear [message]`; canal/thread: `@Multica /clear [message]` | `/clear [message]` | `/clear [message]` | `/clear [message]` | `/clear [message]` |
 | Conexão | Conexão longa da plataforma | Socket Mode | Modo Stream | Conexão longa da plataforma | Long polling via `getUpdates` | Long polling via iLink |
 
 No momento, novas conexões estão abertas apenas para o Feishu da China continental; conexões internacionais existentes do Lark continuam funcionando e ainda podem ser gerenciadas.
 
-Cada bot é vinculado a um agente do Stellarsue. Para usar vários agentes na mesma plataforma de chat, conecte um bot separado para cada um.
+Cada bot é vinculado a um agente do Multica. Para usar vários agentes na mesma plataforma de chat, conecte um bot separado para cada um.
 
 DingTalk, WeCom, Telegram e WeChat são [mantidos pela comunidade](/community-maintained): eles acompanham todas as versões, mas não possuem SLA oficial de suporte. Relate problemas no [GitHub Issues](https://github.com/multica-ai/multica/issues).
 
@@ -43,27 +43,27 @@ Guias passo a passo:
 
 ## Como uma mensagem é processada
 
-1. O Stellarsue resolve o bot para seu espaço de trabalho e agente correspondentes.
+1. O Multica resolve o bot para seu espaço de trabalho e agente correspondentes.
 2. Em grupos ou canais, mencione o bot com `@`. No Telegram, você também pode responder diretamente a uma mensagem dele. DMs não exigem menção.
-3. O Stellarsue verifica se o remetente vinculou a conta, faz parte do espaço de trabalho e tem permissão para executar o agente.
+3. O Multica verifica se o remetente vinculou a conta, faz parte do espaço de trabalho e tem permissão para executar o agente.
 4. A mensagem entra em uma sessão de [chat de agente](/chat) e uma execução é criada.
 5. A resposta do agente volta para a DM ou thread original.
 
 Mensagens de grupo que não são dirigidas ao bot não iniciam um turno por conta própria. Quando você chama o bot, o Feishu/Lark e o Telegram incluem as mensagens recentes do grupo como contexto somente leitura. Consulte o guia de cada plataforma para saber mais.
 
-`/issue` é um comando, não um turno de chat: o Stellarsue cria a tarefa a partir da mensagem, atribui essa tarefa ao agente vinculado ao bot e publica o resultado de volta no chat original. O comando em si nunca aparece no Chat do Stellarsue. O comando de barra nativo do Slack passa por um fluxo assíncrono separado de criação de tarefas.
+`/issue` é um comando, não um turno de chat: o Multica cria a tarefa a partir da mensagem, atribui essa tarefa ao agente vinculado ao bot e publica o resultado de volta no chat original. O comando em si nunca aparece no Chat do Multica. O comando de barra nativo do Slack passa por um fluxo assíncrono separado de criação de tarefas.
 
 <ChannelChatDemo />
 
 ## Controles de conversa
 
-Envie `/help` em uma DM (no Slack, use `@Stellarsue /help`), ou mencione o bot com `@` seguido de `/help` em um grupo ou canal, para listar os comandos disponíveis: `/help`, `/new [message]`, `/clear [message]` e `/issue <title>` (as linhas seguintes viram a descrição). Isso inclui WeCom e WeChat (apenas DMs). O Stellarsue responde diretamente sem criar um Chat ou uma execução nem alterar o Chat ativo. No Slack, `@Stellarsue /help` lista os comandos de mensagem. O comando nativo `/issue <description>` inicia um fluxo separado no qual o agente cria uma tarefa a partir da sua descrição.
+Envie `/help` em uma DM (no Slack, use `@Multica /help`), ou mencione o bot com `@` seguido de `/help` em um grupo ou canal, para listar os comandos disponíveis: `/help`, `/new [message]`, `/clear [message]` e `/issue <title>` (as linhas seguintes viram a descrição). Isso inclui WeCom e WeChat (apenas DMs). O Multica responde diretamente sem criar um Chat ou uma execução nem alterar o Chat ativo. No Slack, `@Multica /help` lista os comandos de mensagem. O comando nativo `/issue <description>` inicia um fluxo separado no qual o agente cria uma tarefa a partir da sua descrição.
 
-`/new` cria um novo Chat no Stellarsue e direciona as mensagens seguintes daquela conversa externa para ele. `/new <message>` cria o Chat e usa a mensagem como seu primeiro turno. O Chat anterior continua salvo e utilizável no Stellarsue.
+`/new` cria um novo Chat no Multica e direciona as mensagens seguintes daquela conversa externa para ele. `/new <message>` cria o Chat e usa a mensagem como seu primeiro turno. O Chat anterior continua salvo e utilizável no Multica.
 
-`/clear` mantém o Chat atual do Stellarsue, mas inicia um novo contexto visível para o agente. O histórico completo do Chat continua disponível no Stellarsue, enquanto o agente não consegue recuperar mensagens anteriores ao limite. `/clear <message>` usa a mensagem como o primeiro turno no novo contexto; um `/clear` sozinho se aplica à próxima mensagem real.
+`/clear` mantém o Chat atual do Multica, mas inicia um novo contexto visível para o agente. O histórico completo do Chat continua disponível no Multica, enquanto o agente não consegue recuperar mensagens anteriores ao limite. `/clear <message>` usa a mensagem como o primeiro turno no novo contexto; um `/clear` sozinho se aplica à próxima mensagem real.
 
-No Slack, `/new` e `/clear` são comandos de barra nativos em uma DM. O payload de um comando de barra nativo não identifica uma thread de canal, portanto use `@Stellarsue /new [message]` ou `@Stellarsue /clear [message]` dentro da thread desejada.
+No Slack, `/new` e `/clear` são comandos de barra nativos em uma DM. O payload de um comando de barra nativo não identifica uma thread de canal, portanto use `@Multica /new [message]` ou `@Multica /clear [message]` dentro da thread desejada.
 
 ## Isolamento de sessões
 
@@ -78,25 +78,25 @@ Mesmo em uma sessão em andamento, dirija ao bot cada mensagem de acompanhamento
 
 ## Vínculo de conta
 
-No WeChat, escanear o QR code vincula aquela conta do WeChat ao usuário do Stellarsue que iniciou a conexão. As mensagens usam as permissões desse usuário no espaço de trabalho. Escaneie com sua própria conta e não compartilhe o QR code; outras contas e mensagens em grupo não são aceitas.
+No WeChat, escanear o QR code vincula aquela conta do WeChat ao usuário do Multica que iniciou a conexão. As mensagens usam as permissões desse usuário no espaço de trabalho. Escaneie com sua própria conta e não compartilhe o QR code; outras contas e mensagens em grupo não são aceitas.
 
-No Feishu/Lark, Slack, DingTalk, WeCom e Telegram, na primeira vez que um membro envia mensagem ao bot, ele recebe um link de vínculo de conta. Após entrar no Stellarsue, a conta da plataforma é vinculada à sua participação no espaço de trabalho atual.
+No Feishu/Lark, Slack, DingTalk, WeCom e Telegram, na primeira vez que um membro envia mensagem ao bot, ele recebe um link de vínculo de conta. Após entrar no Multica, a conta da plataforma é vinculada à sua participação no espaço de trabalho atual.
 
-O Stellarsue só executa o agente depois que o vínculo for concluído. Cada mensagem verifica novamente o vínculo da conta e a participação no espaço de trabalho; após sair de um espaço de trabalho, o bot não pode mais ser usado para acessá-lo.
+O Multica só executa o agente depois que o vínculo for concluído. Cada mensagem verifica novamente o vínculo da conta e a participação no espaço de trabalho; após sair de um espaço de trabalho, o bot não pode mais ser usado para acessá-lo.
 
 <Callout type="info">
-O vínculo de conta apenas confirma quem é o remetente. Outros membros na plataforma de chat não são adicionados automaticamente ao espaço de trabalho do Stellarsue.
+O vínculo de conta apenas confirma quem é o remetente. Outros membros na plataforma de chat não são adicionados automaticamente ao espaço de trabalho do Multica.
 </Callout>
 
 ## Gerenciar conexões
 
 Proprietários e administradores do espaço de trabalho podem conectar ou desconectar bots; no Feishu/Lark, Slack, DingTalk e WeChat, o proprietário do agente também pode conectar e desconectar seus bots. Membros comuns podem visualizar as integrações conectadas e usar os agentes aos quais têm acesso.
 
-Após a desconexão, o bot deixa de receber novas mensagens. As conversas e os registros de execução existentes no Stellarsue são mantidos.
+Após a desconexão, o bot deixa de receber novas mensagens. As conversas e os registros de execução existentes no Multica são mantidos.
 
 ## Auto-hospedagem
 
-Uma implantação auto-hospedada precisa configurar uma chave de criptografia de 32 bytes para cada plataforma antes que o Stellarsue libere o ponto de entrada de conexão correspondente:
+Uma implantação auto-hospedada precisa configurar uma chave de criptografia de 32 bytes para cada plataforma antes que o Multica libere o ponto de entrada de conexão correspondente:
 
 ```dotenv
 MULTICA_LARK_SECRET_KEY=<base64-encoded 32-byte key>
@@ -107,7 +107,7 @@ MULTICA_TELEGRAM_SECRET_KEY=<base64-encoded 32-byte key>
 MULTICA_WEIXIN_SECRET_KEY=<base64-encoded 32-byte key>
 ```
 
-Essas chaves criptografam as credenciais armazenadas do bot. Consulte [Variáveis de ambiente](/environment-variables) para saber como gerá-las, armazená-las e rotacioná-las. O Stellarsue Cloud já vem com isso configurado.
+Essas chaves criptografam as credenciais armazenadas do bot. Consulte [Variáveis de ambiente](/environment-variables) para saber como gerá-las, armazená-las e rotacioná-las. O Multica Cloud já vem com isso configurado.
 
 O WeCom só pode enviar respostas pelo WebSocket mantido por um único processo. O que acontece com uma resposta produzida em outra réplica depende do modo de relay em tempo real:
 
@@ -119,8 +119,8 @@ Em todos os modos, uma resposta produzida enquanto nenhuma réplica mantém uma 
 ## Próximos passos
 
 - [Integração com Feishu / Lark Bot](/lark-bot-integration) — conecte um agente escaneando um QR code.
-- [Integração com Slack Bot](/slack-bot-integration) — crie um app do Slack e cole seus tokens no Stellarsue.
-- [Integração com DingTalk Bot](/dingtalk-bot-integration) — crie um robô em modo Stream e cole suas credenciais no Stellarsue.
-- [Integração com Telegram Bot](/telegram-bot-integration) — crie um bot com o @BotFather e cole seu token no Stellarsue.
+- [Integração com Slack Bot](/slack-bot-integration) — crie um app do Slack e cole seus tokens no Multica.
+- [Integração com DingTalk Bot](/dingtalk-bot-integration) — crie um robô em modo Stream e cole suas credenciais no Multica.
+- [Integração com Telegram Bot](/telegram-bot-integration) — crie um bot com o @BotFather e cole seu token no Multica.
 - [Integração com WeChat Bot](/weixin-bot-integration) — escaneie um QR code com sua própria conta do WeChat.
 - [Chat](/chat) — o modelo de conversa e execução por trás de cada bot.

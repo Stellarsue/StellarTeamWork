@@ -26,10 +26,10 @@
     "cancel": "Cancel"
   },
   "fab": {
-    "running": "Stellarsue está trabajando...",
+    "running": "Multica está trabajando...",
     "unread_one": "{{count}} chat sin leer",
     "unread_other": "{{count}} chats sin leer",
-    "default": "Pregunta a Stellarsue"
+    "default": "Pregunta a Multica"
   },
   "bar": {
     "history": "Historial de chats",

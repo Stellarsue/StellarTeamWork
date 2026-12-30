@@ -65,7 +65,7 @@ function LogStatusIcon({ status }: { status: McpCallLog["status"] }) {
   }
 }
 
-export function StellarsueMcpLogs({
+export function MulticaMcpLogs({
   focusedCommentId,
   onClearFocusedComment,
 }: {

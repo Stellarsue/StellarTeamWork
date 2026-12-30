@@ -1,9 +1,9 @@
-# Stellarsue installer for Windows - one command to get started.
+# Multica installer for Windows - one command to get started.
 #
 # Install CLI (default): connects to multica.ai
 #   irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
 #
-# Self-host: starts a local Stellarsue server + installs CLI + configures
+# Self-host: starts a local Multica server + installs CLI + configures
 #   $env:MULTICA_MODE="local"; irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
 #
 
@@ -158,7 +158,7 @@ function Assert-SelfHostPortsAvailable {
             continue
         }
         if (Test-HostPortInUse -Port ([int]$port)) {
-            Write-Fail "Port $port is already in use on this machine, so the Stellarsue $($check.Service) cannot be published on it.`n  Stop whatever is listening there (see: netstat -ano | findstr :$port),`n  or pick another port: set $($check.Setting)`n  and re-run the installer."
+            Write-Fail "Port $port is already in use on this machine, so the Multica $($check.Service) cannot be published on it.`n  Stop whatever is listening there (see: netstat -ano | findstr :$port),`n  or pick another port: set $($check.Setting)`n  and re-run the installer."
         }
     }
 }
@@ -201,7 +201,7 @@ function Assert-ComposeSupportsSelfHost {
 
         $message = ($output | Where-Object { $_ }) -join "`n  "
         if ($message -match "Additional property") {
-            Write-Fail "Your Docker Compose is too old for Stellarsue's docker-compose.selfhost.yml.`n  Found: $version`n  Compose said: $message`n  Update Docker Desktop to the latest release:`n    https://docs.docker.com/desktop/install/windows-install/`n  Then re-run the installer."
+            Write-Fail "Your Docker Compose is too old for Multica's docker-compose.selfhost.yml.`n  Found: $version`n  Compose said: $message`n  Update Docker Desktop to the latest release:`n    https://docs.docker.com/desktop/install/windows-install/`n  Then re-run the installer."
         }
         Write-Fail "Docker Compose could not load $InstallDir\docker-compose.selfhost.yml:`n  $message`n  Fix the problem above (for example a malformed line in $InstallDir\.env) and re-run the installer."
     } finally {
@@ -358,10 +358,10 @@ function Get-InstalledCliVersion {
 # CLI Installation
 # ---------------------------------------------------------------------------
 function Install-CliBinary {
-    Write-Info "Installing Stellarsue CLI from GitHub Releases..."
+    Write-Info "Installing Multica CLI from GitHub Releases..."
 
     if (-not [Environment]::Is64BitOperatingSystem) {
-        Write-Fail "Stellarsue requires a 64-bit Windows installation."
+        Write-Fail "Multica requires a 64-bit Windows installation."
     }
 
     $arch = Get-WindowsCliArch
@@ -439,7 +439,7 @@ function Install-CliBinary {
     Remove-Item $tmpDir -Recurse -Force
 
     Add-ToUserPath $binDir
-    Write-Ok "Stellarsue CLI installed to $binDir\multica.exe"
+    Write-Ok "Multica CLI installed to $binDir\multica.exe"
 }
 
 function Add-ToUserPath {
@@ -475,15 +475,15 @@ function Install-Cli {
         }
 
         if ($isUpToDate) {
-            Write-Ok "Stellarsue CLI is up to date ($currentVer)"
+            Write-Ok "Multica CLI is up to date ($currentVer)"
             return
         }
 
-        Write-Info "Stellarsue CLI $currentVer installed, latest is $latestVer - upgrading..."
+        Write-Info "Multica CLI $currentVer installed, latest is $latestVer - upgrading..."
         Install-CliBinary
 
         $newVer = Get-InstalledCliVersion
-        Write-Ok "Stellarsue CLI upgraded ($currentVer -> $newVer)"
+        Write-Ok "Multica CLI upgraded ($currentVer -> $newVer)"
         return
     }
 
@@ -500,7 +500,7 @@ function Install-Cli {
 function Test-Docker {
     if (-not (Test-CommandExists "docker")) {
         Write-Fail @"
-Docker is not installed. Stellarsue self-hosting requires Docker and Docker Compose.
+Docker is not installed. Multica self-hosting requires Docker and Docker Compose.
 
 Install Docker Desktop for Windows:
   https://docs.docker.com/desktop/install/windows-install/
@@ -522,7 +522,7 @@ After installing Docker, re-run this script with `$env:MULTICA_MODE="local"`.
 # Server setup (self-host / local)
 # ---------------------------------------------------------------------------
 function Install-Server {
-    Write-Info "Setting up Stellarsue server..."
+    Write-Info "Setting up Multica server..."
     $serverRef = Get-SelfHostRef
     Write-Info "Using self-host assets from $serverRef..."
 
@@ -530,7 +530,7 @@ function Install-Server {
         Write-Info "Updating existing installation at $InstallDir..."
         Write-Warn "Any local changes in $InstallDir will be overwritten."
     } else {
-        Write-Info "Cloning Stellarsue repository..."
+        Write-Info "Cloning Multica repository..."
         if (-not (Test-CommandExists "git")) {
             Write-Fail "Git is not installed. Please install git and re-run."
         }
@@ -567,9 +567,9 @@ function Install-Server {
     Assert-ComposeSupportsSelfHost
     Assert-SelfHostPortsAvailable
 
-    Write-Info "Pulling official Stellarsue images..."
+    Write-Info "Pulling official Multica images..."
     Pull-OfficialSelfHostImages
-    Write-Info "Starting Stellarsue services (this may take a few minutes on first run)..."
+    Write-Info "Starting Multica services (this may take a few minutes on first run)..."
     docker compose -f docker-compose.selfhost.yml up -d
 
     # Read the ports Compose actually published, once, and reuse them for both
@@ -596,7 +596,7 @@ function Install-Server {
     }
 
     if ($script:SelfHostBackendReady) {
-        Write-Ok "Stellarsue server is running"
+        Write-Ok "Multica server is running"
     } else {
         Write-Warn "Backend readiness was not confirmed. Check logs with:"
         Write-Host "  cd $InstallDir; docker compose -f docker-compose.selfhost.yml logs"
@@ -611,19 +611,19 @@ function Install-Server {
 # ---------------------------------------------------------------------------
 function Start-DefaultInstall {
     Write-Host ""
-    Write-Host "  Stellarsue - Installer" -ForegroundColor White
+    Write-Host "  Multica - Installer" -ForegroundColor White
     Write-Host ""
 
     Install-Cli
 
     Write-Host ""
     Write-Host "  ============================================" -ForegroundColor Green
-    Write-Host "  [OK] Stellarsue CLI is ready!" -ForegroundColor Green
+    Write-Host "  [OK] Multica CLI is ready!" -ForegroundColor Green
     Write-Host "  ============================================" -ForegroundColor Green
     Write-Host ""
     Write-Host "  Next: configure your environment"
     Write-Host ""
-    Write-Host "     multica setup               " -NoNewline; Write-Host "# Connect to Stellarsue Cloud (multica.ai)" -ForegroundColor DarkGray
+    Write-Host "     multica setup               " -NoNewline; Write-Host "# Connect to Multica Cloud (multica.ai)" -ForegroundColor DarkGray
     Write-Host "     multica setup self-host      " -NoNewline; Write-Host "# Connect to a self-hosted server" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  Self-hosting? Install the server first:"
@@ -636,7 +636,7 @@ function Start-DefaultInstall {
 # ---------------------------------------------------------------------------
 function Start-LocalInstall {
     Write-Host ""
-    Write-Host "  Stellarsue - Self-Host Installer" -ForegroundColor White
+    Write-Host "  Multica - Self-Host Installer" -ForegroundColor White
     Write-Host "  Provisioning server infrastructure + installing CLI"
     Write-Host ""
 
@@ -647,11 +647,11 @@ function Start-LocalInstall {
     Write-Host ""
     if ($script:SelfHostBackendReady) {
         Write-Host "  ============================================" -ForegroundColor Green
-        Write-Host "  [OK] Stellarsue server is running and CLI is ready!" -ForegroundColor Green
+        Write-Host "  [OK] Multica server is running and CLI is ready!" -ForegroundColor Green
         Write-Host "  ============================================" -ForegroundColor Green
     } else {
         Write-Host "  ============================================" -ForegroundColor Yellow
-        Write-Host "  [!] Stellarsue CLI is ready, but the backend did not pass its health check." -ForegroundColor Yellow
+        Write-Host "  [!] Multica CLI is ready, but the backend did not pass its health check." -ForegroundColor Yellow
         Write-Host "      Check the logs before connecting:" -ForegroundColor Yellow
         Write-Host "      cd $InstallDir; docker compose -f docker-compose.selfhost.yml logs" -ForegroundColor Yellow
         Write-Host "  ============================================" -ForegroundColor Yellow
@@ -678,7 +678,7 @@ function Start-LocalInstall {
 # ---------------------------------------------------------------------------
 function Start-Stop {
     Write-Host ""
-    Write-Info "Stopping Stellarsue services..."
+    Write-Info "Stopping Multica services..."
 
     if (Test-Path $InstallDir) {
         Push-Location $InstallDir
@@ -690,7 +690,7 @@ function Start-Stop {
         }
         Pop-Location
     } else {
-        Write-Warn "No Stellarsue installation found at $InstallDir"
+        Write-Warn "No Multica installation found at $InstallDir"
     }
 
     if (Test-CommandExists "multica") {

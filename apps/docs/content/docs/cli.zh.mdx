@@ -1,12 +1,12 @@
 ---
 title: 使用 CLI
-description: 安装并登录 Stellarsue CLI，在终端中管理工作区、任务、智能体和运行时。
+description: 安装并登录 Multica CLI，在终端中管理工作区、任务、智能体和运行时。
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-Stellarsue CLI 既负责连接本机运行时，也可以在终端中管理工作区、任务、智能体和自动化。这里介绍常用路径；当前版本支持的参数始终以命令自身的 `--help` 为准。
+Multica CLI 既负责连接本机运行时，也可以在终端中管理工作区、任务、智能体和自动化。这里介绍常用路径；当前版本支持的参数始终以命令自身的 `--help` 为准。
 
 ## 安装
 
@@ -45,8 +45,8 @@ multica version
 
 按连接的服务选择：
 
-<Tabs items={["Stellarsue Cloud", "自托管实例"]}>
-<Tab value="Stellarsue Cloud">
+<Tabs items={["Multica Cloud", "自托管实例"]}>
+<Tab value="Multica Cloud">
 
 ```bash
 multica setup
@@ -326,7 +326,7 @@ multica agent update <agent-id> --mcp-config-file ./mcp.json
 - `--custom-env` 系列只在 `agent create` 中可用。之后修改用 `agent env set`，它整体替换原有变量，值写成 `****` 的键保留原值。`agent env get` 和 `agent env set` 输出的值都显示为 `****`，要看原值（比如复制到另一个智能体）请加 `--show-values`。
 - `agent update --mcp-config null` 清除 MCP 配置。
 - `--custom-args` 是 JSON 数组，排在启动参数的最后。选模型用 `--model`，部分工具会拒绝出现在自定义参数里的 `--model`。
-- 谁能调用智能体用 `--permission-mode`：`private` 只有所有者，`public_to` 配合 `--public-to-workspace` 或 `--public-to-member <user-id>`。`--visibility private|workspace` 是旧写法，会映射到 `--permission-mode`；两者同时给出时以 `--permission-mode` 为准。在 Stellarsue Cloud 上，`--public-to-member` 需要 Business 套餐，见[套餐与计费](/billing#business-features)。
+- 谁能调用智能体用 `--permission-mode`：`private` 只有所有者，`public_to` 配合 `--public-to-workspace` 或 `--public-to-member <user-id>`。`--visibility private|workspace` 是旧写法，会映射到 `--permission-mode`；两者同时给出时以 `--permission-mode` 为准。在 Multica Cloud 上，`--public-to-member` 需要 Business 套餐，见[套餐与计费](/billing#business-features)。
 
 ### 智能体运行记录
 
@@ -464,7 +464,7 @@ multica autopilot trigger-update <autopilot-id> <trigger-id> --clear-event-filte
 | `repo` | 管理工作区仓库，并把仓库检出到本机 |
 | `daemon`、`runtime` | 启停本机守护进程，查看和管理运行时 |
 | `env` | 启动、停止和列出仓库声明的环境（只能在智能体的运行中使用） |
-| `mcp` | 运行指向 Stellarsue 工作区的本地 stdio MCP 桥接服务 |
+| `mcp` | 运行指向 Multica 工作区的本地 stdio MCP 桥接服务 |
 | `attachment` | 上传或下载附件 |
 | `user profile` | 查看或更新当前用户资料 |
 | `auth`、`login`、`setup` | 登录、查看认证状态和初始化连接 |
@@ -508,7 +508,7 @@ multica config show --profile staging
 ```
 
 <Callout type="warning">
-CLI 配置文件包含可代表你访问 Stellarsue 的令牌。不要提交到仓库、上传到日志或与他人共享。
+CLI 配置文件包含可代表你访问 Multica 的令牌。不要提交到仓库、上传到日志或与他人共享。
 </Callout>
 
 ## 命令参考
@@ -555,7 +555,7 @@ CLI 配置文件包含可代表你访问 Stellarsue 的令牌。不要提交到�
 | | `usage <issue-id>` | 查看聚合 token 用量 | |
 | | `rerun-task <run-id>` | 沿用原智能体和触发上下文，重跑指定运行 | `--issue`, `--fresh` |
 | | `cancel-task <task-id>` | 取消进行中或排队中的运行 | `--issue` |
-| `project` | `get/create/update/delete` | 管理项目 | `create`：`--title`（必填）、`--lead`、`--workflow`、`--status`、`--icon`、`--start-date`、`--due-date`、`--repo`（可重复）、`--visibility`（`workspace` 或 `private`）、`--member`（可重复，配合 `--visibility private`）；`update`：`--visibility`、`--member`（项目正在改为私有或已经是私有时都会加入名单）。在 Stellarsue Cloud 上，把项目改为私有或添加成员需要 Business 套餐 |
+| `project` | `get/create/update/delete` | 管理项目 | `create`：`--title`（必填）、`--lead`、`--workflow`、`--status`、`--icon`、`--start-date`、`--due-date`、`--repo`（可重复）、`--visibility`（`workspace` 或 `private`）、`--member`（可重复，配合 `--visibility private`）；`update`：`--visibility`、`--member`（项目正在改为私有或已经是私有时都会加入名单）。在 Multica Cloud 上，把项目改为私有或添加成员需要 Business 套餐 |
 | | `list` | 列出和筛选项目 | `--status`, `--priority`, `--lead`, `--search`, `--archived`, `--sort` (`name`, `priority`, `status`, `progress`, `start_date`, `due_date`, `created_at`, `last_activity_at`), `--direction` (`asc` / `desc`), `--limit` (1–200), `--offset` |
 | | `overview <id>` | 一次读取项目详情、进度、资源、运行中智能体和近期活动 | `--output`（默认 `json`，可选 `table`） |
 | | `progress <id>` | 查看项目进度、每周趋势、完成预测与分组分布 | `--history`、`--by`（`assignee` 或 `label`）、`--output`（`table` 或 `json`） |
@@ -627,7 +627,7 @@ CLI 配置文件包含可代表你访问 Stellarsue 的令牌。不要提交到�
 | | `profile list/create/update/delete` | 管理自定义运行时 profile | `create`：`--display-name`、`--command-name`（均必填）、`--runtime-type`（或旧的 `--protocol-family`）、`--daemon-id`、`--description`、`--fixed-args`（JSON 数组）；`update`：`--daemon-id`、`--enabled`、`--fixed-args`（`'[]'` 清空） |
 | | `profile set-path/unset-path <profile-id>` | 固定本机可执行文件路径（仅本地生效，不上传服务器） | `set-path` 必须用 `--path` 指定绝对路径 |
 | `env` | `start <name>` / `stop <name>` / `list` | 启动、停止或列出这条任务的声明式环境；只能在智能体的运行中使用。见[环境](/environments) | `start`：`--wait`（默认 `true`）；全部：`--output`（`table` 或 `json`） |
-| `mcp` | — | 运行本地 stdio MCP 桥接服务，将 JSON-RPC 2.0 消息转发到 Stellarsue 的 `/mcp` 或 `/w/<slug>/mcp` 端点。见 [Stellarsue MCP](/multica-mcp) | `--workspace`（slug 限定工作区，UUID 设置默认工作区）、`--token`（`mul_...`；默认读取 `MULTICA_TOKEN` 或已登录 profile） |
+| `mcp` | — | 运行本地 stdio MCP 桥接服务，将 JSON-RPC 2.0 消息转发到 Multica 的 `/mcp` 或 `/w/<slug>/mcp` 端点。见 [Multica MCP](/multica-mcp) | `--workspace`（slug 限定工作区，UUID 设置默认工作区）、`--token`（`mul_...`；默认读取 `MULTICA_TOKEN` 或已登录 profile） |
 
 ### Additional
 
@@ -642,16 +642,16 @@ CLI 配置文件包含可代表你访问 Stellarsue 的令牌。不要提交到�
 | `update` | — | 更新 CLI 到最新版本 | |
 | `version` | — | 查看版本信息 | `--output`（`text` 或 `json`） |
 
-## 在其他编码智能体里操作 Stellarsue
+## 在其他编码智能体里操作 Multica
 
-如果你的工作大多发生在 Codex、Claude Code 或 Cursor 里，可以直接在那里操作 Stellarsue，不必切回终端。[Stellarsue CLI skill](https://github.com/multica-ai/multica-cli) 会教这些智能体安全地使用本页的命令：读任务和评论线程时少耗 token、通过文件写评论，以及正确处理 mention、状态变更和指派带来的副作用。
+如果你的工作大多发生在 Codex、Claude Code 或 Cursor 里，可以直接在那里操作 Multica，不必切回终端。[Multica CLI skill](https://github.com/multica-ai/multica-cli) 会教这些智能体安全地使用本页的命令：读任务和评论线程时少耗 token、通过文件写评论，以及正确处理 mention、状态变更和指派带来的副作用。
 
 它完全通过你已认证的 CLI 运行，本身不授予任何权限，权限仍然只来自你的登录、所选 profile 和工作区。要求 CLI 版本不低于 v0.4.26。该仓库的 README 说明了 Claude Code 插件市场、Codex skill 安装器、Cursor 以及其他任何加载 Markdown 指令的工具的安装方式。
 
 ## 接下来
 
-- [Stellarsue MCP](/multica-mcp) — 通过 OAuth 2.1、静态密钥或 `multica mcp` 连接外部 MCP 客户端。
-- [Stellarsue CLI skill](https://github.com/multica-ai/multica-cli) — 在 Codex、Claude Code 或 Cursor 里操作 Stellarsue。
+- [Multica MCP](/multica-mcp) — 通过 OAuth 2.1、静态密钥或 `multica mcp` 连接外部 MCP 客户端。
+- [Multica CLI skill](https://github.com/multica-ai/multica-cli) — 在 Codex、Claude Code 或 Cursor 里操作 Multica。
 - [认证与令牌](/auth-tokens) — PAT 的创建、续期和吊销。
 - [故障排查](/troubleshooting) — 命令报错和运行不开始的排查路径。
 - [创建和配置智能体](/agents-create) — `agent create` 各字段的完整语义。

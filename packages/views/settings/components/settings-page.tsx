@@ -66,7 +66,7 @@ import { localVoiceAPI } from "../../platform/local-voice";
 import { VoiceInputTab } from "./voice-input-tab";
 import { PluginsTab } from "./plugins-tab";
 import { McpTab } from "./mcp-tab";
-import { StellarsueMcpTab } from "./multica-mcp-tab";
+import { MulticaMcpTab } from "./multica-mcp-tab";
 import { BillingTab } from "./billing-tab";
 import { NewsEngineTab } from "./news-engine-tab";
 import { RuntimeAccessSettingsTab } from "./runtime-access-tab";
@@ -313,7 +313,7 @@ export function SettingsPage({
               "multica-mcp",
               t(($) => $.page.tabs.multica_mcp),
               Plug,
-              <StellarsueMcpTab />,
+              <MulticaMcpTab />,
             ),
             ...(pluginsEnabled
               ? [

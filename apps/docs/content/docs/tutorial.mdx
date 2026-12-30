@@ -1,11 +1,11 @@
 ---
 title: Complete tutorial
-description: "Start from an empty workspace and walk a personal website project through Stellarsue's full workflow: Spaces, runtimes, agents, issues, Environments, PR reviews, squads, skills, and Autopilots."
+description: "Start from an empty workspace and walk a personal website project through Multica's full workflow: Spaces, runtimes, agents, issues, Environments, PR reviews, squads, skills, and Autopilots."
 ---
 
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-Stellarsue is a platform where people and AI agents work together. This tutorial starts from an empty workspace and walks through the entire lifecycle end to end:
+Multica is a platform where people and AI agents work together. This tutorial starts from an empty workspace and walks through the entire lifecycle end to end:
 
 - creating a workspace and navigating **Work**, **Team**, **Chat**, and **Autopilot**
 - connecting your computer and configuring agents (both manually and through chat)
@@ -17,7 +17,7 @@ The example project is a personal photography portfolio website — concrete eno
 
 **Before you start:**
 
-- A Stellarsue account (sign up at [multica.ai](https://multica.ai))
+- A Multica account (sign up at [multica.ai](https://multica.ai))
 - A computer with at least one AI coding tool installed and signed in, such as Claude Code or Codex. The full list of supported tools is in [Install AI coding tools](/install-agent-runtime).
 
 ## Create a workspace
@@ -51,7 +51,7 @@ Creating it opens the new workspace. Take a moment to note the layout:
 
 - **App rail (far left)**: your workspace switcher, **New issue** (`C`), **Search** (`⌘K`), the four main spaces (**Work**, **Team**, **Chat**, **Auto**), and **Settings** at the bottom.
 - **Work panel (beside the rail)**: **Inbox** at the top, followed by built-in and saved **Views** and **Projects**.
-- **Bottom status bar**: shows active agents on the left and **Ask Stellarsue** quick chat (`⌘J`) on the right.
+- **Bottom status bar**: shows active agents on the left and **Ask Multica** quick chat (`⌘J`) on the right.
 
 The issue list is empty for now — the next steps bring agents in to populate it.
 
@@ -64,7 +64,7 @@ The issue list is empty for now — the next steps bring agents in to populate i
 
 Agents execute work on the computers you connect, using the AI coding tools installed there.
 
-This tutorial uses [Stellarsue Desktop](https://multica.ai/download): after signing in, Desktop starts the local daemon automatically, registers your computer, and detects installed AI coding tools. Switch to **Team** in the app rail, open **Runtimes** under **Resources**, and confirm your computer shows as **Online**:
+This tutorial uses [Multica Desktop](https://multica.ai/download): after signing in, Desktop starts the local daemon automatically, registers your computer, and detects installed AI coding tools. Switch to **Team** in the app rail, open **Runtimes** under **Resources**, and confirm your computer shows as **Online**:
 
 ![Team space showing Runtimes with this computer online](/images/docs/tutorial-runtimes-list.webp)
 
@@ -90,7 +90,7 @@ In the **Team** space, click **+** in the panel header (or open **All agents** a
 
 **Configure the agent**: fill in the key fields (or click **Let AI write it** in the top right to let the Agent Builder draft them in a conversation):
 
-- **Name**: `Stellarsue helper`
+- **Name**: `Multica helper`
 - **Description**: `Handles workspace chores, agent setup, and status updates.`
 - **Instructions**: sent on every run; spell out what the agent owns and what it should leave alone:
 
@@ -108,27 +108,27 @@ request is ambiguous, ask before acting.
 
 Select a model (this tutorial uses Claude Sonnet) and leave **Access** at the default (**Only me**).
 
-![Configure step of agent creation with Stellarsue helper filled in](/images/docs/tutorial-create-agent-form.webp)
+![Configure step of agent creation with Multica helper filled in](/images/docs/tutorial-create-agent-form.webp)
 
 </Step>
 <Step>
 
-Click **Create agent**. On the agent detail page, **Stellarsue helper** is **Online · Idle** and ready to take work:
+Click **Create agent**. On the agent detail page, **Multica helper** is **Online · Idle** and ready to take work:
 
-![Agent detail page showing Stellarsue helper online](/images/docs/tutorial-agent-detail.webp)
+![Agent detail page showing Multica helper online](/images/docs/tutorial-agent-detail.webp)
 
 </Step>
 </Steps>
 
 ## A second agent, created through chat
 
-Building the site calls for an engineer that writes code. You do not need to fill out another form: now that the workspace has an agent, you can ask it to configure the next one through the Stellarsue CLI.
+Building the site calls for an engineer that writes code. You do not need to fill out another form: now that the workspace has an agent, you can ask it to configure the next one through the Multica CLI.
 
-Switch to **Chat** in the app rail, pick **Stellarsue helper**, and ask it to create an agent named **Engineer** on the same Claude Code runtime using **Claude Opus 5**, responsible for building and maintaining your personal photography portfolio website. Stellarsue helper runs the creation on your computer and replies with a summary:
+Switch to **Chat** in the app rail, pick **Multica helper**, and ask it to create an agent named **Engineer** on the same Claude Code runtime using **Claude Opus 5**, responsible for building and maintaining your personal photography portfolio website. Multica helper runs the creation on your computer and replies with a summary:
 
-![Asking Stellarsue helper in Chat to create Engineer](/images/docs/tutorial-chat-create-engineer.webp)
+![Asking Multica helper in Chat to create Engineer](/images/docs/tutorial-chat-create-engineer.webp)
 
-Open **Team → All agents → Engineer** to check the result: the model is `claude-opus-5`, Access is **Owner only**, and Stellarsue helper wrote a full set of working instructions — which you can edit anytime:
+Open **Team → All agents → Engineer** to check the result: the model is `claude-opus-5`, Access is **Owner only**, and Multica helper wrote a full set of working instructions — which you can edit anytime:
 
 ![Engineer agent detail page with generated instructions](/images/docs/tutorial-engineer-instructions.webp)
 
@@ -197,7 +197,7 @@ Notice the three ingredients of a strong prompt: hard constraints (start from th
 </Step>
 <Step>
 
-After submitting, Stellarsue creates `SITE-1` with a generated title, assigns **Engineer**, and starts execution immediately. Status moves to **In Progress**. Everything happening on the issue lives in the right sidebar: **Properties**, **Wakeups**, **Pull requests**, **Environments**, and **Execution log**.
+After submitting, Multica creates `SITE-1` with a generated title, assigns **Engineer**, and starts execution immediately. Status moves to **In Progress**. Everything happening on the issue lives in the right sidebar: **Properties**, **Wakeups**, **Pull requests**, **Environments**, and **Execution log**.
 
 While Engineer works, you can watch live progress from the **Engineer is working** badge in the header or **Execution log** on the right. If you ever spot an agent heading in the wrong direction mid-run, you do not need to stop it — post a correction in the comment box with **Add to current run** to [steer it](/mentioning-agents#steer-a-running-agent) at its next step.
 
@@ -224,7 +224,7 @@ Before signing off, you want two things: inspect the live site in a browser, and
 <Steps>
 <Step>
 
-Click **Ask Stellarsue** at the bottom right of the status bar (or press `⌘J` / `⇧⌘J`), select **Engineer**, type `@SITE-1` to attach this issue's context, and ask both questions.
+Click **Ask Multica** at the bottom right of the status bar (or press `⌘J` / `⇧⌘J`), select **Engineer**, type `@SITE-1` to attach this issue's context, and ask both questions.
 
 Engineer replies right inside the floating window: it started the dev server with `multica env start web`, and explains that PR #1 lacked `SITE-1` in its branch name and title so auto-linking missed it — it has now updated the PR title.
 
@@ -271,7 +271,7 @@ Engineer shipped a strong first pass, but an author rarely catches every blind s
 <Steps>
 <Step>
 
-Ask **Stellarsue helper** in Chat to create **Reviewer** on **Codex** (`gpt-5.6-sol`) with read-only instructions: read the PR diff against both code conventions and the issue's requirements, post findings with file and line numbers, run read-only verification checks, and never modify code. Open **Team → All agents → Reviewer** to confirm:
+Ask **Multica helper** in Chat to create **Reviewer** on **Codex** (`gpt-5.6-sol`) with read-only instructions: read the PR diff against both code conventions and the issue's requirements, post findings with file and line numbers, run read-only verification checks, and never modify code. Open **Team → All agents → Reviewer** to confirm:
 
 ![Reviewer agent detail page configured on Codex with read-only review rules](/images/docs/tutorial-reviewer-detail.webp)
 
@@ -324,7 +324,7 @@ Build **Website Team** around the division of labor you already have, plus a lea
 - **Reviewer** (existing): audits every PR before delivery (read-only).
 - **Maya Lin (You)**: final product sign-off.
 
-A new workspace has neither skill yet, so add both before you message Stellarsue helper. Open **Team → Skills** under **Resources**, click **+** in the top right, and choose **Create manually**. Enter the name and description below and click **Create skill**; on the skill page that opens, click **Edit** in the top right of the `SKILL.md` section, paste the content, and click **Save changes**. Go back to **Skills** and repeat for the second skill. (The next section covers the other ways to add a skill.)
+A new workspace has neither skill yet, so add both before you message Multica helper. Open **Team → Skills** under **Resources**, click **+** in the top right, and choose **Create manually**. Enter the name and description below and click **Create skill**; on the skill page that opens, click **Edit** in the top right of the `SKILL.md` section, paste the content, and click **Save changes**. Go back to **Skills** and repeat for the second skill. (The next section covers the other ways to add a skill.)
 
 **`tdd`** — Description: `Write a failing test first, make it pass with minimal changes, then refactor.`
 
@@ -347,9 +347,9 @@ A new workspace has neither skill yet, so add both before you message Stellarsue
 4. Never merge without explicit human approval.
 ```
 
-Describe this setup to **Stellarsue helper** in Chat — including two reusable skills (`tdd` for Engineer and `delivery-brief` for Lead, covered next) and the squad's delivery workflow. Stellarsue helper configures the leader, squad, roles, instructions, and skill bindings in a single pass:
+Describe this setup to **Multica helper** in Chat — including two reusable skills (`tdd` for Engineer and `delivery-brief` for Lead, covered next) and the squad's delivery workflow. Multica helper configures the leader, squad, roles, instructions, and skill bindings in a single pass:
 
-![Stellarsue helper configuring the Website Team squad, Lead, and skills in one pass](/images/docs/tutorial-helper-create-squad.webp)
+![Multica helper configuring the Website Team squad, Lead, and skills in one pass](/images/docs/tutorial-helper-create-squad.webp)
 
 Open **Team → Squads → Website Team** to inspect the roster, role descriptions, and delivery instructions (you can also create or edit squads directly on this page — see [Squads](/squads)):
 
@@ -359,7 +359,7 @@ Open **Team → Squads → Website Team** to inspect the roster, role descriptio
 
 Updating Engineer's instructions earlier solved rules unique to one agent. When a working method should be shared across multiple agents — or reused from a community package — store it as a **Skill**.
 
-A skill follows the open Agent Skills standard: a `SKILL.md` file plus optional supporting references, templates, or scripts. Attach a skill to any agent and Stellarsue syncs it to the runtime automatically on every run. Open **Team → Skills** under **Resources** to see the two skills configured above and which agents use them:
+A skill follows the open Agent Skills standard: a `SKILL.md` file plus optional supporting references, templates, or scripts. Attach a skill to any agent and Multica syncs it to the runtime automatically on every run. Open **Team → Skills** under **Resources** to see the two skills configured above and which agents use them:
 
 ![Team -> Skills list showing delivery-brief attached to Lead and tdd attached to Engineer](/images/docs/tutorial-skills-list.webp)
 
@@ -376,7 +376,7 @@ Click **+** in the top right of **Skills** to see all four ways to add a skill �
 
 ![The four ways to create or import a skill under the + menu](/images/docs/tutorial-skill-new-modal.webp)
 
-Review third-party skill files before importing them: Stellarsue delivers skill content directly to the AI coding tool without sandboxing.
+Review third-party skill files before importing them: Multica delivers skill content directly to the AI coding tool without sandboxing.
 
 ## The second issue: hand it to the squad
 
@@ -384,7 +384,7 @@ Now give **Website Team** a complete feature: convert the portfolio into a reusa
 
 Press `C` to open **New issue**, stay in **Create with agent** mode, pick **Website Team** under **Created by**, and describe the request. A squad works anywhere an individual assignee does.
 
-Stellarsue creates `SITE-2` assigned to **Website Team**. From that moment, **Lead** drives the entire loop automatically:
+Multica creates `SITE-2` assigned to **Website Team**. From that moment, **Lead** drives the entire loop automatically:
 
 1. **Lead** scopes extra constraints (consistent identity across `<title>`, Open Graph tags, and `README.md`, plus a TDD config test) and dispatches `@Engineer`.
 2. **Engineer** writes the test first, implements the change, opens PR #2 (`SITE-2: Convert portfolio into reusable template`), and reports back.
@@ -406,7 +406,7 @@ Every run so far started from you: an assignment, a mention, or a chat message. 
 <Steps>
 <Step>
 
-Ask **Stellarsue helper** in Chat to create a weekly Monday 9:00 AM Autopilot assigned to **Reviewer** in **Create issue** mode: check out `personal-website`, scan for dead code, unused exports, outdated dependencies, and type improvements, and post findings without modifying code.
+Ask **Multica helper** in Chat to create a weekly Monday 9:00 AM Autopilot assigned to **Reviewer** in **Create issue** mode: check out `personal-website`, scan for dead code, unused exports, outdated dependencies, and type improvements, and post findings without modifying code.
 
 Open **Auto** in the app rail to inspect the configured rule — Runbook, schedule (`0 9 * * 1`, timezone, next run time), execution mode (**Create issue** vs. **Run only**), and the **Issue wakeups** view for one-off follow-ups on existing issues.
 
@@ -417,7 +417,7 @@ Rather than waiting for Monday, click **Run now** in the top right to trigger a 
 </Step>
 <Step>
 
-Stellarsue immediately creates `SITE-3`, assigns **Reviewer**, and starts the read-only health check. Every Monday at 9:00 AM from now on, the same audit runs automatically:
+Multica immediately creates `SITE-3`, assigns **Reviewer**, and starts the read-only health check. Every Monday at 9:00 AM from now on, the same audit runs automatically:
 
 ![SITE-3 created automatically by the Autopilot with Reviewer running checks](/images/docs/tutorial-autopilot-issue.webp)
 
@@ -428,7 +428,7 @@ Autopilots also support GitHub/GitLab/generic **webhooks** and can target a **Sq
 
 ## Working with other people
 
-So far you have been the only human in the workspace. Click the **Invite member** icon in the **Team** panel header — or open **Settings → Members** — to invite teammates by email. Choose **Member**, **Admin**, or a project-scoped **Guest** (scoped only to shared projects; on Stellarsue Cloud, guests need the Business plan and don't take a seat, see [Plans and billing](/billing)):
+So far you have been the only human in the workspace. Click the **Invite member** icon in the **Team** panel header — or open **Settings → Members** — to invite teammates by email. Choose **Member**, **Admin**, or a project-scoped **Guest** (scoped only to shared projects; on Multica Cloud, guests need the Business plan and don't take a seat, see [Plans and billing](/billing)):
 
 ![Settings -> Members with the Invite member dialog open showing Member, Admin, and Guest roles](/images/docs/tutorial-invite-member.webp)
 
@@ -436,7 +436,7 @@ Invited teammates create issues, `@`-mention shared agents, inspect Environments
 
 ## Closing
 
-As your work grows beyond a couple of issues, Stellarsue gives you clean structure to scale this exact loop:
+As your work grows beyond a couple of issues, Multica gives you clean structure to scale this exact loop:
 
 - **Spaces** keep day-to-day focus separate: **Work** (Inbox, saved Views, Projects), **Team** (Agents, Squads, Skills, Runtimes, Analytics), **Chat**, and **Autopilot**.
 - **Projects** group related issues under shared instructions, repositories, folders, progress forecasts, and optional custom [Workflows](/workflows) that hand off between stages automatically.
@@ -445,7 +445,7 @@ Looking back at the full arc: starting from an empty workspace, you connected yo
 
 ## Next steps
 
-- [Core concepts](/concepts) — how every Stellarsue object fits together in three minutes.
+- [Core concepts](/concepts) — how every Multica object fits together in three minutes.
 - [Environments](/environments) — declare `.multica/environments.toml` for one-click previews and live logs.
 - [Projects](/projects) — organize multi-issue initiatives with shared repos, folders, and progress tracking.
 - [Squads](/squads) — leader routing rules, re-trigger behavior, and squad operating protocol.

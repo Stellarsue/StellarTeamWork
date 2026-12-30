@@ -38,7 +38,7 @@ chmod 600 "$DATA_DIR/gateway.env"
 
 cat > "$UNIT_DIR/multica-local-codex-reader.service" <<EOF
 [Unit]
-Description=Stellarsue local Codex reader
+Description=Multica local Codex reader
 
 [Service]
 ExecStart=/usr/bin/python3 -B $DATA_DIR/server.py
@@ -52,7 +52,7 @@ EOF
 
 cat > "$UNIT_DIR/multica-local-codex-gateway.service" <<EOF
 [Unit]
-Description=Stellarsue local Codex gateway
+Description=Multica local Codex gateway
 After=multica-local-codex-reader.service
 Requires=multica-local-codex-reader.service
 
@@ -70,6 +70,6 @@ EOF
 systemctl --user daemon-reload
 systemctl --user enable --now multica-local-codex-reader.service multica-local-codex-gateway.service
 
-echo "Stellarsue Linux Codex reader and gateway are running."
+echo "Multica Linux Codex reader and gateway are running."
 echo "Reader:  http://127.0.0.1:47361"
 echo "Gateway: http://127.0.0.1:47362"

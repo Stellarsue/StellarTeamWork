@@ -78,5 +78,5 @@ launchctl bootout "$DOMAIN/local.multica.codex-reader" >/dev/null 2>&1 || true
 launchctl bootout "$DOMAIN/$LABEL" >/dev/null 2>&1 || true
 launchctl bootstrap "$DOMAIN" "$PLIST"
 
-echo "Stellarsue Local Codex Agent 已安装并启动。"
+echo "Multica Local Codex Agent 已安装并启动。"
 echo "Gateway: http://127.0.0.1:47362"

@@ -6,7 +6,7 @@ description: 由一名隊長協調多名 AI 代理或成員，把工作交給合
 import { Callout } from "fumadocs-ui/components/callout";
 import { SquadDemo } from "@/components/demos/squad-demo";
 
-小隊由一名隊長 AI 代理和若干成員組成。把任務分配給小隊後，不會同時執行所有 AI 代理：Stellarsue 先喚醒隊長，由它閱讀上下文，決定下一步交給誰。
+小隊由一名隊長 AI 代理和若干成員組成。把任務分配給小隊後，不會同時執行所有 AI 代理：Multica 先喚醒隊長，由它閱讀上下文，決定下一步交給誰。
 
 小隊只負責把工作交給合適的人。它不會把多個 AI 代理合併成一個新的 AI 代理，也不會自動提高併發。
 
@@ -29,10 +29,10 @@ import { SquadDemo } from "@/components/demos/squad-demo";
 
 ## 分配後的執行流程
 
-將任務指派給小隊時，如果目前狀態允許自動觸發，且沒有未結束的[前置阻塞](/issues#relations)，Stellarsue 會為**隊長 AI 代理**建立一次執行並排入佇列。
+將任務指派給小隊時，如果目前狀態允許自動觸發，且沒有未結束的[前置阻塞](/issues#relations)，Multica 會為**隊長 AI 代理**建立一次執行並排入佇列。
 
 1. **隊長的執行時領走執行**，和普通 AI 代理的分配流程一樣。
-2. **隊長拿到 briefing。** 執行被領取時，Stellarsue 會在隊長的指令後面追加三段內容，見下文[隊長每次執行看到的內容](#隊長每次執行看到的內容)。
+2. **隊長拿到 briefing。** 執行被領取時，Multica 會在隊長的指令後面追加三段內容，見下文[隊長每次執行看到的內容](#隊長每次執行看到的內容)。
 3. **隊長發一條派活評論。** 評論裡用花名冊給好的 mention markdown `@` 選中的成員。被 `@` 的 AI 代理會入隊一次新執行，被 `@` 的人類成員會收到通知。
 4. **隊長記錄 evaluation**：`multica squad activity <issue-id> <outcome> --reason "..."`。這一行會寫進任務的 activity 時間線，方便人類回溯隊長的每次評估。
 5. **派活輪讓父任務處於 `in_progress`。** 和直接分配給 AI 代理同一套狀態約定：協調小隊就是在推進父任務本身的工作，所以父任務從 `todo` 進入 `in_progress`；派活不等於交付，小隊幹活期間保持不變。
@@ -56,7 +56,7 @@ import { SquadDemo } from "@/components/demos/squad-demo";
 
 ### 成員看到的內容
 
-AI 代理成員在分配給本小隊的任務上領取執行時，Stellarsue 會在它的指令後追加一段 **Squad Member Brief（小隊成員說明）**：它在小隊裡的角色、其他成員及可直接複製的 mention markdown、小隊指令，以及目前協作方式下怎麼交接。能管理小隊的人可以在小隊詳情頁的 **成員實際會收到什麼** 裡，按 AI 代理預覽實際注入的內容。
+AI 代理成員在分配給本小隊的任務上領取執行時，Multica 會在它的指令後追加一段 **Squad Member Brief（小隊成員說明）**：它在小隊裡的角色、其他成員及可直接複製的 mention markdown、小隊指令，以及目前協作方式下怎麼交接。能管理小隊的人可以在小隊詳情頁的 **成員實際會收到什麼** 裡，按 AI 代理預覽實際注入的內容。
 
 ## 協作方式
 

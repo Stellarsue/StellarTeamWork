@@ -11,7 +11,7 @@ import {
 import { UI_SPRING_SNAPPY } from "@multica/ui/lib/motion";
 import { cn } from "@multica/ui/lib/utils";
 import { IconButton } from "@multica/ui/components/common/icon-button";
-import { StellarsueWordmark } from "@multica/ui/components/common/multica-wordmark";
+import { MulticaWordmark } from "@multica/ui/components/common/multica-wordmark";
 import { DotSphere } from "@multica/ui/components/ui/dot-sphere";
 import {
   Stepper,
@@ -168,7 +168,7 @@ export function StepSidebar({
 
         <div className="relative flex min-h-0 flex-1 flex-col pt-5">
           <header className="flex min-h-9 shrink-0 items-center justify-between gap-3">
-            <StellarsueWordmark
+            <MulticaWordmark
               title={t(($) => $.step_nav.wordmark)}
               className="h-[17px]"
             />

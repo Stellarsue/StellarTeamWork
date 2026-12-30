@@ -1,12 +1,12 @@
 ---
 title: Variáveis de ambiente
-description: Configurações comuns de servidor, armazenamento, integrações e runtimes para hospedar o Stellarsue por conta própria.
+description: Configurações comuns de servidor, armazenamento, integrações e runtimes para hospedar o Multica por conta própria.
 ---
 
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 import { Callout } from "fumadocs-ui/components/callout";
 
-O Stellarsue lê variáveis de ambiente na inicialização do processo. Depois de alterar alguma, reinicie o processo afetado da API, do frontend web ou do daemon. O comando `docker compose restart` do Docker Compose não relê `.env`; recrie os contêineres com `up -d` para que as alterações tenham efeito.
+O Multica lê variáveis de ambiente na inicialização do processo. Depois de alterar alguma, reinicie o processo afetado da API, do frontend web ou do daemon. O comando `docker compose restart` do Docker Compose não relê `.env`; recrie os contêineres com `up -d` para que as alterações tenham efeito.
 
 Esta página agrupa configurações voltadas à implantação; variáveis de teste e variáveis internas de execução não são abordadas aqui. Para o passo a passo completo de implantação, veja o [início rápido self-hosted](/self-host-quickstart).
 
@@ -149,7 +149,7 @@ Para a ordem exata de avaliação da lista de permissão, veja [Login e cadastro
 
 ## Armazenamento de anexos [#attachment-storage]
 
-Quando `S3_BUCKET` não está definida, o Stellarsue usa o disco local.
+Quando `S3_BUCKET` não está definida, o Multica usa o disco local.
 
 | Variável | Padrão | Descrição |
 |---|---|---|
@@ -296,7 +296,7 @@ Dois recursos usam essa camada, e cada um envia conteúdo do chat para o endpoin
 Quando tanto a chave de API quanto a URL base estão vazias, essa camada fica desativada e não faz nenhuma requisição externa — nenhum dos dois recursos acima envia nada. Essa é a configuração suportada quando sua política não permite que essa camada envie conteúdo de chat para fora da implantação: sessões de chat mantêm o título que o cliente deriva da primeira mensagem, os botões de perguntas de acompanhamento não aparecem e todo o restante não é afetado.
 
 <Callout type="info">
-Isto cobre apenas a camada assistiva. Executar um agente é um fluxo de dados separado: quando um agente responde a um chat, o seu daemon executa a ferramenta de código com IA desse agente usando as próprias credenciais da ferramenta e não repassa as configurações `MULTICA_LLM_*` acima para ela. (As variáveis de conexão com o Stellarsue com escopo de execução de que o agente precisa são injetadas separadamente pelo daemon.) Esvaziar as variáveis acima não afeta esse fluxo — controle-o pela configuração do runtime do agente.
+Isto cobre apenas a camada assistiva. Executar um agente é um fluxo de dados separado: quando um agente responde a um chat, o seu daemon executa a ferramenta de código com IA desse agente usando as próprias credenciais da ferramenta e não repassa as configurações `MULTICA_LLM_*` acima para ela. (As variáveis de conexão com o Multica com escopo de execução de que o agente precisa são injetadas separadamente pelo daemon.) Esvaziar as variáveis acima não afeta esse fluxo — controle-o pela configuração do runtime do agente.
 </Callout>
 
 ## Configuração do daemon [#daemon-configuration]
@@ -305,7 +305,7 @@ As variáveis abaixo são lidas no computador que executa seus agentes, e não n
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `MULTICA_SERVER_URL` | `ws://localhost:8080/ws` | URL da API / WebSocket do Stellarsue; também aceita `http(s)` |
+| `MULTICA_SERVER_URL` | `ws://localhost:8080/ws` | URL da API / WebSocket do Multica; também aceita `http(s)` |
 | `MULTICA_DAEMON_DEVICE_NAME` | hostname | Nome do dispositivo exibido na lista de runtimes |
 | `MULTICA_AGENT_RUNTIME_NAME` | `Local Agent` | Nome de exibição do runtime |
 | `MULTICA_DAEMON_POLL_INTERVAL` | `30s` | Intervalo de polling de execuções quando nenhum evento de despertar chega |
@@ -361,7 +361,7 @@ O daemon limpa periodicamente diretórios de execução, caches de repositórios
 | `MULTICA_GC_REPO_PRUNE_AGE` | `7d` | Janela de expiração passada para `git reflog expire` e `git gc --prune` durante a manutenção de caches bare |
 | `MULTICA_REPO_PARTIAL_CLONE` | `true` | Define se novos caches bare usam clone parcial `--filter=blob:none` (com fallback automático para clone completo quando o remoto não suporta filtragem) |
 | `MULTICA_GC_CODEX_SESSION_TTL` | `14d` | Por quanto tempo registros de sessão do Codex ficam sem uso antes da remoção; `0` os mantém |
-| `MULTICA_GC_CLAUDE_SESSION_TTL` | `14d` | Por quanto tempo transcrições órfãs de projetos do Claude Code em `~/.claude/projects/` (ou `$CLAUDE_CONFIG_DIR/projects/`), cujo diretório de tarefa do Stellarsue não existe mais, ficam sem uso antes da remoção; `0` as mantém |
+| `MULTICA_GC_CLAUDE_SESSION_TTL` | `14d` | Por quanto tempo transcrições órfãs de projetos do Claude Code em `~/.claude/projects/` (ou `$CLAUDE_CONFIG_DIR/projects/`), cujo diretório de tarefa do Multica não existe mais, ficam sem uso antes da remoção; `0` as mantém |
 | `MULTICA_GC_HERMES_SESSION_TTL` | `14d` | Por quanto tempo registros de sessão do Hermes ficam sem uso antes da remoção; `0` os mantém |
 | `MULTICA_GC_HERMES_MEMORY_TTL` | `90d` | Por quanto tempo a memória do Hermes fica sem uso antes da remoção; `0` a mantém |
 | `MULTICA_GC_TASK_TEMP_LEGACY_TTL` | `0` | Apenas para diretórios temporários deixados por daemons antigos sem lock de execução: por quanto tempo precisam ficar sem alterações antes da remoção. `0` os mantém. Diretórios temporários com lock de execução são removidos quando a execução termina e não são afetados |
@@ -424,7 +424,7 @@ Toda ferramenta integrada possui uma variável de caminho, `MULTICA_<PREFIX>_PAT
 </Accordion>
 </Accordions>
 
-QwenPaw não tem variável de modelo porque o Stellarsue nunca envia um modelo para ele; veja [Comparação de ferramentas de código com IA](/providers#model-sources). O DeepSeek Harness também possui `MULTICA_DSH_PROFILE_BUNDLE` e `MULTICA_DSH_PLUGIN_PATH`, detalhadas na próxima seção.
+QwenPaw não tem variável de modelo porque o Multica nunca envia um modelo para ele; veja [Comparação de ferramentas de código com IA](/providers#model-sources). O DeepSeek Harness também possui `MULTICA_DSH_PROFILE_BUNDLE` e `MULTICA_DSH_PLUGIN_PATH`, detalhadas na próxima seção.
 
 Argumentos padrão para toda a máquina via `MULTICA_<PREFIX>_ARGS` são suportados atualmente para sete ferramentas — Claude Code, Codex, CodeBuddy, Qwen Code, Amp, Factory Droid e QwenPaw — por meio de `MULTICA_CLAUDE_ARGS`, `MULTICA_CODEX_ARGS`, `MULTICA_CODEBUDDY_ARGS`, `MULTICA_QWEN_ARGS`, `MULTICA_AMP_ARGS`, `MULTICA_DROID_ARGS` e `MULTICA_QWENPAW_ARGS`. Por exemplo:
 
@@ -435,9 +435,9 @@ MULTICA_CLAUDE_ARGS=--max-turns 40
 
 ### Instalação de perfil do DeepSeek Harness
 
-`MULTICA_DSH_PROFILE_BUNDLE` é uma lista separada por vírgulas de bundles para instalar no perfil `multica` quando esse perfil está ausente, tentados em ordem, onde cada entrada é uma especificação npm, um diretório ou um tarball empacotado. Ela não vem definida por padrão. O protocolo `--stdio` operado pelo Stellarsue é fornecido por esse perfil, então uma variável vazia deixa a instalação do DSH intacta e o daemon relata o perfil ausente em vez de registrar um runtime inutilizável.
+`MULTICA_DSH_PROFILE_BUNDLE` é uma lista separada por vírgulas de bundles para instalar no perfil `multica` quando esse perfil está ausente, tentados em ordem, onde cada entrada é uma especificação npm, um diretório ou um tarball empacotado. Ela não vem definida por padrão. O protocolo `--stdio` operado pelo Multica é fornecido por esse perfil, então uma variável vazia deixa a instalação do DSH intacta e o daemon relata o perfil ausente em vez de registrar um runtime inutilizável.
 
-A ponte do próprio Stellarsue ainda não está em um registro npm público; como escolher um valor está explicado em [Instalar um runtime de agente](/install-agent-runtime). Tudo o que você definir aqui é instalado no home do DSH de todo host de daemon sem confirmação adicional, portanto trate isso como uma decisão de cadeia de suprimentos.
+A ponte do próprio Multica ainda não está em um registro npm público; como escolher um valor está explicado em [Instalar um runtime de agente](/install-agent-runtime). Tudo o que você definir aqui é instalado no home do DSH de todo host de daemon sem confirmação adicional, portanto trate isso como uma decisão de cadeia de suprimentos.
 
 A instalação é limitada de propósito: ela roda no máximo uma vez por ciclo de vida do daemon, apenas quando a sondagem informa que o perfil está genuinamente ausente, e uma falha é registrada com a própria saída do gerenciador de pacotes e tentada novamente apenas após um reinício do daemon. Uma sondagem que dá timeout ou responde com uma versão de protocolo não suportada por este daemon é reportada e nunca sobrescrita: o daemon não substitui um perfil colocado lá deliberadamente. Para diagnosticar, busque por `DSH runtime profile` no log do daemon; para desfazer uma instalação, apague `$DSH_HOME/profiles/multica` (padrão `~/.dsh/profiles/multica`).
 
@@ -462,7 +462,7 @@ Chaves suportadas:
 
 | Chave | Padrão | Descrição |
 |---|---|---|
-| `server_url` | `ws://localhost:8080/ws` | URL da API / WebSocket do Stellarsue |
+| `server_url` | `ws://localhost:8080/ws` | URL da API / WebSocket do Multica |
 | `app_url` | vazio | URL web usada para login pelo navegador |
 | `workspace_id` | vazio | Espaço de trabalho padrão |
 | `device_name` | hostname | Nome do dispositivo exibido na lista de runtimes |

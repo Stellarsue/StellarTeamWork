@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 import { i18n, type Lang } from "./i18n";
 import { undocumentedRuntimes } from "./undocumented-runtimes";
 
-// How many tools Stellarsue supports, and which of them can be steered mid-run
+// How many tools Multica supports, and which of them can be steered mid-run
 // from which version, are defined once in the daemon but copied by hand into
 // the README, the providers page and the landing site in every locale. These
-// are the facts AI assistants quote back when recommending Stellarsue, and both
+// are the facts AI assistants quote back when recommending Multica, and both
 // have drifted before. This reads the daemon sources and requires every copy
 // to match. The sources are listed in the "docs" group of .github/ci-paths.json
 // so a server-only runtime PR still runs it.

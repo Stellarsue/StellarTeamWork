@@ -14,7 +14,7 @@ import {
   Undo2,
 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
-import { StellarsueBleedMark } from "@multica/ui/components/common/multica-graphics";
+import { MulticaBleedMark } from "@multica/ui/components/common/multica-graphics";
 import {
   undoArchiveInboxBatch,
   undoUnsubscribeArchiveInbox,
@@ -43,7 +43,7 @@ import { executeMarkDoneUndo } from "./use-mark-done-archive";
  * - Quiet empty states for the Snoozed and Archived tabs.
  * - Filtered-empty state when active filters hid remaining notifications
  *   (never confused with true Inbox Zero).
- * - Calm Inbox Zero state with StellarsueBleedMark, persistent inline undo for
+ * - Calm Inbox Zero state with MulticaBleedMark, persistent inline undo for
  *   the action that just cleared the Inbox, and snoozed summary when any
  *   issues are waiting to return.
  */
@@ -259,7 +259,7 @@ export function InboxEmptyState({
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <StellarsueBleedMark
+      <MulticaBleedMark
         key={bleedKey}
         enterDelay={rises ? 0.2 : undefined}
         className="pointer-events-none absolute -right-[14%] -bottom-[26%] w-[min(560px,58%)] text-muted"

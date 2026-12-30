@@ -1,12 +1,12 @@
 ---
 title: Criando um tema
-description: O formato de temas do Stellarsue — manifesto, variáveis CSS, opções e âncoras — como escrever e verificar um tema e como publicá-lo na loja de temas.
+description: O formato de temas do Multica — manifesto, variáveis CSS, opções e âncoras — como escrever e verificar um tema e como publicá-lo na loja de temas.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-Um tema do Stellarsue é uma pasta com `manifest.json` e `theme.css`, além de quaisquer fontes e imagens usadas pelo CSS. O CSS define variáveis públicas para os modos claro e escuro e pode reestilizar um conjunto de âncoras estáveis; o manifesto nomeia o tema e pode declarar opções que as pessoas ajustam em **Configurações → Aparência**. Temas nunca executam JavaScript.
+Um tema do Multica é uma pasta com `manifest.json` e `theme.css`, além de quaisquer fontes e imagens usadas pelo CSS. O CSS define variáveis públicas para os modos claro e escuro e pode reestilizar um conjunto de âncoras estáveis; o manifesto nomeia o tema e pode declarar opções que as pessoas ajustam em **Configurações → Aparência**. Temas nunca executam JavaScript.
 
 <Callout type="warn">
   O formato de temas é uma API beta. Variáveis, âncoras e o manifesto podem mudar até que seja declarado estável. A lista completa e gerada de variáveis e âncoras está em [`docs/theming.md`](https://github.com/multica-ai/multica/blob/main/docs/theming.md); esta página explica como tudo se encaixa.
@@ -34,7 +34,7 @@ Em **Configurações → Aparência**, escolha o tema mais próximo do que você
 
 ### Verifique o tema
 
-Execute as verificações a partir de um checkout do [repositório do Stellarsue](https://github.com/multica-ai/multica) antes de compartilhar (veja [Verificar e pré-visualizar](#check-and-preview)).
+Execute as verificações a partir de um checkout do [repositório do Multica](https://github.com/multica-ai/multica) antes de compartilhar (veja [Verificar e pré-visualizar](#check-and-preview)).
 
 </Step>
 </Steps>
@@ -203,7 +203,7 @@ Escapes, diferenciação de maiúsculas/minúsculas e comentários não burlam a
 
 ## Verificar e pré-visualizar [#check-and-preview]
 
-A partir de um checkout do [repositório do Stellarsue](https://github.com/multica-ai/multica):
+A partir de um checkout do [repositório do Multica](https://github.com/multica-ai/multica):
 
 ```bash
 pnpm theme:check path/to/paper          # uma pasta
@@ -217,7 +217,7 @@ pnpm theme:preview path/to/paper --out preview   # preview/light.png e preview/d
 
 Se um tema ocultar ou quebrar parte da interface enquanto você trabalha nele, abra o aplicativo com `?theme=default` ou segure **Shift** logo após o carregamento; veja [Quando um tema quebra algo](/themes#when-a-theme-breaks-something).
 
-O verificador também roda sem instalar o repositório inteiro, a partir de um clone esparso com Node 22.18 ou superior. Agentes recebem os mesmos comandos por meio de sua skill nativa do Stellarsue:
+O verificador também roda sem instalar o repositório inteiro, a partir de um clone esparso com Node 22.18 ou superior. Agentes recebem os mesmos comandos por meio de sua skill nativa do Multica:
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse https://github.com/multica-ai/multica.git multica-themes
@@ -255,7 +255,7 @@ Abra um pull request adicionando o arquivo `themes/<id>.json`, nomeado com o `id
 
 Novos releases chegam à loja em cerca de uma hora, após passarem pelas mesmas verificações; quem já instalou o tema vê então uma atualização. Um release que falhe mantém o anterior listado. O aplicativo instala apenas o `theme.zip` exato que foi aprovado e o lê com o mesmo parser e as mesmas verificações de CSS de um tema importado.
 
-Cada card da loja mostra quantas vezes o tema foi baixado daquele servidor Stellarsue. Cada instalação e cada atualização contam uma vez, e temas ainda não instalados são listados dos mais baixados para os menos baixados.
+Cada card da loja mostra quantas vezes o tema foi baixado daquele servidor Multica. Cada instalação e cada atualização contam uma vez, e temas ainda não instalados são listados dos mais baixados para os menos baixados.
 
 ## Próximos passos
 

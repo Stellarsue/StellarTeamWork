@@ -20,7 +20,7 @@ func main() {
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	log.Printf("Stellarsue Windows Codex gateway listening on http://%s", addr)
+	log.Printf("Multica Windows Codex gateway listening on http://%s", addr)
 	log.Fatal(server.ListenAndServe())
 }
 

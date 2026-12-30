@@ -5,7 +5,7 @@ description: Fonte única de verdade para nomenclatura de código, glossário de
 
 Esta página é a fonte única de verdade para nomenclatura de código, o glossário de tradução i18n e o guia de voz em chinês. Tudo o que antes ficava em `packages/views/locales/glossary.md` ou em comentários espalhados agora vive aqui.
 
-Se você escreve código no Stellarsue, altera uma tradução ou redige textos de produto em chinês, esta é a página de referência.
+Se você escreve código no Multica, altera uma tradução ou redige textos de produto em chinês, esta é a página de referência.
 
 ---
 
@@ -109,12 +109,12 @@ Formato convencional: `feat(scope)`, `fix(scope)`, `refactor(scope)`, `docs`, `t
 
 Este é o glossário **obrigatório** para todo PR de tradução. Ele costumava ficar em `packages/views/locales/glossary.md`; esse arquivo foi removido e esta página o substitui.
 
-### A distinção central: substantivo cotidiano vs. termo específico do Stellarsue
+### A distinção central: substantivo cotidiano vs. termo específico do Multica
 
-Os substantivos de produto do Stellarsue se dividem em duas categorias:
+Os substantivos de produto do Multica se dividem em duas categorias:
 
 - **Substantivo cotidiano** — a palavra que um usuário diria em voz alta para isso. **Traduza integralmente**, seja ou não uma entidade de banco de dados: `issue` → 任务, `workspace` → 工作区, `project` → 项目.
-- **Termo específico do Stellarsue** — um conceito sem equivalente local (`skill`), ou um identificador de schema que o usuário pode precisar digitar ou corresponder (`todo`, `in_progress`, `task_id`). Mantenha em **inglês em minúsculas** para que seja lido como um nome de tipo.
+- **Termo específico do Multica** — um conceito sem equivalente local (`skill`), ou um identificador de schema que o usuário pode precisar digitar ou corresponder (`todo`, `in_progress`, `task_id`). Mantenha em **inglês em minúsculas** para que seja lido como um nome de tipo.
 
 As páginas em chinês sob `apps/docs/content/docs/*.zh.mdx` são o padrão de voz de facto para todo o restante desta página. Os textos em `*.zh.mdx`, `*.ja.mdx` e `*.ko.mdx` agora também seguem a tabela abaixo.
 
@@ -133,10 +133,10 @@ O que não muda:
 
 - **Campos de API / BD** continuam `issue` / `task` / `skill` em todo lugar: `issue_status`, `task_id`, `skill_uuid`. A documentação para desenvolvedores chama o objeto do produto de Execução (Run) e pode esclarecê-lo como "Execução (`task_id` na API)" quando o identificador importar.
 - **Referências de código e comandos literais** permanecem em inglês: `multica issue ...`, o comando de barra `/issue` do Slack e do Lark.
-- **`skill`** permanece em inglês em minúsculas no texto em chinês — um conceito específico do Stellarsue sem termo consolidado em chinês; títulos podem usar inicial maiúscula como `Skills`.
+- **`skill`** permanece em inglês em minúsculas no texto em chinês — um conceito específico do Multica sem termo consolidado em chinês; títulos podem usar inicial maiúscula como `Skills`.
 - **`issue` no sentido de "problema"** (saúde de runtime) é um substantivo comum, não a entidade: `{{count}} issues` em um card de máquina é `{{count}} 个异常` / `問題 {{count}} 件` / `문제 {{count}}개`, nunca a palavra da entidade.
 
-**Por que `issue` é traduzido enquanto `skill` não é**: os usuários abrem e leem tarefas o dia inteiro, e "issue" não tem significado em chinês, japonês ou coreano fora do jargão de desenvolvimento. A palavra cotidiana para tarefa é o que as pessoas já dizem para isso. Já `skill` é um conceito específico do Stellarsue em que nenhuma palavra local carrega o mesmo sentido.
+**Por que `issue` é traduzido enquanto `skill` não é**: os usuários abrem e leem tarefas o dia inteiro, e "issue" não tem significado em chinês, japonês ou coreano fora do jargão de desenvolvimento. A palavra cotidiana para tarefa é o que as pessoas já dizem para isso. Já `skill` é um conceito específico do Multica em que nenhuma palavra local carrega o mesmo sentido.
 
 Outros substantivos de produto seguem o mesmo teste de "traduzir o que já tem uma palavra local consolidada":
 
@@ -147,10 +147,10 @@ Outros substantivos de produto seguem o mesmo teste de "traduzir o que já tem u
 
 | Categoria | Termos |
 | --- | --- |
-| Marcas | **Stellarsue**, GitHub, Slack, Google, Anthropic, OpenAI, Claude, Codex, Cursor, Linear, Jira, Qoder, Qoder Cloud Agents |
+| Marcas | **Multica**, GitHub, Slack, Google, Anthropic, OpenAI, Claude, Codex, Cursor, Linear, Jira, Qoder, Qoder Cloud Agents |
 | Siglas | API, CLI, URL, SDK, OAuth, JWT, SSO, WebSocket, HTTP, JSON, YAML, SQL |
 
-Use **Qoder Cloud Agents** ao nomear o produto em textos voltados ao usuário. Pontos de entrada e mensagens que podem aparecer sem contexto de página devem identificar o serviço de forma independente. Assim que o serviço estiver claro, use um termo genérico como **Remote agent** para um campo, diferenciando-o de um agente do Stellarsue. Mantenha a grafia da marca consistente e escreva o texto ao redor naturalmente em cada idioma. Preserve identificadores internos e nomes técnicos externos, incluindo **QCA Assistant**.
+Use **Qoder Cloud Agents** ao nomear o produto em textos voltados ao usuário. Pontos de entrada e mensagens que podem aparecer sem contexto de página devem identificar o serviço de forma independente. Assim que o serviço estiver claro, use um termo genérico como **Remote agent** para um campo, diferenciando-o de um agente do Multica. Mantenha a grafia da marca consistente e escreva o texto ao redor naturalmente em cada idioma. Preserve identificadores internos e nomes técnicos externos, incluindo **QCA Assistant**.
 
 Apresente sua credencial como **Qoder personal access token (PAT)** em textos explicativos e depois use **Qoder PAT**. Mantenha-a distinta de um token de repositório do GitHub.
 

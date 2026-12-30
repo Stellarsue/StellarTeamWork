@@ -10,7 +10,7 @@ import { useHasOnboarded } from "@multica/core/paths";
 import { setCurrentWorkspace } from "@multica/core/platform";
 import { ThemeProvider, useTheme } from "@multica/ui/components/common/theme-provider";
 import { parseThemeMode } from "../../shared/window-chrome";
-import { StellarsueIcon } from "@multica/ui/components/common/multica-icon";
+import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 import { Toaster } from "@multica/ui/components/ui/sonner";
 import { toast } from "sonner";
 import { useT } from "@multica/views/i18n";
@@ -119,7 +119,7 @@ function IssueWindowContent() {
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <StellarsueIcon mode="think" size={40} />
+        <MulticaIcon mode="think" size={40} />
       </div>
     );
   }
@@ -445,7 +445,7 @@ function AppContent() {
   if (isLoading || bootstrapping) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <StellarsueIcon mode="think" size={40} />
+        <MulticaIcon mode="think" size={40} />
       </div>
     );
   }

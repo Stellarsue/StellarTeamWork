@@ -152,7 +152,7 @@ the backend adds the new leader as a squad member with role `leader`.
 
 ## Leader briefing
 
-For squad leader tasks, Stellarsue appends a squad leader briefing to the leader
+For squad leader tasks, Multica appends a squad leader briefing to the leader
 agent instructions. The briefing includes:
 
 - Squad Operating Protocol;
@@ -173,7 +173,7 @@ the leader assigns the first step and handles what comes back to it.
 ## Member brief
 
 When a non-leader agent member claims a run on an issue assigned to its squad,
-Stellarsue appends a "Squad Member Brief": the member's role, the rest of the
+Multica appends a "Squad Member Brief": the member's role, the rest of the
 roster with mention markdown, the squad instructions, and how to hand off under
 the squad's handoff mode. It never contains the leader's Squad Operating
 Protocol.

@@ -1,6 +1,6 @@
 # Contributing Guide
 
-This guide documents issue and pull request requirements and the local development workflow for contributors working on the Stellarsue codebase.
+This guide documents issue and pull request requirements and the local development workflow for contributors working on the Multica codebase.
 
 It covers:
 
@@ -16,7 +16,7 @@ It covers:
 
 ## Contribution Terms
 
-By submitting a contribution to Stellarsue — a pull request, a patch, or any
+By submitting a contribution to Multica — a pull request, a patch, or any
 other work — you agree to condition 2 of the [Multica License](LICENSE):
 
 - your contribution is submitted under the Multica License as a whole (the
@@ -94,7 +94,7 @@ a `Co-authored-by:` trailer on at least one Git commit in the PR branch.
 - **Put `Co-authored-by:` in a branch commit, not only in the PR description.**
   This repository uses squash merges whose body defaults to the PR description.
   Whenever any branch commit carries a `Co-authored-by:` trailer (for example,
-  the trailer added automatically by Stellarsue's `prepare-commit-msg` hook),
+  the trailer added automatically by Multica's `prepare-commit-msg` hook),
   GitHub appends a `---------` separator and the branch trailers after the PR
   description. Trailers written only in the PR description end up above
   `---------` (or above bot-appended footers) and are ignored by GitHub.
@@ -547,10 +547,10 @@ determines how `multica repo checkout` configures commits.
 #### Managed Bot identity
 
 For repositories covered by the workspace's GitHub App, the daemon sets
-`<agent name> (Stellarsue)` as the author and the GitHub App bot as the committer.
+`<agent name> (Multica)` as the author and the GitHub App bot as the committer.
 The checkout's credential helper obtains a short-lived repository token for
 pushes. Leave the checkout's identity settings in place. With **Co-authored-by**
-enabled, Stellarsue credits the person who triggered the run when their Git
+enabled, Multica credits the person who triggered the run when their Git
 identity is configured under **Settings → Profile**.
 
 #### Runtime host Git identity
@@ -796,7 +796,7 @@ Two constraints are enforced rather than documented:
 ### An environment that outlives the agent's run
 
 When a reviewer should open the app after the run ends, an agent inside a
-Stellarsue task starts an environment this repository declares in
+Multica task starts an environment this repository declares in
 `.multica/environments.toml`:
 
 ```bash
@@ -953,7 +953,7 @@ make destroy ARGS="--yes"
 
 The script finds the window by its owner PID, the process listening on the
 CDP port that `make status` has verified for this environment. It never matches
-by app name or window title: a dev build is also called "Stellarsue Canary", and
+by app name or window title: a dev build is also called "Multica Canary", and
 its title is the current page, so either could pick up your own Desktop window.
 Transparent rounded corners are flattened onto white, and the colour profile is
 kept. The app running the command needs Screen Recording permission.

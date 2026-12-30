@@ -8,7 +8,7 @@ import {
   starArmPath,
 } from "../../lib/multica-brand";
 
-export type StellarsueIconMode =
+export type MulticaIconMode =
   /** The mark at rest. */
   | "static"
   /** The centre opens and the arms light up in turn: an agent at work, loading, waiting. */
@@ -20,11 +20,8 @@ export type StellarsueIconMode =
    */
   | "intro";
 
-/** @deprecated Use StellarsueIconMode for new call sites. */
-export type MulticaIconMode = StellarsueIconMode;
-
-interface StellarsueIconProps extends Omit<React.ComponentProps<"svg">, "mode"> {
-  mode?: StellarsueIconMode;
+interface MulticaIconProps extends Omit<React.ComponentProps<"svg">, "mode"> {
+  mode?: MulticaIconMode;
   /** `circle` is the avatar form. */
   shape?: "square" | "circle";
   /**
@@ -45,9 +42,10 @@ const THINK_LAP_MS = 800;
 const THINK_HOLE = 15;
 
 /**
- * The Stellarsue icon: a soft-blue rounded tile with a white star.
+ * The Multica icon: the star from the wordmark's i on a rounded tile. Black
+ * tile with a white star in light mode, inverted in dark mode.
  */
-export function StellarsueIcon({
+export function MulticaIcon({
   mode = "static",
   shape = "square",
   size,
@@ -55,11 +53,11 @@ export function StellarsueIcon({
   className,
   style,
   ...props
-}: StellarsueIconProps) {
+}: MulticaIconProps) {
   const { scale, stroke } = iconStar(size, shape);
   const intro = mode === "intro";
-  const tileClass = "fill-stellarsue-blue";
-  const starClass = "fill-white";
+  const tileClass = "fill-multica-ink dark:fill-multica-paper";
+  const starClass = "fill-multica-paper dark:fill-multica-ink";
   const delay = (ms: number | string): CSSProperties => ({
     animationDelay: typeof ms === "number" ? `${ms}ms` : ms,
   });
@@ -112,6 +110,3 @@ export function StellarsueIcon({
     </svg>
   );
 }
-
-/** @deprecated Use StellarsueIcon for new call sites. */
-export const MulticaIcon = StellarsueIcon;

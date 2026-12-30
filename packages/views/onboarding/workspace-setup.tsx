@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { completeOnboarding } from "@multica/core/onboarding";
 import type { Workspace } from "@multica/core/types";
-import { StellarsueWordmark } from "@multica/ui/components/common/multica-wordmark";
+import { MulticaWordmark } from "@multica/ui/components/common/multica-wordmark";
 import { Button } from "@multica/ui/components/ui/button";
 import { useT } from "../i18n";
 import { OnboardingLogoutButton } from "./components/onboarding-logout-button";
@@ -45,7 +45,7 @@ export function WorkspaceSetup({ firstRun, existing, onOpen, onCancel }: Workspa
     <main className="h-full overflow-y-auto bg-background px-6 py-10">
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
         <header className="flex items-center justify-between">
-          <StellarsueWordmark title={t(($) => $.step_nav.wordmark)} className="h-6" />
+          <MulticaWordmark title={t(($) => $.step_nav.wordmark)} className="h-6" />
           {onCancel ? (
             <Button variant="ghost" size="sm" onClick={onCancel} disabled={creating}>
               {t(($) => $.common.cancel)}

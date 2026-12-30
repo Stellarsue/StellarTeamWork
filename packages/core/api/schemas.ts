@@ -6010,7 +6010,7 @@ export const WorkspacePinnedSchema = z.object({
   pinned_at: z.iso.datetime({ offset: true }).nullable().catch(null),
 });
 
-// Public MCP OAuth 2.1 grant list (consumed by Settings -> Stellarsue MCP on Web & Desktop).
+// Public MCP OAuth 2.1 grant list (consumed by Settings -> Multica MCP on Web & Desktop).
 // Uses loose() and tolerant defaults so future fields never break older desktop clients.
 export const McpOAuthGrantSchema = z.object({
   id: z.string(),

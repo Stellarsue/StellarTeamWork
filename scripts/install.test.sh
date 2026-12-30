@@ -593,14 +593,14 @@ test_with_server_does_not_claim_ready_after_health_timeout() {
 
   _run_with_server "$tmp" MULTICA_TEST_HEALTH_UNAVAILABLE=1 || return 1
   _require_server_ports "$tmp" "health timeout" "8080" "3000" || return 1
-  if grep -q "Stellarsue server is running" "$tmp/install.out"; then
+  if grep -q "Multica server is running" "$tmp/install.out"; then
     echo "installer claimed the backend was running after all health probes failed" >&2
     cat "$tmp/install.out" >&2
     return 1
   fi
   if ! grep -q "Backend readiness was not confirmed" "$tmp/install.err" ||
     ! grep -q "docker compose -f docker-compose.selfhost.yml logs" "$tmp/install.out" ||
-    ! grep -qF "⚠ Stellarsue CLI is ready, but the backend did not pass its health check." "$tmp/install.out" ||
+    ! grep -qF "⚠ Multica CLI is ready, but the backend did not pass its health check." "$tmp/install.out" ||
     ! grep -qF "Check the logs before connecting:" "$tmp/install.out"; then
     echo "expected an unconfirmed backend status, log command, and CLI readiness" >&2
     cat "$tmp/install.out" "$tmp/install.err" >&2
@@ -617,8 +617,8 @@ test_with_server_reports_ready_backend() {
   cp "$tmp/server/.env.example" "$tmp/server/.env"
 
   _run_with_server "$tmp" || return 1
-  if ! grep -qF "✓ Stellarsue server is running" "$tmp/install.out" ||
-    ! grep -qF "✓ Stellarsue server is running and CLI is ready!" "$tmp/install.out"; then
+  if ! grep -qF "✓ Multica server is running" "$tmp/install.out" ||
+    ! grep -qF "✓ Multica server is running and CLI is ready!" "$tmp/install.out"; then
     echo "expected the ready backend to be reported during setup and in the summary" >&2
     cat "$tmp/install.out" >&2
     return 1
@@ -641,7 +641,7 @@ test_cli_lookup_failure_does_not_claim_up_to_date() {
 
   # The curl stub answers nothing, so the latest release cannot be determined.
   # The installed CLI still works: the installer must say so instead of the old
-  # "Stellarsue CLI is up to date (<old version>)".
+  # "Multica CLI is up to date (<old version>)".
   _run_with_server "$tmp" || return 1
 
   if grep -q "is up to date" "$tmp/install.out"; then
@@ -649,12 +649,12 @@ test_cli_lookup_failure_does_not_claim_up_to_date() {
     cat "$tmp/install.out" >&2 || true
     return 1
   fi
-  if ! grep -q "Could not determine the latest Stellarsue CLI release" "$tmp/install.out" "$tmp/install.err"; then
+  if ! grep -q "Could not determine the latest Multica CLI release" "$tmp/install.out" "$tmp/install.err"; then
     echo "expected an explicit note that the latest CLI release could not be determined" >&2
     cat "$tmp/install.out" >&2 || true
     return 1
   fi
-  if ! grep -q "Stellarsue server is running and CLI is ready" "$tmp/install.out"; then
+  if ! grep -q "Multica server is running and CLI is ready" "$tmp/install.out"; then
     echo "installer should still finish successfully with the installed CLI" >&2
     cat "$tmp/install.out" >&2 || true
     return 1
@@ -846,7 +846,7 @@ test_with_server_port_preflight_allows_free_and_own_ports() {
 _require_compose_preflight_failure() {
   local tmp="$1" label="$2" expected="$3"
 
-  if grep -q "Pulling official Stellarsue images" "$tmp/install.out" || [ -f "$tmp/server/.stub-stack-up" ]; then
+  if grep -q "Pulling official Multica images" "$tmp/install.out" || [ -f "$tmp/server/.stub-stack-up" ]; then
     echo "[$label] installer pulled or started the stack despite an unusable Docker Compose" >&2
     cat "$tmp/install.out" >&2 || true
     return 1
