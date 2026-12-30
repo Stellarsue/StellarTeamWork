@@ -21,6 +21,17 @@ const DEFAULT_DAYS = "7";
 const DEFAULT_LANGUAGE = "zh";
 const DEFAULT_LIMIT = "20";
 
+const DEFAULT_NEWS_ENDPOINTS = {
+  tavily: "https://api.tavily.com/search",
+  brave: "https://api.search.brave.com/res/v1/news/search",
+  newsapi: "https://newsapi.org/v2/everything",
+  bocha: "https://api.bocha.cn/v1/web-search",
+} as const;
+
+function defaultNewsEndpoint(provider: string) {
+  return DEFAULT_NEWS_ENDPOINTS[provider as keyof typeof DEFAULT_NEWS_ENDPOINTS] ?? "";
+}
+
 function formatPublishedAt(value: string, locale: string) {
   if (!value) return "";
   const date = new Date(value);
@@ -37,7 +48,7 @@ export function NewsEngineTab() {
   const workspaceId = workspace?.id ?? "";
   const [provider, setProvider] = useState("tavily");
   const [apiKey, setApiKey] = useState("");
-  const [endpoint, setEndpoint] = useState("");
+  const [endpoint, setEndpoint] = useState<string>(DEFAULT_NEWS_ENDPOINTS.tavily);
   const [config, setConfig] = useState<NewsEngineConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(false);
   const [configSaving, setConfigSaving] = useState(false);
@@ -60,7 +71,7 @@ export function NewsEngineTab() {
       if (!active) return;
       setConfig(result);
       if (result.provider) setProvider(result.provider);
-      setEndpoint(result.endpoint);
+      setEndpoint(result.endpoint || defaultNewsEndpoint(result.provider || "tavily"));
     }).catch((cause) => {
       if (active) setConfigError(cause instanceof Error ? cause.message : t(($) => $.news_engine.config_load_failed));
     }).finally(() => {
@@ -95,7 +106,7 @@ export function NewsEngineTab() {
       const result = await api.updateNewsEngineConfig(workspaceId, { provider, clear: true });
       setConfig(result);
       setApiKey("");
-      setEndpoint("");
+      setEndpoint(defaultNewsEndpoint(provider));
       setConfigSaved(true);
     } catch (cause) {
       setConfigError(cause instanceof Error ? cause.message : t(($) => $.news_engine.config_save_failed));
@@ -150,7 +161,14 @@ export function NewsEngineTab() {
                 { value: "bocha", label: "Bocha" },
               ]}
               value={provider}
-              onValueChange={(value) => value && setProvider(value)}
+              onValueChange={(value) => {
+                if (!value) return;
+                const previousDefault = defaultNewsEndpoint(provider);
+                setProvider(value);
+                if (!endpoint.trim() || endpoint === previousDefault) {
+                  setEndpoint(defaultNewsEndpoint(value));
+                }
+              }}
             >
               <SelectTrigger className="w-48" aria-label={t(($) => $.news_engine.provider_label)}>
                 <SelectValue />

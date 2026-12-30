@@ -1,5 +1,8 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithI18n } from "../../test/i18n";
 import { NewsEngineTab } from "./news-engine-tab";
 
@@ -19,6 +22,8 @@ vi.mock("@multica/core/paths", () => ({
 }));
 
 describe("NewsEngineTab", () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
     h.searchNews.mockReset();
     h.getNewsEngineConfig.mockReset();
@@ -58,6 +63,9 @@ describe("NewsEngineTab", () => {
 
   it("sends the search options and renders aggregated results", async () => {
     renderWithI18n(<NewsEngineTab />);
+    await waitFor(() =>
+      expect((screen.getByLabelText("Endpoint (optional)") as HTMLInputElement).value).toBe("https://api.tavily.com/search"),
+    );
     fireEvent.change(screen.getByLabelText("Keywords"), { target: { value: " AI " } });
     fireEvent.click(screen.getByRole("button", { name: "Search news" }));
 
