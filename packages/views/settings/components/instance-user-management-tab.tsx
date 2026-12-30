@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Ban, CheckCircle2, Loader2, Pencil, Plus, Shield, Trash2, UserRound } from "@multica/ui/icons";
+import { Ban, CheckCircle2, Loader2, Pencil, Plus, RotateCcw, Save, Shield, Trash2, UserRound } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { Label } from "@multica/ui/components/ui/label";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
+import { Switch } from "@multica/ui/components/ui/switch";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import {
   Dialog,
@@ -32,7 +33,15 @@ import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { parseTokenLimitInput, remainingAccountTokens } from "@multica/core/workspace";
 import { workspaceKeys } from "@multica/core/workspace/queries";
-import type { InstanceUser } from "@multica/core/types";
+import {
+  accountMenuConfigFromSettings,
+  defaultAccountMenuConfig,
+  SETTINGS_MENU_GROUPS,
+  type AccountMenuConfig,
+  type SettingsMenuGroupId,
+} from "@multica/core/navigation";
+import { RAIL_SPACES, type RailSpaceId } from "@multica/core/paths";
+import type { InstanceUser, InstanceUserAccess } from "@multica/core/types";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { useT } from "../../i18n";
 import { formatTokens } from "../../runtimes/utils";
@@ -46,6 +55,47 @@ const instanceAdminKeys = {
   all: ["instance", "admins"] as const,
 };
 
+const instanceUserAccessKeys = {
+  detail: (userId: string) => ["instance", "user-access", userId] as const,
+};
+
+const RAIL_LABEL_KEYS: Record<RailSpaceId, "work" | "docs" | "team" | "chat" | "autopilots" | "accounting"> = {
+  work: "work",
+  docs: "docs",
+  team: "team",
+  chat: "chat",
+  autopilots: "autopilots",
+  accounting: "accounting",
+};
+
+const GROUP_LABEL_KEYS: Record<SettingsMenuGroupId, "personal" | "workspace" | "issues" | "connections" | "tools" | "rag" | "user_management" | "device"> = {
+  personal: "personal",
+  workspace: "workspace",
+  issues: "issues",
+  connections: "connections",
+  tools: "tools",
+  rag: "rag",
+  account: "user_management",
+  device: "device",
+};
+
+function menuConfigForAccess(access: InstanceUserAccess, userId: string, workspaceId: string): AccountMenuConfig {
+  const workspace = access.workspaces.find((item) => item.id === workspaceId);
+  if (!workspace) return defaultAccountMenuConfig();
+  return accountMenuConfigFromSettings(
+    { menu_management: { accounts: { [userId]: workspace.menu } } },
+    userId,
+  );
+}
+
+function menuConfigEqual(left: AccountMenuConfig, right: AccountMenuConfig) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function runtimeName(runtime: InstanceUserAccess["runtimes"][number]) {
+  return runtime.custom_name?.trim() || runtime.name || runtime.provider || "Runtime";
+}
+
 function parseAdminEmails(value: string) {
   return Array.from(new Set(
     value
@@ -57,6 +107,7 @@ function parseAdminEmails(value: string) {
 
 export function InstanceUserManagementTab() {
   const { t } = useT("settings");
+  const { t: tLayout } = useT("layout");
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
@@ -88,6 +139,19 @@ export function InstanceUserManagementTab() {
   const [editDisabled, setEditDisabled] = useState(false);
   const [editLimit, setEditLimit] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editSection, setEditSection] = useState<"profile" | "menus" | "runtimes">("profile");
+  const [menuWorkspaceId, setMenuWorkspaceId] = useState("");
+  const [menuDraft, setMenuDraft] = useState<AccountMenuConfig>(() => defaultAccountMenuConfig());
+  const [menuSaving, setMenuSaving] = useState(false);
+  const [runtimeBusyId, setRuntimeBusyId] = useState<string | null>(null);
+
+  const accessQuery = useQuery({
+    queryKey: editTarget
+      ? instanceUserAccessKeys.detail(editTarget.id)
+      : instanceUserAccessKeys.detail("none"),
+    queryFn: () => api.getInstanceUserAccess(editTarget!.id),
+    enabled: Boolean(editTarget),
+  });
 
   useEffect(() => {
     if (adminsQuery.data) {
@@ -136,6 +200,14 @@ export function InstanceUserManagementTab() {
       editLimitChanged),
   );
 
+  const selectedMenuWorkspace = accessQuery.data?.workspaces.find(
+    (workspace) => workspace.id === menuWorkspaceId,
+  );
+  const savedMenuDraft = editTarget && accessQuery.data
+    ? menuConfigForAccess(accessQuery.data, editTarget.id, menuWorkspaceId)
+    : defaultAccountMenuConfig();
+  const menuDirty = Boolean(selectedMenuWorkspace && !menuConfigEqual(savedMenuDraft, menuDraft));
+
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: instanceUserKeys.all });
     if (wsId) {
@@ -178,7 +250,25 @@ export function InstanceUserManagementTab() {
     setEditPassword("");
     setEditDisabled(user.disabled);
     setEditLimit(user.token_quota.limit === null ? "" : String(user.token_quota.limit));
+    setEditSection("profile");
+    setMenuWorkspaceId("");
+    setMenuDraft(defaultAccountMenuConfig());
   };
+
+  useEffect(() => {
+    const access = accessQuery.data;
+    if (!editTarget || !access) return;
+    setMenuWorkspaceId((current) =>
+      access.workspaces.some((workspace) => workspace.id === current)
+        ? current
+        : access.workspaces[0]?.id ?? "",
+    );
+  }, [accessQuery.data, editTarget]);
+
+  useEffect(() => {
+    if (!editTarget || !accessQuery.data || !menuWorkspaceId) return;
+    setMenuDraft(menuConfigForAccess(accessQuery.data, editTarget.id, menuWorkspaceId));
+  }, [accessQuery.data, editTarget, menuWorkspaceId]);
 
   const isProtectedAccount = (user: InstanceUser) =>
     user.is_instance_admin || user.id === currentUserId;
@@ -238,6 +328,53 @@ export function InstanceUserManagementTab() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveMenu = async () => {
+    if (!editTarget || !menuWorkspaceId || !menuDirty || menuSaving) return;
+    setMenuSaving(true);
+    try {
+      await api.updateInstanceUserMenu(editTarget.id, menuWorkspaceId, menuDraft);
+      await accessQuery.refetch();
+      toast.success(t(($) => $.instance_users.menu_saved));
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : t(($) => $.instance_users.menu_save_failed),
+      );
+    } finally {
+      setMenuSaving(false);
+    }
+  };
+
+  const updateRuntimeAssignment = async (runtimeId: string, assigned: boolean) => {
+    if (!editTarget || runtimeBusyId) return;
+    setRuntimeBusyId(runtimeId);
+    try {
+      const updated = await api.updateInstanceUserRuntimeAccess(editTarget.id, runtimeId, assigned);
+      qc.setQueryData<InstanceUserAccess>(
+        instanceUserAccessKeys.detail(editTarget.id),
+        (current) => current
+          ? {
+              ...current,
+              runtimes: current.runtimes.map((runtime) =>
+                runtime.id === updated.id ? updated : runtime,
+              ),
+            }
+          : current,
+      );
+      toast.success(t(($) => $.instance_users.runtime_saved));
+    } catch (error) {
+      await accessQuery.refetch();
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : t(($) => $.instance_users.runtime_save_failed),
+      );
+    } finally {
+      setRuntimeBusyId(null);
     }
   };
 
@@ -583,124 +720,268 @@ export function InstanceUserManagementTab() {
       <Dialog
         open={Boolean(editTarget)}
         onOpenChange={(open) => {
-          if (!open && !saving) setEditTarget(null);
+          if (!open && !saving && !menuSaving && !runtimeBusyId) setEditTarget(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t(($) => $.instance_users.edit_title)}</DialogTitle>
             <DialogDescription>{t(($) => $.instance_users.edit_description)}</DialogDescription>
           </DialogHeader>
           {editTarget ? (
-            <form className="space-y-4" onSubmit={(event) => void updateUser(event)}>
-              <div className="space-y-1.5">
-                <Label htmlFor="instance-user-edit-name">
-                  {t(($) => $.instance_users.display_name_label)}
-                </Label>
-                <Input
-                  id="instance-user-edit-name"
-                  value={editName}
-                  onChange={(event) => setEditName(event.target.value)}
-                />
+            <div className="space-y-4">
+              <div className="flex gap-1 rounded-lg bg-muted/50 p-1" role="tablist" aria-label={t(($) => $.instance_users.edit_title)}>
+                {([
+                  ["profile", t(($) => $.instance_users.profile_tab)],
+                  ["menus", t(($) => $.instance_users.menu_tab)],
+                  ["runtimes", t(($) => $.instance_users.runtime_tab)],
+                ] as const).map(([section, label]) => (
+                  <Button
+                    key={section}
+                    type="button"
+                    size="sm"
+                    variant={editSection === section ? "secondary" : "ghost"}
+                    className="flex-1"
+                    role="tab"
+                    aria-selected={editSection === section}
+                    onClick={() => setEditSection(section)}
+                  >
+                    {label}
+                  </Button>
+                ))}
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="instance-user-edit-username">
-                  {t(($) => $.instance_users.username_label)}
-                </Label>
-                <Input
-                  id="instance-user-edit-username"
-                  value={editUsername}
-                  disabled={editTarget.is_instance_admin}
-                  onChange={(event) => setEditUsername(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="instance-user-edit-password">
-                  {t(($) => $.instance_users.password_optional)}
-                </Label>
-                <Input
-                  id="instance-user-edit-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={editPassword}
-                  onChange={(event) => setEditPassword(event.target.value)}
-                  placeholder={t(($) => $.instance_users.password_optional_placeholder)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="instance-user-edit-limit">
-                  {t(($) => $.instance_users.token_limit_label)}
-                </Label>
-                <Input
-                  id="instance-user-edit-limit"
-                  inputMode="numeric"
-                  value={editLimit}
-                  onChange={(event) => setEditLimit(event.target.value)}
-                  placeholder={t(($) => $.instance_users.token_limit_placeholder)}
-                  aria-invalid={!parsedEditLimit.valid || editQuotaTooLow}
-                />
-                <p className="text-caption leading-5 text-muted-foreground">
-                  {t(($) => $.instance_users.token_limit_hint)}
-                </p>
-                {!parsedEditLimit.valid ? (
-                  <p role="alert" className="text-caption text-destructive">
-                    {t(($) => $.instance_users.invalid_quota)}
-                  </p>
-                ) : editQuotaTooLow ? (
-                  <p role="alert" className="text-caption text-destructive">
-                    {t(($) => $.instance_users.quota_below_allocated, {
-                      allocated: formatTokens(editTarget.token_quota.allocated),
-                    })}
-                  </p>
-                ) : null}
-              </div>
-              {editTarget.memberships.length > 0 ? (
-                <div className="space-y-1.5">
-                  <p className="text-caption font-medium">{t(($) => $.instance_users.workspaces_label)}</p>
-                  <p className="text-caption leading-5 text-muted-foreground">
-                    {editTarget.memberships.map((membership) =>
-                      `${membership.workspace_name} · ${t(($) => $.members.roles[membership.role].label)}`
-                    ).join(" / ")}
-                  </p>
+
+              {editSection === "profile" ? (
+                <form className="space-y-4" onSubmit={(event) => void updateUser(event)}>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="instance-user-edit-name">
+                      {t(($) => $.instance_users.display_name_label)}
+                    </Label>
+                    <Input
+                      id="instance-user-edit-name"
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="instance-user-edit-username">
+                      {t(($) => $.instance_users.username_label)}
+                    </Label>
+                    <Input
+                      id="instance-user-edit-username"
+                      value={editUsername}
+                      disabled={editTarget.is_instance_admin}
+                      onChange={(event) => setEditUsername(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="instance-user-edit-password">
+                      {t(($) => $.instance_users.password_optional)}
+                    </Label>
+                    <Input
+                      id="instance-user-edit-password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={editPassword}
+                      onChange={(event) => setEditPassword(event.target.value)}
+                      placeholder={t(($) => $.instance_users.password_optional_placeholder)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="instance-user-edit-limit">
+                      {t(($) => $.instance_users.token_limit_label)}
+                    </Label>
+                    <Input
+                      id="instance-user-edit-limit"
+                      inputMode="numeric"
+                      value={editLimit}
+                      onChange={(event) => setEditLimit(event.target.value)}
+                      placeholder={t(($) => $.instance_users.token_limit_placeholder)}
+                      aria-invalid={!parsedEditLimit.valid || editQuotaTooLow}
+                    />
+                    <p className="text-caption leading-5 text-muted-foreground">
+                      {t(($) => $.instance_users.token_limit_hint)}
+                    </p>
+                    {!parsedEditLimit.valid ? (
+                      <p role="alert" className="text-caption text-destructive">
+                        {t(($) => $.instance_users.invalid_quota)}
+                      </p>
+                    ) : editQuotaTooLow ? (
+                      <p role="alert" className="text-caption text-destructive">
+                        {t(($) => $.instance_users.quota_below_allocated, {
+                          allocated: formatTokens(editTarget.token_quota.allocated),
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
+                  {editTarget.memberships.length > 0 ? (
+                    <div className="space-y-1.5">
+                      <p className="text-caption font-medium">{t(($) => $.instance_users.workspaces_label)}</p>
+                      <p className="text-caption leading-5 text-muted-foreground">
+                        {editTarget.memberships.map((membership) =>
+                          `${membership.workspace_name} · ${t(($) => $.members.roles[membership.role].label)}`
+                        ).join(" / ")}
+                      </p>
+                    </div>
+                  ) : null}
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="instance-user-edit-disabled"
+                      checked={editDisabled}
+                      disabled={editTarget.is_instance_admin || editTarget.id === currentUserId}
+                      onCheckedChange={(checked) => setEditDisabled(checked === true)}
+                    />
+                    <Label
+                      htmlFor="instance-user-edit-disabled"
+                      className="cursor-pointer text-caption font-normal"
+                    >
+                      {t(($) => $.instance_users.disabled_badge)}
+                    </Label>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setEditTarget(null)}
+                      disabled={saving}
+                    >
+                      {t(($) => $.instance_users.cancel)}
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={
+                        saving ||
+                        !editDirty ||
+                        !parsedEditLimit.valid ||
+                        editQuotaTooLow
+                      }
+                    >
+                      {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                      {saving ? t(($) => $.instance_users.saving) : t(($) => $.instance_users.save)}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              ) : editSection === "menus" ? (
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-body font-medium">{t(($) => $.instance_users.menu_section_title)}</p>
+                    <p className="mt-1 text-caption leading-5 text-muted-foreground">
+                      {t(($) => $.instance_users.menu_section_description)}
+                    </p>
+                  </div>
+                  {accessQuery.isLoading ? (
+                    <div className="flex items-center gap-2 py-8 text-caption text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                      {t(($) => $.instance_users.loading)}
+                    </div>
+                  ) : accessQuery.data?.workspaces.length ? (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="instance-user-menu-workspace">{t(($) => $.instance_users.menu_workspace_label)}</Label>
+                        <select
+                          id="instance-user-menu-workspace"
+                          value={menuWorkspaceId}
+                          onChange={(event) => setMenuWorkspaceId(event.target.value)}
+                          className="h-9 w-full rounded-input border border-input bg-transparent px-2.5 text-body outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          {accessQuery.data.workspaces.map((workspace) => (
+                            <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <SettingsCard>
+                        {RAIL_SPACES.map((id) => (
+                          <div key={id} className="flex items-center justify-between gap-4 border-b border-surface-border px-4 py-3 last:border-b-0">
+                            <div>
+                              <p className="text-body">{tLayout(($) => $.rail[RAIL_LABEL_KEYS[id]])}</p>
+                              <p className="text-caption text-muted-foreground">{t(($) => $.instance_users.menu_available_description)}</p>
+                            </div>
+                            <Switch
+                              checked={menuDraft.rail[id]}
+                              onCheckedChange={(checked) => setMenuDraft((current) => ({ ...current, rail: { ...current.rail, [id]: checked === true } }))}
+                              aria-label={tLayout(($) => $.rail[RAIL_LABEL_KEYS[id]])}
+                            />
+                          </div>
+                        ))}
+                      </SettingsCard>
+                      <SettingsCard>
+                        {SETTINGS_MENU_GROUPS.map((id) => (
+                          <div key={id} className="flex items-center justify-between gap-4 border-b border-surface-border px-4 py-3 last:border-b-0">
+                            <div>
+                              <p className="text-body">{t(($) => $.page.groups[GROUP_LABEL_KEYS[id]])}</p>
+                              <p className="text-caption text-muted-foreground">{t(($) => $.instance_users.menu_available_description)}</p>
+                            </div>
+                            <Switch
+                              checked={id === "account" && (selectedMenuWorkspace?.role === "owner" || selectedMenuWorkspace?.role === "admin") ? true : menuDraft.settingsGroups[id]}
+                              onCheckedChange={(checked) => setMenuDraft((current) => ({ ...current, settingsGroups: { ...current.settingsGroups, [id]: checked === true } }))}
+                              aria-label={t(($) => $.page.groups[GROUP_LABEL_KEYS[id]])}
+                              disabled={id === "account" && (selectedMenuWorkspace?.role === "owner" || selectedMenuWorkspace?.role === "admin")}
+                            />
+                          </div>
+                        ))}
+                      </SettingsCard>
+                      <DialogFooter>
+                        <Button type="button" variant="ghost" onClick={() => setMenuDraft(defaultAccountMenuConfig())} disabled={!menuDirty || menuSaving}>
+                          <RotateCcw className="size-4" aria-hidden="true" />
+                          {t(($) => $.instance_users.menu_reset)}
+                        </Button>
+                        <Button type="button" onClick={() => void saveMenu()} disabled={!menuDirty || menuSaving}>
+                          {menuSaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+                          {menuSaving ? t(($) => $.instance_users.saving) : t(($) => $.instance_users.menu_save)}
+                        </Button>
+                      </DialogFooter>
+                    </>
+                  ) : (
+                    <p className="py-8 text-caption text-muted-foreground">{t(($) => $.instance_users.menu_no_workspaces)}</p>
+                  )}
                 </div>
-              ) : null}
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="instance-user-edit-disabled"
-                  checked={editDisabled}
-                  disabled={editTarget.is_instance_admin || editTarget.id === currentUserId}
-                  onCheckedChange={(checked) => setEditDisabled(checked === true)}
-                />
-                <Label
-                  htmlFor="instance-user-edit-disabled"
-                  className="cursor-pointer text-caption font-normal"
-                >
-                  {t(($) => $.instance_users.disabled_badge)}
-                </Label>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setEditTarget(null)}
-                  disabled={saving}
-                >
-                  {t(($) => $.instance_users.cancel)}
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={
-                    saving ||
-                    !editDirty ||
-                    !parsedEditLimit.valid ||
-                    editQuotaTooLow
-                  }
-                >
-                  {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                  {saving ? t(($) => $.instance_users.saving) : t(($) => $.instance_users.save)}
-                </Button>
-              </DialogFooter>
-            </form>
+              ) : (
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-body font-medium">{t(($) => $.instance_users.runtime_section_title)}</p>
+                    <p className="mt-1 text-caption leading-5 text-muted-foreground">
+                      {t(($) => $.instance_users.runtime_section_description)}
+                    </p>
+                  </div>
+                  {accessQuery.isLoading ? (
+                    <div className="flex items-center gap-2 py-8 text-caption text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                      {t(($) => $.instance_users.runtime_loading)}
+                    </div>
+                  ) : accessQuery.data?.runtimes.length ? (
+                    <SettingsCard>
+                      {accessQuery.data.runtimes.map((runtime) => {
+                        const isOwner = runtime.owner_id === editTarget.id;
+                        const isPublic = runtime.visibility === "public";
+                        return (
+                          <div key={runtime.id} className="flex items-center gap-3 border-b border-surface-border px-4 py-3 last:border-b-0">
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-body font-medium">{runtimeName(runtime)}</p>
+                              <p className="truncate text-caption text-muted-foreground">
+                                {runtime.workspace_name}
+                                {isOwner ? ` · ${t(($) => $.instance_users.runtime_owner)}` : ""}
+                              </p>
+                              <p className="text-micro text-muted-foreground">
+                                {isPublic ? t(($) => $.instance_users.runtime_public) : runtime.assigned ? t(($) => $.instance_users.runtime_assigned) : t(($) => $.instance_users.runtime_unassigned)}
+                              </p>
+                            </div>
+                            <Switch
+                              checked={runtime.assigned}
+                              disabled={isOwner || isPublic || runtimeBusyId === runtime.id}
+                              onCheckedChange={(checked) => void updateRuntimeAssignment(runtime.id, checked === true)}
+                              aria-label={runtimeName(runtime)}
+                              title={isOwner ? t(($) => $.instance_users.runtime_owner_locked) : undefined}
+                            />
+                          </div>
+                        );
+                      })}
+                    </SettingsCard>
+                  ) : (
+                    <p className="py-8 text-caption text-muted-foreground">{t(($) => $.instance_users.runtime_empty)}</p>
+                  )}
+                </div>
+              )}
+            </div>
           ) : null}
         </DialogContent>
       </Dialog>

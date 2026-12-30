@@ -126,6 +126,8 @@ import type {
   MemberWithUser,
   MemberTokenQuota,
   InstanceUser,
+  InstanceUserAccess,
+  InstanceUserMenuConfig,
   InstanceAdminSettings,
   CreateInstanceUserRequest,
   UpdateInstanceUserRequest,
@@ -742,6 +744,8 @@ import {
   MemberWithUserSchema,
   InstanceUserListSchema,
   InstanceUserSchema,
+  InstanceUserAccessSchema,
+  InstanceUserRuntimeAccessSchema,
   InstanceAdminSettingsSchema,
   EMPTY_SHARE_LINK,
   EMPTY_SHARE_LINK_INFO,
@@ -4903,6 +4907,74 @@ export class ApiClient {
       token_quota: { limit: data.token_limit ?? null, used: 0, allocated: 0 },
       memberships: [],
     }, { endpoint: "PATCH /api/instance/users/{userId}" });
+  }
+
+  async getInstanceUserAccess(userId: string): Promise<InstanceUserAccess> {
+    const raw = await this.fetch<unknown>(
+      `/api/instance/users/${encodeURIComponent(userId)}/access`,
+    );
+    return parseWithFallback(
+      raw,
+      InstanceUserAccessSchema,
+      { user_id: userId, workspaces: [], runtimes: [] },
+      { endpoint: "GET /api/instance/users/{userId}/access" },
+    );
+  }
+
+  async updateInstanceUserMenu(
+    userId: string,
+    workspaceId: string,
+    menu: InstanceUserMenuConfig,
+  ): Promise<void> {
+    await this.fetch(
+      `/api/instance/users/${encodeURIComponent(userId)}/menu`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ workspace_id: workspaceId, menu }),
+      },
+    );
+  }
+
+  async updateInstanceUserRuntimeAccess(
+    userId: string,
+    runtimeId: string,
+    assigned: boolean,
+  ): Promise<InstanceUserAccess["runtimes"][number]> {
+    const raw = await this.fetch<unknown>(
+      `/api/instance/users/${encodeURIComponent(userId)}/runtime-access`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ runtime_id: runtimeId, assigned }),
+      },
+    );
+    return parseWithFallback(
+      raw,
+      InstanceUserRuntimeAccessSchema,
+      {
+        id: runtimeId,
+        workspace_id: "",
+        daemon_id: null,
+        name: "",
+        custom_name: null,
+        runtime_mode: "local",
+        provider: "",
+        launch_header: "",
+        status: "offline",
+        device_info: "",
+        metadata: {},
+        owner_id: null,
+        visibility: "private",
+        shared_with: [],
+        profile_id: null,
+        max_concurrent_tasks: null,
+        last_seen_at: null,
+        created_at: "",
+        updated_at: "",
+        workspace_name: "",
+        assigned,
+      },
+      { endpoint: "PUT /api/instance/users/{userId}/runtime-access" },
+    );
   }
 
   async setInstanceUserTokenQuota(

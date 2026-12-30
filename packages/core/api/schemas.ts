@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizeIssueStatusCategory } from "../issues/config/status";
+import { AgentRuntimeSchema } from "../runtimes/schema";
 import type {
   BatchAgentEnvResult,
   BatchAgentEnvStatus,
@@ -5763,6 +5764,28 @@ export const InstanceUserSchema = z.object({
 }).loose();
 
 export const InstanceUserListSchema = z.array(InstanceUserSchema);
+
+const InstanceUserMenuConfigSchema = z.object({
+  rail: z.record(z.string(), z.boolean()).default({}),
+  settingsGroups: z.record(z.string(), z.boolean()).default({}),
+}).loose();
+
+export const InstanceUserRuntimeAccessSchema = AgentRuntimeSchema.extend({
+  workspace_name: z.string().default(""),
+  assigned: z.boolean().default(false),
+}).loose();
+
+export const InstanceUserAccessSchema = z.object({
+  user_id: z.string().default(""),
+  workspaces: z.array(z.object({
+    id: z.string(),
+    name: z.string().default(""),
+    slug: z.string().default(""),
+    role: z.string().default("member"),
+    menu: InstanceUserMenuConfigSchema.default({ rail: {}, settingsGroups: {} }),
+  }).loose()).default([]),
+  runtimes: z.array(InstanceUserRuntimeAccessSchema).default([]),
+}).loose();
 
 export const InstanceAdminSettingsSchema = z.object({
   admin_emails: z.array(z.string()).default([]),

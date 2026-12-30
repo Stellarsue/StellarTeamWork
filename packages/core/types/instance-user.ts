@@ -1,5 +1,6 @@
 import type { MemberRole } from "./workspace";
 import type { UserTokenQuota } from "./workspace";
+import type { AgentRuntime } from "./agent";
 
 export interface InstanceUserMembership {
   workspace_id: string;
@@ -35,6 +36,30 @@ export interface UpdateInstanceUserRequest {
   password?: string;
   disabled?: boolean;
   token_limit?: number | null;
+}
+
+export interface InstanceUserMenuConfig {
+  rail: Record<string, boolean>;
+  settingsGroups: Record<string, boolean>;
+}
+
+export interface InstanceUserWorkspaceAccess {
+  id: string;
+  name: string;
+  slug: string;
+  role: MemberRole;
+  menu: InstanceUserMenuConfig;
+}
+
+export interface InstanceUserRuntimeAccess extends AgentRuntime {
+  workspace_name: string;
+  assigned: boolean;
+}
+
+export interface InstanceUserAccess {
+  user_id: string;
+  workspaces: InstanceUserWorkspaceAccess[];
+  runtimes: InstanceUserRuntimeAccess[];
 }
 
 export interface InstanceAdminSettings {
