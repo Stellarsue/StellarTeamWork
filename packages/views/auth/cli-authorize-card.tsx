@@ -9,6 +9,8 @@ import {
   CardContent,
 } from "@multica/ui/components/ui/card";
 import { Button } from "@multica/ui/components/ui/button";
+import { Loader2 } from "@multica/ui/icons";
+import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
 import { formatCliCallbackHost } from "./cli-callback";
 
@@ -41,16 +43,18 @@ export function CliAuthorizeCard({
 
   const sections = (
     <div className="flex flex-col gap-4">
-      <CardHeader className="text-center">
+      <CardHeader
+        className={cn("text-center", embedded && "items-center gap-1.5 p-0")}
+      >
         {logo && <div className="mx-auto mb-4">{logo}</div>}
-        <CardTitle className="text-display-sm">
+        <CardTitle className="text-display-sm font-semibold">
           {t(($) => $.cli.title)}
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-pretty">
           {t(($) => $.cli.description, { email })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className={cn("flex flex-col gap-3", embedded && "p-0")}>
         <div className="rounded-lg border bg-muted/50 px-3.5 py-2.5 text-center">
           <p className="text-caption text-muted-foreground">
             {t(($) => $.cli.callback_host_label)}
@@ -68,14 +72,22 @@ export function CliAuthorizeCard({
         <Button
           onClick={onAuthorize}
           disabled={loading}
-          className="w-full"
+          variant="brand"
+          className="h-11 w-full rounded-xl text-body font-medium"
           size="lg"
         >
-          {loading ? t(($) => $.cli.authorizing) : t(($) => $.cli.authorize)}
+          {loading ? (
+            <>
+              <Loader2 className="animate-spin motion-reduce:animate-none" />
+              {t(($) => $.cli.authorizing)}
+            </>
+          ) : (
+            t(($) => $.cli.authorize)
+          )}
         </Button>
         <Button
           variant="ghost"
-          className="w-full"
+          className="h-9 w-full rounded-xl text-body text-muted-foreground hover:text-foreground"
           disabled={loading}
           onClick={onSecondaryAction}
         >

@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
@@ -12,19 +19,31 @@ import {
   CardContent,
   CardFooter,
 } from "@multica/ui/components/ui/card";
-import { Alert, AlertDescription } from "@multica/ui/components/ui/alert";
 import { AnimatedHeight } from "@multica/ui/components/ui/animated-height";
 import { Input } from "@multica/ui/components/ui/input";
 import { Button } from "@multica/ui/components/ui/button";
 import { Label } from "@multica/ui/components/ui/label";
 import { BorderBeam } from "@multica/ui/components/common/border-beam";
+import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 import { MulticaBleedMark, MulticaStarRow } from "@multica/ui/components/common/multica-graphics";
+import { MulticaWordmark } from "@multica/ui/components/common/multica-wordmark";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@multica/ui/components/ui/input-otp";
+import {
+  ArrowLeft,
+  CircleAlert,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  User as UserIcon,
+} from "@multica/ui/icons";
 import { UI_EASE_OUT, UI_MOTION_DURATION } from "@multica/ui/lib/motion";
+import { cn } from "@multica/ui/lib/utils";
 import { useAuthStore } from "@multica/core/auth";
 import { useConfigStore } from "@multica/core/config";
 import { workspaceKeys } from "@multica/core/workspace/queries";
@@ -48,6 +67,12 @@ const TERMS_URL = "https://multica.ai/terms";
 const PRIVACY_URL = "https://multica.ai/privacy";
 const OTP_ERROR_CLEAR_DELAY_MS = 260;
 
+const PRIMARY_BUTTON_CLASS = "h-11 w-full rounded-xl text-body font-medium";
+const SECONDARY_BUTTON_CLASS =
+  "h-11 w-full rounded-xl border-input/80 bg-surface text-body font-medium shadow-surface hover:border-brand/30 hover:bg-surface-hover dark:bg-surface/50 dark:hover:bg-surface-hover";
+const GHOST_BUTTON_CLASS =
+  "h-9 w-full rounded-xl text-body text-muted-foreground hover:text-foreground";
+
 // Types
 
 interface GoogleAuthConfig {
@@ -65,7 +90,7 @@ interface CliCallbackConfig {
 }
 
 interface LoginPageProps {
-  /** Logo element rendered above the title */
+  /** Brand mark rendered above the card; defaults to the Multica lockup. */
   logo?: ReactNode;
   /** Called after successful login. The workspace list is seeded into React
    *  Query before this fires, so the caller can compute a destination URL. */
@@ -109,6 +134,7 @@ export function LoginPage({
   const [otpShakeKey, setOtpShakeKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
   const [existingUser, setExistingUser] = useState<User | null>(null);
   const otpInputRef = useRef<HTMLInputElement>(null);
   const otpClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -402,10 +428,17 @@ export function LoginPage({
         ? "code"
         : "email";
 
+  useEffect(() => {
+    setShowPassword(false);
+  }, [activeStep]);
+
   return (
-    <div className="relative isolate flex min-h-svh flex-col items-center justify-center gap-6 overflow-hidden bg-background px-4 py-8">
-      <LoginAtmosphere />
-      <Card className="relative z-10 w-full max-w-sm py-0" data-slot="login-card">
+    <LoginShell>
+      <LoginBrand logo={logo} />
+      <Card
+        className="relative z-10 w-full rounded-2xl border-surface-border/80 bg-surface/85 py-0 shadow-floating backdrop-blur-xl"
+        data-slot="login-card"
+      >
         <AnimatedHeight>
           <motion.div
             key={activeStep}
@@ -418,12 +451,11 @@ export function LoginPage({
                 ? { duration: 0 }
                 : { duration: UI_MOTION_DURATION.fast, ease: UI_EASE_OUT }
             }
-            className="flex flex-col gap-4 pt-4 pb-4 has-data-[slot=card-footer]:pb-0"
+            className="flex flex-col gap-5 px-6 pb-6 pt-7 sm:px-7 sm:pb-7"
           >
             {activeStep === "cli_confirm" && existingUser && cliCallback ? (
               <CliAuthorizeCard
                 embedded
-                logo={logo}
                 email={existingUser.email}
                 callbackUrl={cliCallback.url}
                 loading={loading}
@@ -440,60 +472,78 @@ export function LoginPage({
               />
             ) : activeStep === "register" ? (
               <>
-                <CardHeader className="text-center">
-                  {logo && <div className="mx-auto mb-4">{logo}</div>}
-                  <CardTitle className="text-display-sm">
+                <CardHeader className="items-center gap-1.5 p-0 text-center">
+                  <CardTitle className="text-display-sm font-semibold">
                     {t(($) => $.register.title)}
                   </CardTitle>
-                  <CardDescription>{t(($) => $.register.description)}</CardDescription>
+                  <CardDescription className="text-pretty">
+                    {t(($) => $.register.description)}
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="p-0">
                   <form id="password-signup-form" onSubmit={handlePasswordSignup} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-username">{t(($) => $.common.username)}</Label>
-                      <Input
-                        id="signup-username"
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        autoFocus
-                        autoComplete="username"
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-password">{t(($) => $.common.password)}</Label>
-                      <Input
-                        id="signup-password"
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="new-password"
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-confirm-password">{t(($) => $.common.confirm_password)}</Label>
-                      <Input
-                        id="signup-confirm-password"
-                        type="password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        autoComplete="new-password"
-                        required
-                      />
-                    </div>
-                    {error && <p role="alert" className="text-body text-destructive">{error}</p>}
+                    <AuthField
+                      id="signup-username"
+                      label={t(($) => $.common.username)}
+                      icon={<UserIcon />}
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      autoFocus
+                      autoComplete="username"
+                      required
+                    />
+                    <AuthField
+                      id="signup-password"
+                      label={t(($) => $.common.password)}
+                      icon={<Lock />}
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="new-password"
+                      required
+                      trailing={
+                        <PasswordToggle
+                          visible={showPassword}
+                          onToggle={() => setShowPassword((v) => !v)}
+                        />
+                      }
+                    />
+                    <AuthField
+                      id="signup-confirm-password"
+                      label={t(($) => $.common.confirm_password)}
+                      icon={<Lock />}
+                      type={showPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      autoComplete="new-password"
+                      required
+                    />
+                    {error && <AuthError>{error}</AuthError>}
                   </form>
                 </CardContent>
-                <CardFooter className="flex flex-col gap-3">
-                  <Button type="submit" form="password-signup-form" className="w-full" size="lg" disabled={!username || !password || !confirmPassword || loading}>
-                    {loading ? t(($) => $.register.registering) : t(($) => $.register.submit)}
+                <CardFooter className="flex flex-col gap-1.5 border-t-0 bg-transparent p-0">
+                  <Button
+                    type="submit"
+                    form="password-signup-form"
+                    variant="brand"
+                    className={PRIMARY_BUTTON_CLASS}
+                    size="lg"
+                    disabled={!username || !password || !confirmPassword || loading}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="animate-spin motion-reduce:animate-none" />
+                        {t(($) => $.register.registering)}
+                      </>
+                    ) : (
+                      t(($) => $.register.submit)
+                    )}
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    className="w-full"
+                    className={GHOST_BUTTON_CLASS}
                     onClick={() => {
                       setError("");
                       setConfirmPassword("");
@@ -508,50 +558,69 @@ export function LoginPage({
               </>
             ) : activeStep === "password" ? (
               <>
-                <CardHeader className="text-center">
-                  {logo && <div className="mx-auto mb-4">{logo}</div>}
-                  <CardTitle className="text-display-sm">
+                <CardHeader className="items-center gap-1.5 p-0 text-center">
+                  <CardTitle className="text-display-sm font-semibold">
                     {t(($) => $.signin.title)}
                   </CardTitle>
-                  <CardDescription>{t(($) => $.signin.password_description)}</CardDescription>
+                  <CardDescription className="text-pretty">
+                    {t(($) => $.signin.password_description)}
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="p-0">
                   <form id="password-login-form" onSubmit={handlePasswordLogin} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-username">{t(($) => $.common.username)}</Label>
-                      <Input
-                        id="login-username"
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        autoFocus
-                        autoComplete="username"
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="login-password">{t(($) => $.common.password)}</Label>
-                      <Input
-                        id="login-password"
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="current-password"
-                        required
-                      />
-                    </div>
-                    {error && <p role="alert" className="text-body text-destructive">{error}</p>}
+                    <AuthField
+                      id="login-username"
+                      label={t(($) => $.common.username)}
+                      icon={<UserIcon />}
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      autoFocus
+                      autoComplete="username"
+                      required
+                    />
+                    <AuthField
+                      id="login-password"
+                      label={t(($) => $.common.password)}
+                      icon={<Lock />}
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="current-password"
+                      required
+                      trailing={
+                        <PasswordToggle
+                          visible={showPassword}
+                          onToggle={() => setShowPassword((v) => !v)}
+                        />
+                      }
+                    />
+                    {error && <AuthError>{error}</AuthError>}
                   </form>
                 </CardContent>
-                <CardFooter className="flex flex-col gap-3">
-                  <Button type="submit" form="password-login-form" className="w-full" size="lg" disabled={!username || !password || loading}>
-                    {loading ? t(($) => $.signin.signing_in) : t(($) => $.signin.login)}
+                <CardFooter className="flex flex-col gap-1.5 border-t-0 bg-transparent p-0">
+                  <Button
+                    type="submit"
+                    form="password-login-form"
+                    variant="brand"
+                    className={PRIMARY_BUTTON_CLASS}
+                    size="lg"
+                    disabled={!username || !password || loading}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="animate-spin motion-reduce:animate-none" />
+                        {t(($) => $.signin.signing_in)}
+                      </>
+                    ) : (
+                      t(($) => $.signin.login)
+                    )}
                   </Button>
                   {allowSignup && !cliCallback && (
                     <Button
                       type="button"
                       variant="ghost"
-                      className="w-full"
+                      className={GHOST_BUTTON_CLASS}
                       onClick={() => {
                         setError("");
                         setUsername("");
@@ -567,21 +636,21 @@ export function LoginPage({
               </>
             ) : activeStep === "code" ? (
               <>
-                <CardHeader className="text-center">
-                  {logo && <div className="mx-auto mb-4">{logo}</div>}
-                  <CardTitle className="text-display-sm">
+                <CardHeader className="items-center gap-1.5 p-0 text-center">
+                  <CardTitle className="text-display-sm font-semibold">
                     {t(($) => $.verify.title)}
                   </CardTitle>
-                  <CardDescription>
+                  <CardDescription className="text-pretty">
                     {t(($) => $.verify.description, { email })}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col items-center gap-4">
+                <CardContent className="flex flex-col items-center gap-4 p-0">
                   <InputOTP
                     ref={otpInputRef}
                     autoFocus
                     maxLength={6}
                     value={code}
+                    containerClassName="w-full"
                     aria-invalid={Boolean(error)}
                     invalidShakeKey={otpShakeKey}
                     onChange={(value) => {
@@ -592,29 +661,23 @@ export function LoginPage({
                     }}
                     disabled={loading}
                   >
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
+                    <InputOTPGroup className="grid w-full grid-cols-6 gap-1.5 has-aria-invalid:border-transparent has-aria-invalid:ring-0 sm:gap-2">
+                      {Array.from({ length: 6 }, (_, index) => (
+                        <InputOTPSlot
+                          key={index}
+                          index={index}
+                          className="h-12 w-full rounded-xl border border-input/80 bg-surface/60 text-title-sm font-medium first:rounded-l-xl first:border-l last:rounded-r-xl data-[active=true]:border-brand/60 data-[active=true]:ring-brand/20 dark:bg-surface/40"
+                        />
+                      ))}
                     </InputOTPGroup>
                   </InputOTP>
-                  {error && (
-                    <p
-                      role="alert"
-                      className="text-center text-body text-destructive"
-                    >
-                      {error}
-                    </p>
-                  )}
+                  {error && <AuthError>{error}</AuthError>}
                   <div className="flex items-center gap-2 text-body text-muted-foreground">
                     <button
                       type="button"
                       onClick={handleResend}
                       disabled={cooldown > 0}
-                      className="tabular-nums text-primary underline-offset-4 hover:underline disabled:text-muted-foreground disabled:no-underline disabled:cursor-not-allowed"
+                      className="tabular-nums font-medium text-brand underline-offset-4 transition-colors hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
                     >
                       {cooldown > 0
                         ? t(($) => $.verify.resend_cooldown, { seconds: cooldown })
@@ -622,11 +685,11 @@ export function LoginPage({
                     </button>
                   </div>
                 </CardContent>
-                <CardFooter>
+                <CardFooter className="flex flex-col border-t-0 bg-transparent p-0">
                   <Button
                     type="button"
                     variant="ghost"
-                    className="w-full"
+                    className={GHOST_BUTTON_CLASS}
                     onClick={() => {
                       cancelPendingOtpClear();
                       setStep("email");
@@ -634,71 +697,73 @@ export function LoginPage({
                       setError("");
                     }}
                   >
+                    <ArrowLeft />
                     {t(($) => $.common.back)}
                   </Button>
                 </CardFooter>
               </>
             ) : (
               <>
-                <CardHeader className="text-center">
-                  {logo && <div className="mx-auto mb-4">{logo}</div>}
-                  <CardTitle className="text-display-sm">
+                <CardHeader className="items-center gap-1.5 p-0 text-center">
+                  <CardTitle className="text-display-sm font-semibold">
                     {t(($) => $.signin.title)}
                   </CardTitle>
-                  <CardDescription>
+                  <CardDescription className="text-pretty">
                     {t(($) => $.signin.description)}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="flex flex-col gap-4 p-0">
                   {sessionExpired && (
-                    <Alert>
-                      <AlertDescription>
-                        {accessNotAllowed
-                          ? t(($) => $.errors.access_not_allowed)
-                          : t(($) => $.errors.session_expired)}
-                      </AlertDescription>
-                    </Alert>
+                    <AuthNotice>
+                      {accessNotAllowed
+                        ? t(($) => $.errors.access_not_allowed)
+                        : t(($) => $.errors.session_expired)}
+                    </AuthNotice>
                   )}
                   <form id="login-form" onSubmit={handleSendCode} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-email">{t(($) => $.common.email)}</Label>
-                      <Input
-                        id="login-email"
-                        type="email"
-                        placeholder={t(($) => $.common.email_placeholder)}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        autoFocus
-                        required
-                      />
-                    </div>
-                    {error && (
-                      <p role="alert" className="text-body text-destructive">{error}</p>
-                    )}
+                    <AuthField
+                      id="login-email"
+                      label={t(($) => $.common.email)}
+                      icon={<Mail />}
+                      type="email"
+                      placeholder={t(($) => $.common.email_placeholder)}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoFocus
+                      autoComplete="email"
+                      required
+                    />
+                    {error && <AuthError>{error}</AuthError>}
                   </form>
                 </CardContent>
-                <CardFooter className="flex flex-col gap-3">
+                <CardFooter className="flex flex-col gap-2 border-t-0 bg-transparent p-0">
                   <Button
                     type="submit"
                     form="login-form"
-                    className="w-full"
+                    variant="brand"
+                    className={PRIMARY_BUTTON_CLASS}
                     size="lg"
                     disabled={!email || loading}
                   >
-                    {loading
-                      ? t(($) => $.signin.sending)
-                      : t(($) => $.signin.login)}
+                    {loading ? (
+                      <>
+                        <Loader2 className="animate-spin motion-reduce:animate-none" />
+                        {t(($) => $.signin.sending)}
+                      </>
+                    ) : (
+                      t(($) => $.signin.login)
+                    )}
                   </Button>
                   {(google || onGoogleLogin) && (
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full"
+                      className={SECONDARY_BUTTON_CLASS}
                       size="lg"
                       onClick={handleGoogleLogin}
                       disabled={loading}
                     >
-                      <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+                      <svg className="size-4" viewBox="0 0 24 24" aria-hidden="true">
                         <path
                           d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
                           fill="#4285F4"
@@ -724,7 +789,7 @@ export function LoginPage({
                     <Button
                       type="button"
                       variant="ghost"
-                      className="w-full"
+                      className={GHOST_BUTTON_CLASS}
                       onClick={() => {
                         setError("");
                         setEmail("");
@@ -745,6 +810,118 @@ export function LoginPage({
         <BorderBeam variant="brand" />
       </Card>
       {(activeStep === "email" || activeStep === "register") && hostedService && <TermsConsent />}
+    </LoginShell>
+  );
+}
+
+function LoginShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-4 py-10">
+      <LoginAtmosphere />
+      <div className="relative z-10 flex w-full max-w-[25rem] flex-col items-center gap-5">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function LoginBrand({ logo }: { logo?: ReactNode }) {
+  return (
+    <div
+      className="flex min-h-10 items-center justify-center gap-3"
+      data-slot="login-brand"
+    >
+      {logo ?? (
+        <>
+          <MulticaIcon mode="intro" size={40} />
+          <MulticaWordmark aria-hidden="true" className="h-[22px] text-foreground" />
+        </>
+      )}
+    </div>
+  );
+}
+
+function AuthField({
+  id,
+  label,
+  icon,
+  trailing,
+  className,
+  ...inputProps
+}: ComponentProps<typeof Input> & {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  trailing?: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-label font-medium text-foreground/85">
+        {label}
+      </Label>
+      <div className="group relative">
+        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground transition-colors group-focus-within:text-brand [&_svg]:size-4">
+          {icon}
+        </span>
+        <Input
+          id={id}
+          className={cn(
+            "h-11 rounded-xl border-input/80 bg-surface/60 pl-9 pr-3 hover:border-brand/40 focus-visible:border-brand/60 focus-visible:ring-brand/20 dark:bg-surface/40",
+            trailing && "pr-11",
+            className,
+          )}
+          {...inputProps}
+        />
+        {trailing}
+      </div>
+    </div>
+  );
+}
+
+function PasswordToggle({
+  visible,
+  onToggle,
+}: {
+  visible: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useT("auth");
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={
+        visible
+          ? t(($) => $.common.hide_password)
+          : t(($) => $.common.show_password)
+      }
+      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-inset focus-visible:outline-none"
+    >
+      {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+    </button>
+  );
+}
+
+function AuthError({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="alert"
+      className="flex w-full items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-body text-destructive"
+    >
+      <CircleAlert className="mt-0.5 size-4 shrink-0" />
+      <span className="min-w-0 text-pretty">{children}</span>
+    </div>
+  );
+}
+
+function AuthNotice({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="flex w-full items-start gap-2 rounded-xl border border-warning/25 bg-warning/8 px-3 py-2.5 text-label text-foreground"
+    >
+      <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+      <span className="min-w-0 text-pretty">{children}</span>
     </div>
   );
 }
@@ -757,7 +934,9 @@ function LoginAtmosphere() {
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,color-mix(in_oklch,var(--brand)_12%,transparent),transparent_48%)]" />
-      <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(color-mix(in_oklch,var(--brand)_28%,transparent)_1px,transparent_1px)] [background-size:24px_24px]" />
+      <div className="absolute -left-[18%] top-[16%] size-[34rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand)_10%,transparent),transparent_68%)]" />
+      <div className="absolute -right-[20%] bottom-[8%] size-[38rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand)_8%,transparent),transparent_68%)]" />
+      <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(color-mix(in_oklch,var(--brand)_28%,transparent)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_12%,transparent_78%)]" />
       <div className="absolute left-1/2 top-1/2 size-[min(88vw,48rem)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand/8" />
       <div className="absolute left-1/2 top-1/2 size-[min(64vw,34rem)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand/6" />
       <MulticaBleedMark className="absolute -top-[15rem] left-1/2 size-[34rem] -translate-x-1/2 text-brand/8" />

@@ -345,6 +345,21 @@ describe("LoginPage", () => {
     expect(screen.queryByRole("button", { name: /^continue$/i })).not.toBeInTheDocument();
   });
 
+  it("toggles password visibility from the password field", async () => {
+    configStore.getState().setAuthConfig({ allowSignup: true, passwordLoginEnabled: true });
+    renderWithI18n(<LoginPage onSuccess={onSuccess} />);
+
+    const user = userEvent.setup();
+    const password = screen.getByLabelText(/^password$/i);
+    expect(password).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: /show password/i }));
+    expect(password).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: /hide password/i }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
   it("shows generic error when sendCode throws non-Error", async () => {
     mockSendCode.mockRejectedValueOnce("boom");
     renderWithI18n(<LoginPage onSuccess={onSuccess} />);
