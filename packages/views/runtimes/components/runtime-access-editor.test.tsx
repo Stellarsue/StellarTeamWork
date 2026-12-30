@@ -32,7 +32,12 @@ vi.mock("../../navigation", async (importOriginal) => ({
 
 const MEMBERS = [
   { user_id: "owner", name: "Owner", token_quota: { limit: null, used: 0 } },
-  { user_id: "u1", name: "Alice", token_quota: { limit: 1000, used: 250 } },
+  {
+    user_id: "u1",
+    name: "Alice",
+    token_quota: { limit: 1000, used: 250 },
+    user_token_quota: { limit: 3000, used: 500, allocated: 1000 },
+  },
   { user_id: "u2", name: "Bob", token_quota: { limit: null, used: 40 } },
 ] as unknown as MemberWithUser[];
 
@@ -154,6 +159,19 @@ describe("RuntimeAccessEditor member sharing (MUL-9491)", () => {
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number");
+    expect(screen.getByRole("button", { name: "Save access & quota" })).toBeDisabled();
+  });
+
+  it("blocks a workspace allowance above the user's remaining total quota", async () => {
+    renderEditor(runtime(), true);
+    await waitFor(() => expect(membersButton()).toBeEnabled());
+    fireEvent.click(membersButton());
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Alice" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Alice token limit" }), {
+      target: { value: "4000" },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("remaining allocatable total");
     expect(screen.getByRole("button", { name: "Save access & quota" })).toBeDisabled();
   });
 });

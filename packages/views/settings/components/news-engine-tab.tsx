@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Newspaper, Search } from "@multica/ui/icons";
-import { api, errorCode, type NewsSearchResponse } from "@multica/core/api";
+import { api, errorCode, type NewsEngineConfig, type NewsSearchResponse } from "@multica/core/api";
+import { useCurrentWorkspace } from "@multica/core/paths";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import {
@@ -32,6 +33,16 @@ function formatPublishedAt(value: string, locale: string) {
 
 export function NewsEngineTab() {
   const { t, i18n } = useT("settings");
+  const workspace = useCurrentWorkspace();
+  const workspaceId = workspace?.id ?? "";
+  const [provider, setProvider] = useState("tavily");
+  const [apiKey, setApiKey] = useState("");
+  const [endpoint, setEndpoint] = useState("");
+  const [config, setConfig] = useState<NewsEngineConfig | null>(null);
+  const [configLoading, setConfigLoading] = useState(false);
+  const [configSaving, setConfigSaving] = useState(false);
+  const [configError, setConfigError] = useState("");
+  const [configSaved, setConfigSaved] = useState(false);
   const [query, setQuery] = useState("");
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
@@ -39,6 +50,59 @@ export function NewsEngineTab() {
   const [response, setResponse] = useState<NewsSearchResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    let active = true;
+    setConfigLoading(true);
+    setConfigError("");
+    api.getNewsEngineConfig(workspaceId).then((result) => {
+      if (!active) return;
+      setConfig(result);
+      if (result.provider) setProvider(result.provider);
+      setEndpoint(result.endpoint);
+    }).catch((cause) => {
+      if (active) setConfigError(cause instanceof Error ? cause.message : t(($) => $.news_engine.config_load_failed));
+    }).finally(() => {
+      if (active) setConfigLoading(false);
+    });
+    return () => { active = false; };
+  }, [workspaceId, t]);
+
+  const saveConfig = async () => {
+    if (!workspaceId || configSaving) return;
+    setConfigSaving(true);
+    setConfigError("");
+    setConfigSaved(false);
+    try {
+      const result = await api.updateNewsEngineConfig(workspaceId, { provider, apiKey, endpoint });
+      setConfig(result);
+      setApiKey("");
+      setConfigSaved(true);
+    } catch (cause) {
+      setConfigError(cause instanceof Error ? cause.message : t(($) => $.news_engine.config_save_failed));
+    } finally {
+      setConfigSaving(false);
+    }
+  };
+
+  const clearConfig = async () => {
+    if (!workspaceId || configSaving) return;
+    setConfigSaving(true);
+    setConfigError("");
+    setConfigSaved(false);
+    try {
+      const result = await api.updateNewsEngineConfig(workspaceId, { provider, clear: true });
+      setConfig(result);
+      setApiKey("");
+      setEndpoint("");
+      setConfigSaved(true);
+    } catch (cause) {
+      setConfigError(cause instanceof Error ? cause.message : t(($) => $.news_engine.config_save_failed));
+    } finally {
+      setConfigSaving(false);
+    }
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,6 +136,83 @@ export function NewsEngineTab() {
       description={t(($) => $.news_engine.description)}
       scope="workspace"
     >
+      <SettingsSection
+        title={t(($) => $.news_engine.config_title)}
+        description={t(($) => $.news_engine.config_hint)}
+      >
+        <SettingsCard>
+          <SettingsRow label={t(($) => $.news_engine.provider_label)} size="select">
+            <Select
+              items={[
+                { value: "tavily", label: "Tavily" },
+                { value: "brave", label: "Brave News" },
+                { value: "newsapi", label: "NewsAPI" },
+                { value: "bocha", label: "Bocha" },
+              ]}
+              value={provider}
+              onValueChange={(value) => value && setProvider(value)}
+            >
+              <SelectTrigger className="w-48" aria-label={t(($) => $.news_engine.provider_label)}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="tavily">Tavily</SelectItem>
+                <SelectItem value="brave">Brave News</SelectItem>
+                <SelectItem value="newsapi">NewsAPI</SelectItem>
+                <SelectItem value="bocha">Bocha</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+          <SettingsRow
+            label={t(($) => $.news_engine.api_key_label)}
+            description={config?.apiKeyConfigured ? t(($) => $.news_engine.api_key_configured) : undefined}
+            size="text"
+          >
+            <Input
+              type="password"
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              placeholder={config?.apiKeyConfigured ? t(($) => $.news_engine.api_key_placeholder) : t(($) => $.news_engine.api_key_required)}
+              aria-label={t(($) => $.news_engine.api_key_label)}
+              className="sm:w-96"
+              autoComplete="new-password"
+            />
+          </SettingsRow>
+          <SettingsRow
+            label={t(($) => $.news_engine.endpoint_label)}
+            description={t(($) => $.news_engine.endpoint_hint)}
+            size="text"
+          >
+            <Input
+              value={endpoint}
+              onChange={(event) => setEndpoint(event.target.value)}
+              placeholder={t(($) => $.news_engine.endpoint_placeholder)}
+              aria-label={t(($) => $.news_engine.endpoint_label)}
+              className="sm:w-96"
+              autoComplete="url"
+            />
+          </SettingsRow>
+          {configError ? (
+            <div role="alert" className="border-t border-destructive/20 px-4 py-3 text-body text-destructive">
+              {configError}
+            </div>
+          ) : null}
+          {configSaved ? (
+            <div role="status" className="border-t border-success/20 px-4 py-3 text-body text-success">
+              {t(($) => $.news_engine.config_saved)}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap justify-end gap-2 border-t border-surface-border px-4 py-3.5">
+            <Button type="button" variant="outline" onClick={clearConfig} disabled={configLoading || configSaving || config?.source !== "workspace"}>
+              {t(($) => $.news_engine.config_clear)}
+            </Button>
+            <Button type="button" onClick={saveConfig} disabled={configLoading || configSaving || (!apiKey.trim() && !(config?.source === "workspace" && config.provider === provider))}>
+              {configSaving ? t(($) => $.news_engine.config_saving) : t(($) => $.news_engine.config_save)}
+            </Button>
+          </div>
+        </SettingsCard>
+      </SettingsSection>
+
       <SettingsSection title={t(($) => $.news_engine.search_title)}>
         <SettingsCard>
           <form onSubmit={submit}>

@@ -34,6 +34,26 @@ func memberTokenQuotaResponse(limit pgtype.Int8, used int64) *MemberTokenQuotaRe
 	return response
 }
 
+// decodeTokenLimitValue parses the JSON value used by every quota write
+// endpoint. `null` clears the cap; otherwise the value must be a non-negative
+// integer that survives a round-trip through a browser JSON number.
+func decodeTokenLimitValue(raw json.RawMessage) (*int64, string) {
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil, ""
+	}
+	var value int64
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return nil, "token_limit must be an integer or null"
+	}
+	if value < 0 {
+		return nil, "token_limit must be zero or greater"
+	}
+	if value > maxAccountTokenLimit {
+		return nil, "token_limit is too large"
+	}
+	return &value, ""
+}
+
 // SetAccountTokenQuota updates the workspace-wide token cap for one member.
 // Only owners and admins can call it, and machine credentials are rejected by
 // the RequireHumanActor middleware on this admin route.
@@ -64,21 +84,11 @@ func (h *Handler) SetAccountTokenQuota(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var limit *int64
-	if !bytes.Equal(bytes.TrimSpace(rawLimit), []byte("null")) {
-		var value int64
-		if err := json.Unmarshal(rawLimit, &value); err != nil {
-			writeError(w, http.StatusBadRequest, "token_limit must be an integer or null")
-			return
-		}
-		if value < 0 {
-			writeError(w, http.StatusBadRequest, "token_limit must be zero or greater")
-			return
-		}
-		if value > maxAccountTokenLimit {
-			writeError(w, http.StatusBadRequest, "token_limit is too large")
-			return
-		}
-		limit = &value
+	if decoded, message := decodeTokenLimitValue(rawLimit); message != "" {
+		writeError(w, http.StatusBadRequest, message)
+		return
+	} else {
+		limit = decoded
 	}
 
 	member, err := h.Queries.GetMemberByUserAndWorkspace(r.Context(), db.GetMemberByUserAndWorkspaceParams{
@@ -92,6 +102,36 @@ func (h *Handler) SetAccountTokenQuota(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load account")
 		return
+	}
+
+	if limit != nil {
+		globalQuota, err := h.Queries.GetUserTokenQuota(r.Context(), userID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load account token quota")
+			return
+		}
+		if globalQuota.TokenLimit.Valid {
+			currentLimit, err := h.Queries.GetMemberTokenQuota(r.Context(), db.GetMemberTokenQuotaParams{
+				WorkspaceID: requester.WorkspaceID,
+				UserID:      userID,
+			})
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, "failed to load account token quota")
+				return
+			}
+			otherAllocated := globalQuota.TokenAllocated
+			if currentLimit.TokenLimit.Valid {
+				otherAllocated -= currentLimit.TokenLimit.Int64
+			}
+			remaining := globalQuota.TokenLimit.Int64 - otherAllocated
+			if remaining < 0 {
+				remaining = 0
+			}
+			if *limit > remaining {
+				writeError(w, http.StatusConflict, "workspace token allocation exceeds the user's remaining total quota")
+				return
+			}
+		}
 	}
 
 	var storedLimit pgtype.Int8

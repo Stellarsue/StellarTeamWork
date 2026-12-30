@@ -146,6 +146,7 @@ import type {
   NewsArticle,
   NewsProviderStatus,
   NewsSearchResponse,
+  NewsEngineConfig,
 } from "../types";
 import type { CreateFeedbackResponse } from "../feedback/types";
 
@@ -409,6 +410,28 @@ export const NewsSearchResponseSchema: z.ZodType<NewsSearchResponse> = z.object(
   providers: z.array(NewsProviderStatusSchema).default([]).catch([]),
   total: z.number().int().nonnegative().default(0).catch(0),
 }).loose();
+
+export const NewsEngineConfigSchema: z.ZodType<NewsEngineConfig> = z.object({
+  provider: z.string().default("").catch(""),
+  endpoint: z.string().default("").catch(""),
+  configured: z.boolean().default(false).catch(false),
+  api_key_configured: z.boolean().default(false).catch(false),
+  source: z.enum(["workspace", "environment", ""]).default("").catch(""),
+}).loose().transform((config): NewsEngineConfig => ({
+  provider: config.provider,
+  endpoint: config.endpoint,
+  configured: config.configured,
+  apiKeyConfigured: config.api_key_configured,
+  source: config.source,
+}));
+
+export const EMPTY_NEWS_ENGINE_CONFIG: NewsEngineConfig = {
+  provider: "",
+  endpoint: "",
+  configured: false,
+  apiKeyConfigured: false,
+  source: "",
+};
 
 export const EMPTY_NEWS_SEARCH_RESPONSE: NewsSearchResponse = {
   query: "",
@@ -3852,6 +3875,7 @@ export const UserSchema = z.object({
   star_prompt_starred_at: z.string().nullable().optional().catch(undefined),
   created_at: z.string().default(""),
   updated_at: z.string().default(""),
+  is_instance_admin: z.boolean().optional().default(false),
 }).loose();
 
 export const EMPTY_USER: User = {
@@ -5706,7 +5730,39 @@ export const MemberWithUserSchema = z.object({
     limit: z.number().int().nonnegative().nullable(),
     used: z.number().int().nonnegative(),
   }).optional(),
+  user_token_quota: z.object({
+    limit: z.number().int().nonnegative().nullable(),
+    used: z.number().int().nonnegative(),
+    allocated: z.number().int().nonnegative(),
+  }).optional(),
 }).loose();
+
+const InstanceUserTokenQuotaSchema = z.object({
+  limit: z.number().int().nonnegative().nullable(),
+  used: z.number().int().nonnegative(),
+  allocated: z.number().int().nonnegative(),
+}).loose();
+
+export const InstanceUserSchema = z.object({
+  id: z.string(),
+  name: z.string().default(""),
+  email: z.string().default(""),
+  avatar_url: z.string().nullable().optional().default(null),
+  created_at: z.string().optional().default(""),
+  updated_at: z.string().optional().default(""),
+  disabled: z.boolean().optional().default(false),
+  is_instance_admin: z.boolean().optional().default(false),
+  has_password: z.boolean().optional().default(false),
+  token_quota: InstanceUserTokenQuotaSchema.default({ limit: null, used: 0, allocated: 0 }),
+  memberships: z.array(z.object({
+    workspace_id: z.string(),
+    workspace_name: z.string().default(""),
+    workspace_slug: z.string().default(""),
+    role: z.string().default("member"),
+  }).loose()).optional().default([]),
+}).loose();
+
+export const InstanceUserListSchema = z.array(InstanceUserSchema);
 
 export const JoinShareLinkResponseSchema = z.object({
   member: MemberWithUserSchema,

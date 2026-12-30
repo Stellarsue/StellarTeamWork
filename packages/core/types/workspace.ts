@@ -64,6 +64,8 @@ export interface User {
   name: string;
   email: string;
   avatar_url: string | null;
+  /** True when this deployment's INSTANCE_ADMIN_EMAILS includes this login. */
+  is_instance_admin?: boolean;
   onboarded_at: string | null;
   /**
    * JSONB payload from the server. Typed as `unknown` here so this module
@@ -119,8 +121,12 @@ export interface MemberWithUser {
   avatar_url: string | null;
   /** Workspace account access is blocked while this flag is true. */
   disabled?: boolean;
+  /** This deployment's INSTANCE_ADMIN_EMAILS allows this account to manage all users. */
+  is_instance_admin?: boolean;
   /** Workspace-wide cumulative token quota. Visible to managers and to the account itself. */
   token_quota?: MemberTokenQuota;
+  /** Instance-wide quota and workspace allocations. Visible to managers and to self. */
+  user_token_quota?: UserTokenQuota;
   /** The projects a guest can access. Absent for every other role. */
   project_ids?: string[];
 }
@@ -130,6 +136,15 @@ export interface MemberTokenQuota {
   limit: number | null;
   /** Cumulative tokens used across every agent run in this workspace. */
   used: number;
+}
+
+export interface UserTokenQuota {
+  /** `null` means the deployment has not capped this account. */
+  limit: number | null;
+  /** All-time tokens used across every workspace. */
+  used: number;
+  /** Sum of finite workspace member allowances assigned from this total. */
+  allocated: number;
 }
 
 export interface Invitation {

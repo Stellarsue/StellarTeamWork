@@ -188,6 +188,10 @@ backend:
     # addresses (alice@example.com) or whole domains (*@example.com).
     # Empty = no restriction. Anyone else gets 403 on every API call.
     accessAllowedEmails: ""
+    # Comma-separated exact account logins (emails or local usernames) that
+    # may manage all registered users and instance-wide token quotas.
+    # Empty = the instance user-management page is hidden.
+    instanceAdminEmails: ""
     # Set to "1" or "true" to disable first-party anonymous self-host
     # telemetry collection and delivery.
     doNotTrack: ""

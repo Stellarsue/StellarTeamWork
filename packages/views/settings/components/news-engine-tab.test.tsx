@@ -5,6 +5,8 @@ import { NewsEngineTab } from "./news-engine-tab";
 
 const h = vi.hoisted(() => ({
   searchNews: vi.fn(),
+  getNewsEngineConfig: vi.fn(),
+  updateNewsEngineConfig: vi.fn(),
   errorCode: vi.fn(),
 }));
 
@@ -19,7 +21,16 @@ vi.mock("@multica/core/paths", () => ({
 describe("NewsEngineTab", () => {
   beforeEach(() => {
     h.searchNews.mockReset();
+    h.getNewsEngineConfig.mockReset();
+    h.updateNewsEngineConfig.mockReset();
     h.errorCode.mockReset();
+    h.getNewsEngineConfig.mockResolvedValue({
+      provider: "",
+      endpoint: "",
+      configured: false,
+      apiKeyConfigured: false,
+      source: "",
+    });
     h.searchNews.mockResolvedValue({
       query: "AI",
       articles: [
@@ -72,7 +83,7 @@ describe("NewsEngineTab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search news" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "News search is not configured. Add a provider API key to the server environment and restart the API.",
+      "News search is not configured. A workspace admin can add a provider key in this page.",
     );
   });
 });

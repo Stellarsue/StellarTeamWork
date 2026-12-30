@@ -18,7 +18,7 @@ export type {
   RagSourceDetailResponse,
   RagRetrievalRunDetailResponse,
 } from "./rag";
-export type { NewsArticle, NewsProviderStatus, NewsSearchResponse, NewsSearchRequest } from "./news";
+export type { NewsArticle, NewsProviderStatus, NewsSearchResponse, NewsSearchRequest, NewsEngineConfig } from "./news";
 export type {
   IssueStatusCategory,
   IssueStatusEntry,
@@ -154,6 +154,8 @@ export type {
 } from "./agent";
 export { RUNTIME_PROFILE_PROTOCOL_FAMILIES, RUNTIME_PROFILE_RUNTIME_TYPES } from "./agent";
 export type { Workspace, WorkspaceRepo, WorkspaceMcpServer, Member, MemberRole, User, MemberWithUser, MemberTokenQuota, Invitation, ShareLink, ShareLinkInfo } from "./workspace";
+export type { InstanceUser, InstanceUserMembership, CreateInstanceUserRequest, UpdateInstanceUserRequest } from "./instance-user";
+export type { UserTokenQuota } from "./workspace";
 export type {
   ProjectDevelopmentHistoryConfig,
   ProjectDevelopmentHistoryConversation,

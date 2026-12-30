@@ -401,6 +401,14 @@ func (h *Handler) revokeMember(ctx context.Context, workspaceID, userID, memberI
 	}); err != nil {
 		return empty, err
 	}
+	// The workspace allowance belongs to the membership, not the account.
+	// Release it on removal and on demotion so it stops being counted against
+	// the user's instance-wide total.
+	if err := qtx.DeleteMemberTokenQuota(ctx, db.DeleteMemberTokenQuotaParams{
+		WorkspaceID: workspaceID, UserID: userID,
+	}); err != nil {
+		return empty, err
+	}
 	if demote {
 		if _, err := qtx.UpdateMemberRole(ctx, db.UpdateMemberRoleParams{ID: memberID, Role: projectaccess.RoleGuest}); err != nil {
 			return empty, err

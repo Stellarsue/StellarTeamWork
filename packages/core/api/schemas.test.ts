@@ -33,6 +33,7 @@ import {
   DashboardUsageByAgentListSchema,
   DashboardUsageDailyListSchema,
   MemberWithUserSchema,
+  InstanceUserSchema,
   ChatDraftRestoresResponseSchema,
   ChatPendingTaskSchema,
   ChatSessionListSchema,
@@ -3018,5 +3019,36 @@ describe("MemberWithUserSchema token quota", () => {
 
   it("omits the quota when an older server does not return it", () => {
     expect(MemberWithUserSchema.parse(base).token_quota).toBeUndefined();
+  });
+});
+
+describe("InstanceUserSchema", () => {
+  it("parses total quota, allocations, and memberships", () => {
+    const user = InstanceUserSchema.parse({
+      id: "u1",
+      name: "Alice",
+      email: "alice@example.test",
+      token_quota: { limit: 1000, used: 200, allocated: 600 },
+      memberships: [{
+        workspace_id: "ws-1",
+        workspace_name: "Acme",
+        workspace_slug: "acme",
+        role: "member",
+      }],
+      is_instance_admin: true,
+    });
+    expect(user.token_quota).toEqual({ limit: 1000, used: 200, allocated: 600 });
+    expect(user.memberships).toHaveLength(1);
+    expect(user.is_instance_admin).toBe(true);
+  });
+});
+
+describe("UserSchema instance admin drift", () => {
+  it("defaults the flag for older servers", () => {
+    expect(UserSchema.parse({
+      id: "u1",
+      name: "Alice",
+      email: "alice@example.test",
+    }).is_instance_admin).toBe(false);
   });
 });

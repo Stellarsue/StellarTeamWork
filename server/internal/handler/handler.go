@@ -101,6 +101,11 @@ type Config struct {
 	// decides who may create a workspace; it grants no cross-workspace
 	// visibility or admin rights (#9400).
 	WorkspaceCreationAllowedEmails []string
+	// InstanceAdminEmails lists the login emails (or local account names) that
+	// may manage every registered user on this deployment. It is deliberately
+	// environmental rather than a workspace role: workspace owners must not be
+	// able to reach another workspace's accounts.
+	InstanceAdminEmails []string
 	// VCSIntegrationEnabled gates the self-hosted Git provider integration
 	// (Forgejo / Gitea / GitLab) at the deployment level, independent of whether
 	// MULTICA_VCS_SECRET_KEY is set. It is the product boundary: the feature is

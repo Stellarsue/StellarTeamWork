@@ -8,6 +8,7 @@ export { LabelsTab } from "./labels-tab";
 export { BillingTab } from "./billing-tab";
 export { NewsEngineTab } from "./news-engine-tab";
 export { AccountManagementSettingsTab } from "./account-management-tab";
+export { InstanceUserManagementTab } from "./instance-user-management-tab";
 export { MenuManagementTab } from "./menu-management-tab";
 export { RuntimeAccessSettingsTab } from "./runtime-access-tab";
 export type { AccountManagementVariant } from "./account-management-tab";

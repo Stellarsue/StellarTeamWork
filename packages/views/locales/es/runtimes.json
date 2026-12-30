@@ -212,7 +212,10 @@
       "public": "Cualquier miembro del espacio de trabajo puede crear agentes en este runtime. Solo el propietario del runtime puede volver a cambiarlo a Privado.",
       "members": "Solo el propietario y los miembros seleccionados pueden crear agentes en este runtime."
     },
-    "token_quota_note": "Los límites de tokens se aplican a la cuenta en todo el espacio de trabajo. Deja un campo vacío para no aplicar límite.",
+    "token_quota_note": "Workspace limits are allocated from the user's total quota and cannot exceed the remaining allocatable total. Leave a field empty for no workspace limit.",
+    "token_quota_allocation_exceeded": "This workspace limit exceeds the user's remaining allocatable total quota.",
+    "token_quota_user_summary": "Total {{remaining}} left · {{available}} allocatable",
+    "token_quota_user_unlimited": "Total quota: no limit",
     "token_quota_input": "Límite de tokens de {{name}}",
     "token_quota_placeholder": "Sin límite",
     "token_quota_remaining": "Quedan {{remaining}}",

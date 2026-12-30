@@ -225,6 +225,9 @@ accounting_categories AS (
 account_token_quotas AS (
     DELETE FROM account_token_quota WHERE user_id = $1
 ),
+user_token_quotas AS (
+    DELETE FROM user_token_quota WHERE user_id = $1
+),
 private_doc_ids AS (
     SELECT id FROM doc WHERE owner_id = $1 AND visibility = 'private'
 ),

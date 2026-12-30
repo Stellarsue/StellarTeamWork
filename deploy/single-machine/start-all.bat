@@ -31,6 +31,15 @@ set "POSTGRES_USER=%POSTGRES_USER%"
 set "POSTGRES_PASSWORD=%POSTGRES_PASSWORD%"
 set "POSTGRES_DB=%POSTGRES_DB%"
 set "POSTGRES_PORT=%POSTGRES_PORT%"
+set "TAVILY_API_KEY=%TAVILY_API_KEY%"
+set "TAVILY_ENDPOINT=%TAVILY_ENDPOINT%"
+set "BRAVE_SEARCH_API_KEY=%BRAVE_SEARCH_API_KEY%"
+set "BRAVE_NEWS_ENDPOINT=%BRAVE_NEWS_ENDPOINT%"
+set "NEWS_API_KEY=%NEWS_API_KEY%"
+set "NEWSAPI_ENDPOINT=%NEWSAPI_ENDPOINT%"
+set "BOCHA_API_KEY=%BOCHA_API_KEY%"
+set "BOCHA_ENDPOINT=%BOCHA_ENDPOINT%"
+set "NEWS_SEARCH_TIMEOUT=%NEWS_SEARCH_TIMEOUT%"
 
 rem Reuse the repository's local .env when it is available. This keeps the
 rem database password and local development settings aligned with the repo.
@@ -42,6 +51,15 @@ if defined REPO_DIR if exist "%REPO_DIR%\.env" (
         if /I "%%A"=="POSTGRES_PASSWORD" if not defined POSTGRES_PASSWORD set "POSTGRES_PASSWORD=%%B"
         if /I "%%A"=="POSTGRES_DB" if not defined POSTGRES_DB set "POSTGRES_DB=%%B"
         if /I "%%A"=="POSTGRES_PORT" if not defined POSTGRES_PORT set "POSTGRES_PORT=%%B"
+        if /I "%%A"=="TAVILY_API_KEY" if not defined TAVILY_API_KEY set "TAVILY_API_KEY=%%B"
+        if /I "%%A"=="TAVILY_ENDPOINT" if not defined TAVILY_ENDPOINT set "TAVILY_ENDPOINT=%%B"
+        if /I "%%A"=="BRAVE_SEARCH_API_KEY" if not defined BRAVE_SEARCH_API_KEY set "BRAVE_SEARCH_API_KEY=%%B"
+        if /I "%%A"=="BRAVE_NEWS_ENDPOINT" if not defined BRAVE_NEWS_ENDPOINT set "BRAVE_NEWS_ENDPOINT=%%B"
+        if /I "%%A"=="NEWS_API_KEY" if not defined NEWS_API_KEY set "NEWS_API_KEY=%%B"
+        if /I "%%A"=="NEWSAPI_ENDPOINT" if not defined NEWSAPI_ENDPOINT set "NEWSAPI_ENDPOINT=%%B"
+        if /I "%%A"=="BOCHA_API_KEY" if not defined BOCHA_API_KEY set "BOCHA_API_KEY=%%B"
+        if /I "%%A"=="BOCHA_ENDPOINT" if not defined BOCHA_ENDPOINT set "BOCHA_ENDPOINT=%%B"
+        if /I "%%A"=="NEWS_SEARCH_TIMEOUT" if not defined NEWS_SEARCH_TIMEOUT set "NEWS_SEARCH_TIMEOUT=%%B"
     )
 )
 

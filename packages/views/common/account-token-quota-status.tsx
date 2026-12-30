@@ -8,6 +8,7 @@ import {
   PopoverTrigger,
 } from "@multica/ui/components/ui/popover";
 import { useCurrentMember } from "@multica/core/permissions";
+import { useAuthStore } from "@multica/core/auth";
 import { remainingAccountTokens } from "@multica/core/workspace";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { BOTTOM_BAR_ITEM_CLASS } from "../layout/bottom-bar-styles";
@@ -16,21 +17,30 @@ import { formatTokens } from "../runtimes/utils";
 import { useT } from "../i18n";
 
 /**
- * Bottom-right readout of the signed-in account's workspace token allowance.
- * The cap is account-wide, so this lives outside the per-runtime quota
- * popover and stays visible on every workspace page.
+ * Bottom-right readout of the signed-in account's token allowance. The
+ * instance-wide total is the primary allowance; the current workspace's
+ * allocation is shown beneath it when present.
  */
 export function AccountTokenQuotaStatus({ wsId }: { wsId: string }) {
   const { t } = useT("settings");
   const paths = useWorkspacePaths();
   const { push } = useNavigation();
+  const isInstanceAdmin = useAuthStore((state) => state.user?.is_instance_admin === true);
   const { member } = useCurrentMember(wsId);
   const [open, setOpen] = useState(false);
-  const quota = member?.token_quota;
+  const workspaceQuota = member?.token_quota;
+  const totalQuota = member?.user_token_quota;
+  const quota = totalQuota ?? workspaceQuota;
   if (!member || member.role === "guest" || !quota) return null;
 
   const limit = quota.limit;
   const remaining = remainingAccountTokens(limit, quota.used);
+  const availableToAllocate = totalQuota && totalQuota.limit !== null
+    ? Math.max(totalQuota.limit - totalQuota.allocated, 0)
+    : null;
+  const workspaceRemaining = workspaceQuota
+    ? remainingAccountTokens(workspaceQuota.limit, workspaceQuota.used)
+    : null;
   const percentLeft = limit === null || remaining === null
     ? null
     : limit <= 0
@@ -40,7 +50,7 @@ export function AccountTokenQuotaStatus({ wsId }: { wsId: string }) {
 
   const openSettings = () => {
     setOpen(false);
-    push(`${paths.settings()}?tab=runtime-access`);
+    push(`${paths.settings()}?tab=${isInstanceAdmin ? "instance-users" : "runtime-access"}`);
   };
 
   return (
@@ -93,6 +103,26 @@ export function AccountTokenQuotaStatus({ wsId }: { wsId: string }) {
                 : formatTokens(remaining)}
             </span>
           </div>
+          {totalQuota ? (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">
+                  {t(($) => $.account_management.account_token_quota.allocated)}
+                </span>
+                <span>{formatTokens(totalQuota.allocated)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">
+                  {t(($) => $.account_management.account_token_quota.allocatable)}
+                </span>
+                <span>
+                  {availableToAllocate === null
+                    ? t(($) => $.account_management.account_token_quota.unlimited)
+                    : formatTokens(availableToAllocate)}
+                </span>
+              </div>
+            </>
+          ) : null}
           {percentLeft !== null ? (
             <div
               role="meter"
@@ -106,6 +136,33 @@ export function AccountTokenQuotaStatus({ wsId }: { wsId: string }) {
                 className={low ? "h-full rounded-full bg-destructive" : "h-full rounded-full bg-foreground/55"}
                 style={{ width: `${percentLeft}%` }}
               />
+            </div>
+          ) : null}
+          {totalQuota && workspaceQuota ? (
+            <div className="space-y-2 border-t border-border/60 pt-2">
+              <p className="text-micro font-medium text-muted-foreground">
+                {t(($) => $.account_management.account_token_quota.current_workspace)}
+              </p>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">
+                  {t(($) => $.account_management.account_token_quota.limit)}
+                </span>
+                <span>
+                  {workspaceQuota.limit === null
+                    ? t(($) => $.account_management.account_token_quota.unlimited)
+                    : formatTokens(workspaceQuota.limit)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">
+                  {t(($) => $.account_management.account_token_quota.remaining)}
+                </span>
+                <span>
+                  {workspaceRemaining === null
+                    ? t(($) => $.account_management.account_token_quota.unlimited)
+                    : formatTokens(workspaceRemaining)}
+                </span>
+              </div>
             </div>
           ) : null}
         </div>

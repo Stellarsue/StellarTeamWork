@@ -97,6 +97,11 @@ export interface ExtraSettingsTab {
    * navigation and prevent a direct URL from mounting its content for members.
    */
   adminOnly?: boolean;
+  /**
+   * When true, the page is restricted to deployment instance administrators
+   * (INSTANCE_ADMIN_EMAILS), independent of any workspace role.
+   */
+  instanceAdminOnly?: boolean;
 }
 
 interface SettingsPageProps {
@@ -158,7 +163,9 @@ export function SettingsPage({
   const reduceMotion = useReducedMotion();
   const workspace = useCurrentWorkspace();
   const workspaceName = workspace?.name ?? t(($) => $.page.workspace_fallback);
-  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const currentUser = useAuthStore((state) => state.user);
+  const userId = currentUser?.id ?? null;
+  const isInstanceAdmin = currentUser?.is_instance_admin === true;
   const { role, isLoading: roleLoading } = useCurrentMember(workspace?.id ?? "");
   const isAdmin = role === "owner" || role === "admin";
   const isMember = role === "member";
@@ -184,7 +191,9 @@ export function SettingsPage({
   ): SettingsEntry => ({ value, label, icon, content, ...options });
 
   const accountEntries = extraAccountTabs.filter(
-    (item) => !item.adminOnly || isAdmin,
+    (item) =>
+      (!item.adminOnly || isAdmin) &&
+      (!item.instanceAdminOnly || isInstanceAdmin),
   );
   const workspaceEntries = extraWorkspaceTabs.filter(
     (item) => !item.adminOnly || isAdmin,
@@ -343,6 +352,7 @@ export function SettingsPage({
           entries: [
             entry("news-engine", t(($) => $.page.tabs.news_engine), Newspaper, <NewsEngineTab />, {
               wide: true,
+              adminOnly: true,
             }),
           ],
         },
@@ -386,7 +396,7 @@ export function SettingsPage({
     (group) =>
       // Owners and admins always retain the management group so a menu
       // configuration cannot hide the only place that can repair itself.
-      (isAdmin && group.key === "account") ||
+      ((isAdmin || isInstanceAdmin) && group.key === "account") ||
       isSettingsGroupEnabled(menuConfig, group.key),
   );
   // Keep Settings usable if a malformed or over-restrictive configuration
@@ -411,12 +421,14 @@ export function SettingsPage({
     if (wakeupsMoved) replace(wakeupsTarget);
     else if (appsMoved) replace(appsTarget);
   }, [wakeupsMoved, wakeupsTarget, appsMoved, appsTarget, replace]);
-  // Host-provided account pages may be admin-only. Once membership is known,
-  // send a member who followed a stale/direct URL back to Profile before the
-  // page can mount. While the role is loading, keep the page hidden and wait
-  // for the authoritative result rather than briefly exposing it.
-  const requestedAdminOnlyAccountTab = extraAccountTabs.some(
-    (item) => item.value === location.tab && item.adminOnly,
+  // Host-provided account pages may be admin-only or instance-admin-only.
+  // Once membership is known, send a caller who followed a stale/direct URL
+  // back to Profile before the page can mount.
+  const requestedRestrictedAccountTab = extraAccountTabs.some(
+    (item) =>
+      item.value === location.tab &&
+      ((item.adminOnly && !isAdmin) ||
+        (item.instanceAdminOnly && !isInstanceAdmin)),
   );
   const requestedAdminOnlyWorkspaceTab = extraWorkspaceTabs.some(
     (item) => item.value === location.tab && item.adminOnly,
@@ -424,17 +436,18 @@ export function SettingsPage({
   useEffect(() => {
     if (
       !roleLoading &&
-      (requestedAdminOnlyAccountTab || requestedAdminOnlyWorkspaceTab) &&
-      !isAdmin
+      (requestedRestrictedAccountTab ||
+        (requestedAdminOnlyWorkspaceTab && !isAdmin))
     ) {
       replace(settingsHref(navigation.pathname, navigation.searchParams, "profile"));
     }
   }, [
     isAdmin,
+    isInstanceAdmin,
     navigation.pathname,
     navigation.searchParams,
     replace,
-    requestedAdminOnlyAccountTab,
+    requestedRestrictedAccountTab,
     requestedAdminOnlyWorkspaceTab,
     roleLoading,
   ]);

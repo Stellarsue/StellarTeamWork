@@ -350,6 +350,7 @@ interface MemberPickerMember {
   user_id: string;
   name: string;
   token_quota?: { limit: number | null; used: number };
+  user_token_quota?: { limit: number | null; used: number; allocated: number };
 }
 
 export function MemberPicker({
@@ -412,6 +413,20 @@ export function MemberPicker({
     const parsed = parsedLimits[id];
     return parsed !== undefined && !parsed.valid;
   });
+  const maxWorkspaceLimitFor = (member: MemberPickerMember): number | null => {
+    const globalQuota = member.user_token_quota;
+    if (!globalQuota || globalQuota.limit === null) return null;
+    const currentLimit = member.token_quota?.limit ?? 0;
+    const otherAllocated = Math.max(globalQuota.allocated - currentLimit, 0);
+    return Math.max(globalQuota.limit - otherAllocated, 0);
+  };
+  const invalidAllocation = showTokenQuota && selected.some((id) => {
+    const member = members.find((candidate) => candidate.user_id === id);
+    const parsed = parsedLimits[id];
+    if (!member || !parsed?.valid || parsed.value === null) return false;
+    const maxLimit = maxWorkspaceLimitFor(member);
+    return maxLimit !== null && parsed.value > maxLimit;
+  });
   // Only selected accounts are part of this runtime assignment. Unselected
   // rows keep their last saved quota untouched.
   const quotaChanges: MemberTokenQuotaChange[] = showTokenQuota
@@ -436,6 +451,10 @@ export function MemberPicker({
         {invalidQuota ? (
           <p role="alert" className="text-micro text-destructive">
             {t(($) => $.detail.token_quota_invalid)}
+          </p>
+        ) : invalidAllocation ? (
+          <p role="alert" className="text-micro text-destructive">
+            {t(($) => $.detail.token_quota_allocation_exceeded)}
           </p>
         ) : null}
         {members.length >= MEMBER_SEARCH_THRESHOLD ? (
@@ -462,8 +481,26 @@ export function MemberPicker({
           const parsed = parsedLimits[member.user_id] ?? { valid: true as const, value: null };
           const quota = member.token_quota;
           const used = quota?.used ?? 0;
+          const globalQuota = member.user_token_quota;
           const previewLimit = parsed.valid ? parsed.value : (quota?.limit ?? null);
+          const maxWorkspaceLimit = maxWorkspaceLimitFor(member);
+          const overAllocation = parsed.valid && parsed.value !== null &&
+            maxWorkspaceLimit !== null && parsed.value > maxWorkspaceLimit;
           const remaining = remainingAccountTokens(previewLimit, used);
+          const globalRemaining = globalQuota
+            ? remainingAccountTokens(globalQuota.limit, globalQuota.used)
+            : null;
+          const globalAvailable = globalQuota && globalQuota.limit !== null
+            ? Math.max(globalQuota.limit - globalQuota.allocated, 0)
+            : null;
+          const globalLabel = !globalQuota
+            ? t(($) => $.detail.token_quota_scope)
+            : globalQuota.limit === null
+              ? t(($) => $.detail.token_quota_user_unlimited)
+              : t(($) => $.detail.token_quota_user_summary, {
+                  remaining: formatTokens(globalRemaining ?? 0),
+                  available: formatTokens(globalAvailable ?? 0),
+                });
           const remainingLabel = remaining === null
             ? t(($) => $.detail.token_quota_unlimited)
             : t(($) => $.detail.token_quota_remaining, { remaining: formatTokens(remaining) });
@@ -496,7 +533,7 @@ export function MemberPicker({
                   </label>
                   {showTokenQuota ? (
                     <span className="block truncate text-micro text-muted-foreground">
-                      {t(($) => $.detail.token_quota_scope)}
+                      {globalLabel}
                     </span>
                   ) : null}
                 </div>
@@ -508,14 +545,14 @@ export function MemberPicker({
                     inputMode="numeric"
                     value={rawLimitFor(member)}
                     disabled={saving || !isSelected}
-                    aria-invalid={!parsed.valid}
+                    aria-invalid={!parsed.valid || overAllocation}
                     aria-label={t(($) => $.detail.token_quota_input, { name: member.name })}
                     placeholder={t(($) => $.detail.token_quota_placeholder)}
                     onChange={(event) => setLimits((current) => ({
                       ...current,
                       [member.user_id]: event.target.value,
                     }))}
-                    className={`h-7 w-28 px-2 text-right text-caption tabular-nums ${parsed.valid ? "" : "border-destructive"}`}
+                    className={`h-7 w-28 px-2 text-right text-caption tabular-nums ${parsed.valid && !overAllocation ? "" : "border-destructive"}`}
                   />
                   <span
                     title={usageTitle}
@@ -541,6 +578,7 @@ export function MemberPicker({
             saving ||
             (!dirty && quotaChanges.length === 0 && !scopeChange) ||
             invalidQuota ||
+            invalidAllocation ||
             (!allowEmpty && selected.length === 0)
           }
           aria-busy={saving}

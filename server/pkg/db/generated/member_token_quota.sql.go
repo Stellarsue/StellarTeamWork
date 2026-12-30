@@ -11,6 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const deleteMemberTokenQuota = `-- name: DeleteMemberTokenQuota :exec
+DELETE FROM account_token_quota
+WHERE workspace_id = $1
+  AND user_id = $2
+`
+
+type DeleteMemberTokenQuotaParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	UserID      pgtype.UUID `json:"user_id"`
+}
+
+// A member's workspace allowance is released when the member leaves or is
+// demoted to a guest, so it stops counting against the user's total quota.
+func (q *Queries) DeleteMemberTokenQuota(ctx context.Context, arg DeleteMemberTokenQuotaParams) error {
+	_, err := q.db.Exec(ctx, deleteMemberTokenQuota, arg.WorkspaceID, arg.UserID)
+	return err
+}
+
 const getMemberTokenQuota = `-- name: GetMemberTokenQuota :one
 SELECT
     q.token_limit,

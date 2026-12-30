@@ -31,3 +31,10 @@ VALUES (
 ON CONFLICT (workspace_id, user_id) DO UPDATE SET
     token_limit = EXCLUDED.token_limit,
     updated_at = now();
+
+-- name: DeleteMemberTokenQuota :exec
+-- A member's workspace allowance is released when the member leaves or is
+-- demoted to a guest, so it stops counting against the user's total quota.
+DELETE FROM account_token_quota
+WHERE workspace_id = sqlc.arg(workspace_id)
+  AND user_id = sqlc.arg(user_id);

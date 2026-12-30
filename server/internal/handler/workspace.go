@@ -124,6 +124,13 @@ func (h *Handler) workspaceToResponse(w db.Workspace) WorkspaceResponse {
 	if settings == nil {
 		settings = map[string]any{}
 	}
+	// Provider credentials are stored in a sealed workspace-settings envelope
+	// for the news configuration endpoint. Never include that envelope in the
+	// ordinary workspace payload, which is also sent to workspace members and
+	// cached in client state.
+	if values, ok := settings.(map[string]any); ok {
+		delete(values, newsEngineConfigSettingsKey)
+	}
 	var repos any
 	if w.Repos != nil {
 		json.Unmarshal(w.Repos, &repos)
@@ -551,6 +558,23 @@ func (h *Handler) UpdateWorkspace(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Settings != nil {
 		if incoming, ok := req.Settings.(map[string]any); ok {
+			if _, sent := incoming[newsEngineConfigSettingsKey]; sent {
+				writeError(w, http.StatusBadRequest, "news_engine_config must be changed through the news configuration endpoint")
+				return
+			}
+			// The protected news setting is edited through its dedicated endpoint.
+			// Preserve it when an older or unrelated settings screen sends the
+			// complete workspace settings object without that private key.
+			if _, sent := incoming[newsEngineConfigSettingsKey]; !sent {
+				if existing, err := h.Queries.GetWorkspace(r.Context(), idUUID); err == nil {
+					var stored map[string]any
+					if json.Unmarshal(existing.Settings, &stored) == nil {
+						if protected, exists := stored[newsEngineConfigSettingsKey]; exists {
+							incoming[newsEngineConfigSettingsKey] = protected
+						}
+					}
+				}
+			}
 			if err := validateAgentGitIdentityModeSetting(incoming); err != nil {
 				writeError(w, http.StatusBadRequest, err.Error())
 				return
@@ -662,6 +686,9 @@ type MemberWithUserResponse struct {
 	// TokenQuota is visible to workspace managers and to the account itself.
 	// It is omitted from other members' payloads.
 	TokenQuota *MemberTokenQuotaResponse `json:"token_quota,omitempty"`
+	// UserTokenQuota is the instance-wide allowance that the workspace quota
+	// is allocated from. It follows the same visibility rule.
+	UserTokenQuota *UserTokenQuotaResponse `json:"user_token_quota,omitempty"`
 	// ProjectIDs lists a guest's projects. Omitted for other roles, and for
 	// guests when a guest is asking.
 	ProjectIDs []string `json:"project_ids,omitempty"`
@@ -745,6 +772,11 @@ func (h *Handler) ListMembersWithUser(w http.ResponseWriter, r *http.Request) {
 		}
 		if canViewAllQuotas || m.UserID.Bytes == requester.UserID.Bytes {
 			item.TokenQuota = memberTokenQuotaResponse(m.TokenLimit, m.TokenUsed)
+			item.UserTokenQuota = userTokenQuotaResponse(
+				m.UserTokenLimit,
+				m.UserTokenUsed,
+				m.UserTokenAllocated,
+			)
 		}
 		resp = append(resp, item)
 	}

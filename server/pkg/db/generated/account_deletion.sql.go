@@ -386,6 +386,12 @@ accounting AS (
 accounting_categories AS (
     DELETE FROM accounting_category WHERE user_id = $1
 ),
+account_token_quotas AS (
+    DELETE FROM account_token_quota WHERE user_id = $1
+),
+user_token_quotas AS (
+    DELETE FROM user_token_quota WHERE user_id = $1
+),
 private_doc_ids AS (
     SELECT id FROM doc WHERE owner_id = $1 AND visibility = 'private'
 ),

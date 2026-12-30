@@ -25,6 +25,14 @@ export interface NewsSearchResponse {
   total: number;
 }
 
+export interface NewsEngineConfig {
+  provider: string;
+  endpoint: string;
+  configured: boolean;
+  apiKeyConfigured: boolean;
+  source: "workspace" | "environment" | "";
+}
+
 export interface NewsSearchRequest {
   query: string;
   language?: string;

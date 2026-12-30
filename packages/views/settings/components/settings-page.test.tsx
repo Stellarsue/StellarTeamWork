@@ -72,6 +72,7 @@ const shell = vi.hoisted(() => ({
   appsAvailable: false,
   role: "owner" as "owner" | "admin" | "member" | "guest" | null,
   roleLoading: false,
+  isInstanceAdmin: false,
 }));
 vi.mock("../../common/use-composio-available", () => ({
   useComposioAvailable: () => shell.appsAvailable,
@@ -88,7 +89,16 @@ vi.mock("@multica/core/permissions", () => ({
   useCurrentMember: () => ({ role: shell.role, isLoading: shell.roleLoading }),
 }));
 vi.mock("@multica/core/auth", () => {
-  const state = { user: { id: "user-1", name: "Ada Lovelace", avatar_url: null } };
+  const state = {
+    user: {
+      id: "user-1",
+      name: "Ada Lovelace",
+      avatar_url: null,
+      get is_instance_admin() {
+        return shell.isInstanceAdmin;
+      },
+    },
+  };
   const useAuthStore = Object.assign(
     (selector?: (s: typeof state) => unknown) =>
       selector ? selector(state) : state,
@@ -140,6 +150,7 @@ beforeEach(() => {
   shell.appsAvailable = false;
   shell.role = "owner";
   shell.roleLoading = false;
+  shell.isInstanceAdmin = false;
   tabs.channelDetail = false;
   configStore.getState().setFeatureFlags({});
   replace.mockClear();
@@ -751,5 +762,26 @@ describe("SettingsPage search for the browser notifications row", () => {
     expect(
       within(results).getByRole("option", { name: /Show system notifications/ }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("instance-admin account tabs", () => {
+  it("shows the registered-user page only to instance administrators", () => {
+    const args = {
+      extraAccountTabs: [{
+        value: "instance-users",
+        label: "All users",
+        icon: () => null,
+        instanceAdminOnly: true,
+        content: <div>Instance users</div>,
+      }],
+    };
+    const first = renderWithI18n(<SettingsPage {...args} />);
+    expect(screen.queryByRole("link", { name: "All users" })).not.toBeInTheDocument();
+    first.unmount();
+
+    shell.isInstanceAdmin = true;
+    renderWithI18n(<SettingsPage {...args} />);
+    expect(screen.getByRole("link", { name: "All users" })).toBeInTheDocument();
   });
 });

@@ -17,7 +17,7 @@ export type {
   ClientRuntimeSnapshot,
   ClientUsageRequest,
 } from "./client";
-export type { NewsArticle, NewsProviderStatus, NewsSearchRequest, NewsSearchResponse } from "../types/news";
+export type { NewsArticle, NewsProviderStatus, NewsSearchRequest, NewsSearchResponse, NewsEngineConfig } from "../types/news";
 export { parseWithFallback, setSchemaLogger } from "./schema";
 export type { ParseOptions } from "./schema";
 export {

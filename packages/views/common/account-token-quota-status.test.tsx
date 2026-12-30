@@ -7,10 +7,12 @@ import { renderWithI18n } from "../test/i18n";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  isInstanceAdmin: false,
   member: null as null | {
     user_id: string;
     role: "owner" | "admin" | "member" | "guest";
     token_quota?: { limit: number | null; used: number };
+    user_token_quota?: { limit: number | null; used: number; allocated: number };
   },
 }));
 
@@ -21,6 +23,11 @@ vi.mock("@multica/core/permissions", () => ({
     member: mocks.member,
     isLoading: false,
   }),
+}));
+
+vi.mock("@multica/core/auth", () => ({
+  useAuthStore: (selector: (state: { user: { is_instance_admin: boolean } }) => unknown) =>
+    selector({ user: { is_instance_admin: mocks.isInstanceAdmin } }),
 }));
 
 vi.mock("@multica/core/paths", () => ({
@@ -48,6 +55,7 @@ function renderStatus() {
 
 beforeEach(() => {
   mocks.push.mockReset();
+  mocks.isInstanceAdmin = false;
   mocks.member = {
     user_id: "user-me",
     role: "member",
@@ -66,7 +74,7 @@ describe("AccountTokenQuotaStatus", () => {
     expect(trigger).toHaveTextContent("750 tokens left");
 
     fireEvent.click(trigger);
-    expect(await screen.findByText("Cumulative across this workspace.")).toBeInTheDocument();
+    expect(await screen.findByText("Instance-wide total, cumulative across all workspaces.")).toBeInTheDocument();
     expect(screen.getByText("1K")).toBeInTheDocument();
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "75");
 
@@ -85,9 +93,30 @@ describe("AccountTokenQuotaStatus", () => {
     expect(trigger).toHaveTextContent("No token limit");
 
     fireEvent.click(trigger);
-    expect(await screen.findByText("Cumulative across this workspace.")).toBeInTheDocument();
+    expect(await screen.findByText("Instance-wide total, cumulative across all workspaces.")).toBeInTheDocument();
     expect(screen.getAllByText("Unlimited").length).toBeGreaterThan(0);
     expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+  });
+
+  it("shows the instance-wide total first and sends instance admins to user management", async () => {
+    mocks.isInstanceAdmin = true;
+    mocks.member = {
+      user_id: "user-me",
+      role: "member",
+      token_quota: { limit: 1000, used: 250 },
+      user_token_quota: { limit: 5000, used: 1000, allocated: 1000 },
+    };
+    renderStatus();
+    const trigger = screen.getByRole("button", { name: "Account token quota" });
+    expect(trigger).toHaveTextContent("4K tokens left");
+
+    fireEvent.click(trigger);
+    expect(await screen.findByText("Allocated to workspaces")).toBeInTheDocument();
+    expect(screen.getAllByText("4K").length).toBeGreaterThan(0);
+    expect(screen.getByText("Current workspace")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Manage runtime access & quotas" }));
+    expect(mocks.push).toHaveBeenCalledWith("/acme/settings?tab=instance-users");
   });
 
   it("renders nothing without a quota or for a guest", () => {

@@ -125,6 +125,9 @@ import type {
   WorkspaceMcpServer,
   MemberWithUser,
   MemberTokenQuota,
+  InstanceUser,
+  CreateInstanceUserRequest,
+  UpdateInstanceUserRequest,
   User,
   Skill,
   SkillSummary,
@@ -186,6 +189,7 @@ import type {
   RagRetrievalRunDetailResponse,
   NewsSearchRequest,
   NewsSearchResponse,
+  NewsEngineConfig,
   PrioritizeQueuedChatTaskResponse,
   PendingChatTasksResponse,
   HasPendingChatTasksResponse,
@@ -416,6 +420,8 @@ import {
   EMPTY_RAG_RUN_DETAIL_RESPONSE,
   NewsSearchResponseSchema,
   EMPTY_NEWS_SEARCH_RESPONSE,
+  NewsEngineConfigSchema,
+  EMPTY_NEWS_ENGINE_CONFIG,
   PrioritizeQueuedChatTaskResponseSchema,
   SendChatMessageResponseSchema,
   StartMikaOnboardingResponseSchema,
@@ -733,6 +739,8 @@ import {
   ShareLinkInfoSchema,
   JoinShareLinkResponseSchema,
   MemberWithUserSchema,
+  InstanceUserListSchema,
+  InstanceUserSchema,
   EMPTY_SHARE_LINK,
   EMPTY_SHARE_LINK_INFO,
   EMPTY_JOIN_SHARE_LINK_RESPONSE,
@@ -4819,6 +4827,97 @@ export class ApiClient {
     );
   }
 
+  async listInstanceUsers(): Promise<InstanceUser[]> {
+    const raw = await this.fetch<unknown>("/api/instance/users");
+    return parseWithFallback(raw, InstanceUserListSchema, [], {
+      endpoint: "GET /api/instance/users",
+    });
+  }
+
+  async createInstanceUser(data: CreateInstanceUserRequest): Promise<InstanceUser> {
+    const raw = await this.fetch<unknown>("/api/instance/users", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(raw, InstanceUserSchema, {
+      id: "",
+      name: data.display_name ?? data.username,
+      email: data.username,
+      avatar_url: null,
+      created_at: "",
+      updated_at: "",
+      disabled: false,
+      is_instance_admin: false,
+      has_password: true,
+      token_quota: { limit: data.token_limit ?? null, used: 0, allocated: 0 },
+      memberships: [],
+    }, { endpoint: "POST /api/instance/users" });
+  }
+
+  async updateInstanceUser(
+    userId: string,
+    data: UpdateInstanceUserRequest,
+  ): Promise<InstanceUser> {
+    const body: Record<string, unknown> = {};
+    if (data.name !== undefined) body.name = data.name;
+    if (data.username !== undefined) body.username = data.username;
+    if (data.password !== undefined) body.password = data.password;
+    if (data.disabled !== undefined) body.disabled = data.disabled;
+    if ("token_limit" in data) body.token_limit = data.token_limit;
+    const raw = await this.fetch<unknown>(
+      `/api/instance/users/${encodeURIComponent(userId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      },
+    );
+    return parseWithFallback(raw, InstanceUserSchema, {
+      id: userId,
+      name: data.name ?? "",
+      email: data.username ?? "",
+      avatar_url: null,
+      created_at: "",
+      updated_at: "",
+      disabled: data.disabled ?? false,
+      is_instance_admin: false,
+      has_password: true,
+      token_quota: { limit: data.token_limit ?? null, used: 0, allocated: 0 },
+      memberships: [],
+    }, { endpoint: "PATCH /api/instance/users/{userId}" });
+  }
+
+  async setInstanceUserTokenQuota(
+    userId: string,
+    tokenLimit: number | null,
+  ): Promise<InstanceUser> {
+    const raw = await this.fetch<unknown>(
+      `/api/instance/users/${encodeURIComponent(userId)}/token-quota`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ token_limit: tokenLimit }),
+      },
+    );
+    return parseWithFallback(raw, InstanceUserSchema, {
+      id: userId,
+      name: "",
+      email: "",
+      avatar_url: null,
+      created_at: "",
+      updated_at: "",
+      disabled: false,
+      is_instance_admin: false,
+      has_password: false,
+      token_quota: { limit: tokenLimit, used: 0, allocated: 0 },
+      memberships: [],
+    }, { endpoint: "PUT /api/instance/users/{userId}/token-quota" });
+  }
+
+  async deleteInstanceUser(userId: string): Promise<void> {
+    await this.fetch(`/api/instance/users/${encodeURIComponent(userId)}`, {
+      method: "DELETE",
+    });
+  }
+
   async updateMember(workspaceId: string, memberId: string, data: UpdateMemberRequest): Promise<MemberWithUser> {
     return this.fetch(`/api/workspaces/${workspaceId}/members/${memberId}`, {
       method: "PATCH",
@@ -5393,6 +5492,32 @@ export class ApiClient {
     });
     return parseWithFallback(raw, NewsSearchResponseSchema, EMPTY_NEWS_SEARCH_RESPONSE, {
       endpoint: "POST /api/news/search",
+    });
+  }
+
+  async getNewsEngineConfig(workspaceId: string): Promise<NewsEngineConfig> {
+    const raw = await this.fetch<unknown>(`/api/workspaces/${encodeURIComponent(workspaceId)}/news/config`);
+    return parseWithFallback(raw, NewsEngineConfigSchema, EMPTY_NEWS_ENGINE_CONFIG, {
+      endpoint: "GET /api/workspaces/{id}/news/config",
+    });
+  }
+
+  async updateNewsEngineConfig(
+    workspaceId: string,
+    request: { provider: string; apiKey?: string; endpoint?: string; clear?: boolean },
+  ): Promise<NewsEngineConfig> {
+    const body: Record<string, unknown> = {
+      provider: request.provider,
+      ...(request.apiKey ? { api_key: request.apiKey } : {}),
+      ...(request.endpoint ? { endpoint: request.endpoint } : {}),
+      ...(request.clear ? { clear: true } : {}),
+    };
+    const raw = await this.fetch<unknown>(`/api/workspaces/${encodeURIComponent(workspaceId)}/news/config`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+    return parseWithFallback(raw, NewsEngineConfigSchema, EMPTY_NEWS_ENGINE_CONFIG, {
+      endpoint: "PUT /api/workspaces/{id}/news/config",
     });
   }
 

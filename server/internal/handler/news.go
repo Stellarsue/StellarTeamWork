@@ -27,7 +27,8 @@ type newsSearchInput struct {
 // Provider credentials stay on the server and are never accepted from the
 // request body.
 func (h *Handler) SearchNews(w http.ResponseWriter, r *http.Request) {
-	if h.NewsEngine == nil {
+	engine := h.newsEngineForRequest(r)
+	if engine == nil {
 		writeErrorCode(w, http.StatusServiceUnavailable, "news_search_unavailable", "news search is not configured")
 		return
 	}
@@ -83,7 +84,7 @@ func (h *Handler) SearchNews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.NewsEngine.Search(r.Context(), in)
+	result, err := engine.Search(r.Context(), in)
 	if err != nil {
 		writeErrorCode(w, http.StatusBadGateway, "news_search_failed", "news providers are temporarily unavailable")
 		return

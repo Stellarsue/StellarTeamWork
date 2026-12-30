@@ -78,6 +78,7 @@ Changes take effect after restarting the backend / compose stack. The web UI rea
 | `DISABLE_WORKSPACE_CREATION` | Set to `true` to make `POST /api/workspaces` return 403 for every caller — users can only join workspaces they were invited to |
 | `WORKSPACE_CREATION_ALLOWED_EMAILS` | Optional comma-separated list of exact email addresses allowed to create workspaces. When set, everyone else gets 403 from `POST /api/workspaces`. Ignored when `DISABLE_WORKSPACE_CREATION=true` |
 | `ACCESS_ALLOWED_EMAILS` | Optional comma-separated list of accounts allowed to sign in and call the API: exact addresses or `*@domain` wildcards. When set, everyone else gets 403 on every API call |
+| `INSTANCE_ADMIN_EMAILS` | Optional comma-separated list of exact account logins (emails or local usernames, case-insensitive) allowed to manage all registered users and instance-wide token quotas. Empty hides the instance user-management page |
 
 Changes take effect after restarting the backend / compose stack. The web UI reads `ALLOW_SIGNUP` and `DISABLE_WORKSPACE_CREATION` from `/api/config` at runtime, so no web rebuild is needed.
 
@@ -128,6 +129,15 @@ ACCESS_ALLOWED_EMAILS=*@example.com,contractor@partner.com
 - Unlike `ALLOWED_EMAILS` / `ALLOWED_EMAIL_DOMAINS`, it applies to existing accounts too, and an invitation does not bypass it. Removing someone from the list cuts off their API access after a restart. File-download cookies (CloudFront signed cookies, when configured) that were already issued stay valid until they expire.
 - `*@example.com` does not match subdomains such as `dev.example.com`; list them separately. Internationalized domains must be written in their ASCII form (`xn--...`).
 - A malformed entry (for example `example.com` without `*@`, or a domain containing a space) stops the backend from starting.
+
+#### Managing users and quotas as an instance administrator
+
+Set `INSTANCE_ADMIN_EMAILS` to let specific accounts manage every registered user on the deployment. Listed accounts see **Settings → User management → All users**, where they can create accounts without a workspace, edit names, logins, passwords, and disabled status, delete accounts, and set each user's total token quota. Workspace member token limits are allocated from that total and cannot exceed what remains after the user's other workspace allocations.
+
+- Entries are exact logins, not domains: use the account email or, for local password accounts, the local username. Matching is case-insensitive.
+- This permission is independent of workspace roles. A workspace owner or admin cannot grant it, and an instance administrator does not gain access to workspaces they are not a member of.
+- The allowlist is read by the backend at startup; restart the API service after changing it. Listed administrator logins cannot be disabled, deleted, or changed from the user-management page.
+- Leave the variable empty to hide the page. The API endpoints enforce the same allowlist and reject non-administrators with 403.
 
 ### File Storage (Optional)
 

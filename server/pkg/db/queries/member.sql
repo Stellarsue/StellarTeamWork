@@ -115,16 +115,37 @@ WITH token_usage AS (
     WHERE a.workspace_id = $1
       AND COALESCE(atq.accountable_user_id, atq.originator_user_id) IS NOT NULL
     GROUP BY 1
+),
+user_token_usage AS (
+    SELECT
+        COALESCE(atq.accountable_user_id, atq.originator_user_id) AS user_id,
+        SUM(tu.input_tokens + tu.output_tokens + tu.cache_read_tokens + tu.cache_write_tokens)::bigint AS token_used
+    FROM task_usage tu
+    JOIN agent_task_queue atq ON atq.id = tu.task_id
+    WHERE COALESCE(atq.accountable_user_id, atq.originator_user_id) IS NOT NULL
+    GROUP BY 1
+),
+workspace_token_allocations AS (
+    SELECT user_id, SUM(token_limit)::bigint AS token_allocated
+    FROM account_token_quota
+    WHERE token_limit IS NOT NULL
+    GROUP BY user_id
 )
 SELECT m.id, m.workspace_id, m.user_id, m.role, m.created_at,
        u.name as user_name, u.email as user_email, u.avatar_url as user_avatar_url,
        (u.disabled_at IS NOT NULL) AS user_disabled,
        q.token_limit,
-       COALESCE(usage.token_used, 0)::bigint AS token_used
+       COALESCE(usage.token_used, 0)::bigint AS token_used,
+       uq.token_limit AS user_token_limit,
+       COALESCE(utu.token_used, 0)::bigint AS user_token_used,
+       COALESCE(wta.token_allocated, 0)::bigint AS user_token_allocated
 FROM member m
 JOIN "user" u ON u.id = m.user_id
 LEFT JOIN account_token_quota q
   ON q.workspace_id = m.workspace_id AND q.user_id = m.user_id
 LEFT JOIN token_usage usage ON usage.user_id = m.user_id
+LEFT JOIN user_token_quota uq ON uq.user_id = m.user_id
+LEFT JOIN user_token_usage utu ON utu.user_id = m.user_id
+LEFT JOIN workspace_token_allocations wta ON wta.user_id = m.user_id
 WHERE m.workspace_id = $1
 ORDER BY m.created_at ASC;

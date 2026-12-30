@@ -50,6 +50,10 @@ const (
 	FieldAgentMcpConfig           Field = "agent.mcp_config"
 	FieldWorkspaceMcpServerConfig Field = "workspace_mcp_server.config"
 	FieldRuntimeProfileEnv        Field = "runtime_profile.env"
+	// FieldNewsEngineConfig seals the workspace-scoped news provider settings
+	// stored in workspace.settings. The value is kept as a JSON envelope so
+	// workspace responses never contain the provider credential in plaintext.
+	FieldNewsEngineConfig         Field = "workspace.news_engine_config"
 	FieldTaskRuntimeMcpOverlay    Field = "agent_task_queue.runtime_mcp_overlay"
 )
 

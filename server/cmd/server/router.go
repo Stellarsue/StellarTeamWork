@@ -499,6 +499,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		SelfHostLoginPassword:          os.Getenv("SELF_HOST_LOGIN_PASSWORD"),
 		DisableWorkspaceCreation:       os.Getenv("DISABLE_WORKSPACE_CREATION") == "true",
 		WorkspaceCreationAllowedEmails: splitAndTrim(os.Getenv("WORKSPACE_CREATION_ALLOWED_EMAILS")),
+		InstanceAdminEmails:            splitAndTrim(os.Getenv("INSTANCE_ADMIN_EMAILS")),
 		VCSIntegrationEnabled:          os.Getenv("MULTICA_VCS_INTEGRATION_ENABLED") == "true",
 		PublicURL:                      strings.TrimRight(strings.TrimSpace(os.Getenv("MULTICA_PUBLIC_URL")), "/"),
 		AppURL:                         appURLFromEnv(),
@@ -2047,6 +2048,15 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		r.Get("/api/theme-store/themes/{themeId}/package", h.GetStoreThemePackage)
 		r.Get("/api/theme-store/themes/{themeId}/screenshots/{mode}", h.GetStoreThemeScreenshot)
 		r.Get("/api/me", h.GetMe)
+		// Instance-level user administration. requireInstanceAdmin checks the
+		// deployment allowlist inside every handler; RequireHumanActor keeps a
+		// task token from borrowing an administrator's authority.
+		r.With(handler.RequireHumanActor).Get("/api/instance/users", h.ListInstanceUsers)
+		r.With(handler.RequireHumanActor).Post("/api/instance/users", h.CreateInstanceUser)
+		r.With(handler.RequireHumanActor).Get("/api/instance/users/{userId}", h.GetInstanceUser)
+		r.With(handler.RequireHumanActor).Patch("/api/instance/users/{userId}", h.UpdateInstanceUser)
+		r.With(handler.RequireHumanActor).Delete("/api/instance/users/{userId}", h.DeleteInstanceUser)
+		r.With(handler.RequireHumanActor).Put("/api/instance/users/{userId}/token-quota", h.SetInstanceUserTokenQuota)
 		// News search is a user-scoped, human-only endpoint. The engine keeps
 		// provider credentials server-side and aggregates configured sources.
 		r.With(handler.RequireHumanActor).Post("/api/news/search", h.SearchNews)
@@ -2180,6 +2190,10 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					// steered by the content it works on.
 					r.With(handler.RequireHumanActor).Put("/", h.UpdateWorkspace)
 					r.With(handler.RequireHumanActor).Patch("/", h.UpdateWorkspace)
+					// News provider credentials are workspace-scoped and are stored
+					// through a sealed endpoint. Reads return status only, never the key.
+					r.With(handler.RequireHumanActor).Get("/news/config", h.GetNewsEngineConfig)
+					r.With(handler.RequireHumanActor).Put("/news/config", h.UpdateNewsEngineConfig)
 					// RAG retrieval debugging exposes indexed content, so the whole
 					// inspector stays admin-only and human-only. Listing applies the
 					// same viewership rules as retrieval (own sessions/folders,

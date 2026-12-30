@@ -9,6 +9,3 @@ CREATE TABLE IF NOT EXISTS account_token_quota (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (workspace_id, user_id)
 );
-
-CREATE INDEX IF NOT EXISTS account_token_quota_user_idx
-    ON account_token_quota (user_id);

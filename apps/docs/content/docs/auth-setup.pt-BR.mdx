@@ -198,6 +198,12 @@ ACCESS_ALLOWED_EMAILS=*@example.com,contractor@partner.com
 - **Correspondência de domínios e validação:** `*@example.com` corresponde apenas a `example.com`, não a subdomínios como `dev.example.com` (liste-os separadamente). Domínios internacionalizados precisam usar a forma ASCII (`xn--...`). Qualquer entrada malformada (como `example.com` sem `*@`) impede o backend de iniciar.
 - **Aplicando alterações:** reinicie o serviço de API depois de alterar `ACCESS_ALLOWED_EMAILS`.
 
+## Administrador da instância
+
+Defina `INSTANCE_ADMIN_EMAILS` como uma lista de logins de conta separados por vírgula (e-mails ou nomes de usuário locais, sem diferenciar maiúsculas) para permitir que essas contas gerenciem todos os usuários registrados. Administradores da instância veem **Configurações → Gerenciamento de usuários → Todos os usuários**, onde podem criar, editar, desativar e excluir contas e definir a cota total de tokens de cada usuário. Essa permissão é separada das funções do espaço de trabalho e não pode ser concedida por um proprietário ou administrador do espaço de trabalho. Deixe a variável vazia para ocultar a página. Reinicie o serviço de API após alterá-la.
+
+A cota total de tokens de um usuário é o limite em toda a instância. Os limites dos membros de um espaço de trabalho são alocados a partir desse total e sua soma não pode ultrapassá-lo.
+
 ## Duração da sessão [#session-lifetime]
 
 As sessões são deslizantes (sliding). O tempo de vida abaixo é um limite de **inatividade**, não uma contagem regressiva a partir do login: quando a sessão cai abaixo da metade desse período, a próxima requisição a reemite com duração total novamente, então uma conta em uso contínuo nunca é desconectada por prazo fixo. Não há teto absoluto.

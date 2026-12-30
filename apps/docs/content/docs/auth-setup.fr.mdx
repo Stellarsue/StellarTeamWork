@@ -198,6 +198,12 @@ ACCESS_ALLOWED_EMAILS=*@example.com,contractor@partner.com
 - **Correspondance des domaines et validation :** `*@example.com` correspond uniquement à `example.com`, et non aux sous-domaines comme `dev.example.com` (listez-les séparément). Les domaines internationalisés doivent être écrits sous leur forme ASCII (`xn--...`). Toute entrée mal formée (comme `example.com` sans `*@`) empêche le backend de démarrer.
 - **Prise en compte :** redémarrez le service API après avoir modifié `ACCESS_ALLOWED_EMAILS`.
 
+## Administrateur d'instance
+
+Définissez `INSTANCE_ADMIN_EMAILS` avec une liste d'identifiants de compte séparés par des virgules (adresses e-mail ou noms d'utilisateur locaux, insensibles à la casse) pour autoriser ces comptes à gérer tous les utilisateurs enregistrés. Les administrateurs d'instance voient **Paramètres → Gestion des utilisateurs → Tous les utilisateurs**, où ils peuvent créer, modifier, désactiver et supprimer des comptes et définir le quota total de tokens de chaque utilisateur. Cette permission est indépendante des rôles d'espace de travail et ne peut pas être accordée par un propriétaire ou un administrateur d'espace de travail. Laissez la variable vide pour masquer la page. Redémarrez le service API après modification.
+
+Le quota total de tokens d'un utilisateur est le plafond à l'échelle de l'instance. Les limites des membres d'un espace de travail sont réparties à partir de ce total et leur somme ne peut pas le dépasser.
+
 ## Durée de vie des sessions
 
 Les sessions sont glissantes. La durée de vie ci-dessous est une limite d'**inactivité**, et non un compte à rebours depuis la connexion : dès qu'il reste moins de la moitié de cette durée à une session, la requête suivante la réémet avec une durée de vie complète, si bien qu'un compte utilisé en continu n'est jamais déconnecté selon un calendrier fixe. Il n'y a pas de plafond absolu.
