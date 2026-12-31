@@ -1,8 +1,11 @@
 package handler
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -31,8 +34,10 @@ type InstanceUserWorkspaceAccessResponse struct {
 
 type InstanceUserRuntimeAccessResponse struct {
 	AgentRuntimeResponse
-	WorkspaceName string `json:"workspace_name"`
-	Assigned      bool   `json:"assigned"`
+	WorkspaceName   string                    `json:"workspace_name"`
+	Assigned        bool                      `json:"assigned"`
+	WorkspaceMember bool                      `json:"workspace_member"`
+	TokenQuota      *MemberTokenQuotaResponse `json:"token_quota,omitempty"`
 }
 
 type InstanceUserAccessResponse struct {
@@ -47,9 +52,12 @@ type updateInstanceUserMenuRequest struct {
 }
 
 type updateInstanceUserRuntimeAccessRequest struct {
-	RuntimeID string `json:"runtime_id"`
-	Assigned  bool   `json:"assigned"`
+	RuntimeID  string          `json:"runtime_id"`
+	Assigned   bool            `json:"assigned"`
+	TokenLimit json.RawMessage `json:"token_limit"`
 }
+
+var errInstanceUserRuntimeQuotaExceeded = errors.New("runtime token quota exceeds the user's remaining total quota")
 
 var instanceUserRailSpaces = []string{"work", "docs", "team", "chat", "autopilots", "accounting"}
 var instanceUserSettingsGroups = []string{"personal", "workspace", "issues", "connections", "tools", "rag", "account", "device"}
@@ -135,7 +143,8 @@ func (h *Handler) instanceUserAccessTarget(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *Handler) GetInstanceUserAccess(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.requireInstanceAdmin(w, r); !ok {
+	requester, ok := h.requireInstanceAdmin(w, r)
+	if !ok {
 		return
 	}
 	target, ok := h.instanceUserAccessTarget(w, r)
@@ -148,12 +157,19 @@ func (h *Handler) GetInstanceUserAccess(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusInternalServerError, "failed to list user access")
 		return
 	}
+	ownerMemberships, err := h.Queries.ListInstanceUserMemberships(r.Context(), []pgtype.UUID{requester.ID})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to list user runtimes")
+		return
+	}
+	targetWorkspaceIDs := make(map[string]bool, len(memberships))
 	response := InstanceUserAccessResponse{
 		UserID:     uuidToString(target.ID),
 		Workspaces: make([]InstanceUserWorkspaceAccessResponse, 0, len(memberships)),
 		Runtimes:   make([]InstanceUserRuntimeAccessResponse, 0),
 	}
 	for _, membership := range memberships {
+		targetWorkspaceIDs[uuidToString(membership.WorkspaceID)] = true
 		workspace, err := h.Queries.GetWorkspace(r.Context(), membership.WorkspaceID)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to load user access")
@@ -166,25 +182,56 @@ func (h *Handler) GetInstanceUserAccess(w http.ResponseWriter, r *http.Request) 
 			Role: membership.Role,
 			Menu: instanceUserMenuFromSettings(workspace.Settings, uuidToString(target.ID)),
 		})
-		runtimes, err := h.Queries.ListAgentRuntimes(r.Context(), workspace.ID)
+	}
+	seenRuntimes := make(map[string]bool)
+	for _, membership := range ownerMemberships {
+		workspace, err := h.Queries.GetWorkspace(r.Context(), membership.WorkspaceID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load user runtimes")
+			return
+		}
+		runtimes, err := h.Queries.ListAgentRuntimesByOwner(r.Context(), db.ListAgentRuntimesByOwnerParams{
+			WorkspaceID: workspace.ID,
+			OwnerID:     requester.ID,
+		})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list user runtimes")
 			return
 		}
 		for _, runtime := range runtimes {
-			assigned := runtime.Visibility == "public" || (runtime.OwnerID.Valid && runtime.OwnerID == target.ID)
+			runtimeKey := uuidToString(runtime.ID)
+			if seenRuntimes[runtimeKey] {
+				continue
+			}
+			seenRuntimes[runtimeKey] = true
+			workspaceMember := targetWorkspaceIDs[uuidToString(runtime.WorkspaceID)]
+			assigned := workspaceMember && (runtime.Visibility == "public" || (runtime.OwnerID.Valid && runtime.OwnerID == target.ID))
 			if !assigned {
 				for _, recipient := range runtime.SharedWith {
-					if recipient == target.ID {
+					if workspaceMember && recipient == target.ID {
 						assigned = true
 						break
 					}
 				}
 			}
+			var tokenQuota *MemberTokenQuotaResponse
+			if workspaceMember {
+				quota, err := h.Queries.GetMemberTokenQuota(r.Context(), db.GetMemberTokenQuotaParams{
+					WorkspaceID: runtime.WorkspaceID,
+					UserID:      target.ID,
+				})
+				if err != nil {
+					writeError(w, http.StatusInternalServerError, "failed to load runtime quota")
+					return
+				}
+				tokenQuota = memberTokenQuotaResponse(quota.TokenLimit, quota.TokenUsed)
+			}
 			response.Runtimes = append(response.Runtimes, InstanceUserRuntimeAccessResponse{
 				AgentRuntimeResponse: runtimeToResponse(runtime),
 				WorkspaceName:        workspace.Name,
 				Assigned:             assigned,
+				WorkspaceMember:      workspaceMember,
+				TokenQuota:           tokenQuota,
 			})
 		}
 	}
@@ -298,17 +345,24 @@ func (h *Handler) UpdateInstanceUserRuntimeAccess(w http.ResponseWriter, r *http
 		writeError(w, http.StatusInternalServerError, "failed to load runtime")
 		return
 	}
-	if _, err := h.Queries.GetMemberByUserAndWorkspace(r.Context(), db.GetMemberByUserAndWorkspaceParams{
+	_, memberErr := h.Queries.GetMemberByUserAndWorkspace(r.Context(), db.GetMemberByUserAndWorkspaceParams{
 		UserID: target.ID, WorkspaceID: runtime.WorkspaceID,
-	}); errors.Is(err, pgx.ErrNoRows) {
-		writeError(w, http.StatusBadRequest, "user is not a member of this runtime workspace")
-		return
-	} else if err != nil {
+	})
+	targetIsMember := memberErr == nil
+	if memberErr != nil && !errors.Is(memberErr, pgx.ErrNoRows) {
 		writeError(w, http.StatusInternalServerError, "failed to verify runtime membership")
+		return
+	}
+	if !targetIsMember && !req.Assigned {
+		writeError(w, http.StatusBadRequest, "user is not a member of this runtime workspace")
 		return
 	}
 	if !runtime.OwnerID.Valid {
 		writeError(w, http.StatusConflict, "runtime has no owner")
+		return
+	}
+	if runtime.OwnerID != requester.ID {
+		writeError(w, http.StatusForbidden, "only your own runtimes can be allocated")
 		return
 	}
 	if !req.Assigned && runtime.OwnerID == target.ID {
@@ -320,7 +374,7 @@ func (h *Handler) UpdateInstanceUserRuntimeAccess(w http.ResponseWriter, r *http
 		return
 	}
 	sharedWith := runtimeSharedWithStrings(runtime.SharedWith)
-	if req.Assigned {
+	if req.Assigned && runtime.Visibility != "public" {
 		seen := false
 		for _, id := range sharedWith {
 			if id == uuidToString(target.ID) {
@@ -344,13 +398,48 @@ func (h *Handler) UpdateInstanceUserRuntimeAccess(w http.ResponseWriter, r *http
 	if req.Assigned {
 		sharing = h.paidFeature(r.Context(), runtime.WorkspaceID, entitlement.FeatureRuntimeMemberSharing)
 	}
+	hasTokenLimit := len(bytes.TrimSpace(req.TokenLimit)) > 0
+	var tokenLimit *int64
+	if hasTokenLimit {
+		var message string
+		tokenLimit, message = decodeTokenLimitValue(req.TokenLimit)
+		if message != "" {
+			writeError(w, http.StatusBadRequest, message)
+			return
+		}
+	}
 	sharedWithRequest := sharedWith
-	updated, plan, changed, admission, err := h.updateRuntimeAccessIfNoDependencies(
+	updateHook := runtimeAccessUpdateHook(nil)
+	if req.Assigned {
+		updateHook = func(ctx context.Context, qtx *db.Queries, _ db.AgentRuntime) error {
+			if !targetIsMember {
+				_, err := qtx.CreateMember(ctx, db.CreateMemberParams{
+					WorkspaceID: runtime.WorkspaceID,
+					UserID:      target.ID,
+					Role:        "member",
+				})
+				if err != nil {
+					return fmt.Errorf("create runtime workspace membership: %w", err)
+				}
+				targetIsMember = true
+				memberErr = nil
+			}
+			if !hasTokenLimit {
+				return nil
+			}
+			if err := h.setInstanceUserRuntimeTokenQuota(ctx, qtx, runtime.WorkspaceID, target.ID, tokenLimit); err != nil {
+				return err
+			}
+			return nil
+		}
+	}
+	updated, plan, changed, admission, err := h.updateRuntimeAccessIfNoDependenciesWithHook(
 		r.Context(), runtime,
 		db.Member{ID: pgtype.UUID{}, WorkspaceID: runtime.WorkspaceID, UserID: runtime.OwnerID, Role: "owner"},
 		true,
 		UpdateAgentRuntimeRequest{SharedWith: &sharedWithRequest},
 		sharing,
+		updateHook,
 	)
 	if err != nil {
 		if errors.Is(err, errRuntimeFeatureLocked) {
@@ -359,6 +448,11 @@ func (h *Handler) UpdateInstanceUserRuntimeAccess(w http.ResponseWriter, r *http
 			writeJSON(w, http.StatusConflict, map[string]any{"error": "the Qoder runtime is always shared with the workspace", "code": "runtime_managed_by_connection"})
 		} else if errors.Is(err, errInvalidRuntimeShare) {
 			writeError(w, http.StatusBadRequest, err.Error())
+		} else if errors.Is(err, errInstanceUserRuntimeQuotaExceeded) {
+			writeJSON(w, http.StatusConflict, map[string]any{
+				"error": err.Error(),
+				"code":  "runtime_token_quota_exceeded",
+			})
 		} else {
 			writeError(w, http.StatusInternalServerError, "failed to update runtime access")
 		}
@@ -376,17 +470,86 @@ func (h *Handler) UpdateInstanceUserRuntimeAccess(w http.ResponseWriter, r *http
 	} else {
 		updated = runtime
 	}
-	assigned := updated.Visibility == "public" || (updated.OwnerID.Valid && updated.OwnerID == target.ID)
+	if !targetIsMember {
+		_, memberErr = h.Queries.GetMemberByUserAndWorkspace(r.Context(), db.GetMemberByUserAndWorkspaceParams{
+			UserID: target.ID, WorkspaceID: updated.WorkspaceID,
+		})
+		targetIsMember = memberErr == nil
+	}
+	if memberErr != nil && !errors.Is(memberErr, pgx.ErrNoRows) {
+		writeError(w, http.StatusInternalServerError, "failed to load runtime membership")
+		return
+	}
+	assigned := targetIsMember && (updated.Visibility == "public" || (updated.OwnerID.Valid && updated.OwnerID == target.ID))
 	if !assigned {
 		for _, id := range updated.SharedWith {
-			if id == target.ID {
+			if targetIsMember && id == target.ID {
 				assigned = true
 				break
 			}
 		}
 	}
+	workspace, err := h.Queries.GetWorkspace(r.Context(), updated.WorkspaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load runtime workspace")
+		return
+	}
+	var tokenQuota *MemberTokenQuotaResponse
+	if targetIsMember {
+		quota, err := h.Queries.GetMemberTokenQuota(r.Context(), db.GetMemberTokenQuotaParams{
+			WorkspaceID: updated.WorkspaceID,
+			UserID:      target.ID,
+		})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load runtime quota")
+			return
+		}
+		tokenQuota = memberTokenQuotaResponse(quota.TokenLimit, quota.TokenUsed)
+	}
 	writeJSON(w, http.StatusOK, InstanceUserRuntimeAccessResponse{
 		AgentRuntimeResponse: runtimeToResponse(updated),
+		WorkspaceName:        workspace.Name,
 		Assigned:             assigned,
+		WorkspaceMember:      targetIsMember,
+		TokenQuota:           tokenQuota,
 	})
+}
+
+func (h *Handler) setInstanceUserRuntimeTokenQuota(ctx context.Context, qtx *db.Queries, workspaceID, userID pgtype.UUID, limit *int64) error {
+	globalQuota, err := qtx.GetUserTokenQuota(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("load user token quota: %w", err)
+	}
+	if limit != nil && globalQuota.TokenLimit.Valid {
+		currentQuota, err := qtx.GetMemberTokenQuota(ctx, db.GetMemberTokenQuotaParams{
+			WorkspaceID: workspaceID,
+			UserID:      userID,
+		})
+		if err != nil {
+			return fmt.Errorf("load workspace token quota: %w", err)
+		}
+		otherAllocated := globalQuota.TokenAllocated
+		if currentQuota.TokenLimit.Valid {
+			otherAllocated -= currentQuota.TokenLimit.Int64
+		}
+		remaining := globalQuota.TokenLimit.Int64 - otherAllocated
+		if remaining < 0 {
+			remaining = 0
+		}
+		if *limit > remaining {
+			return errInstanceUserRuntimeQuotaExceeded
+		}
+	}
+	var storedLimit pgtype.Int8
+	if limit != nil {
+		storedLimit = pgtype.Int8{Int64: *limit, Valid: true}
+	}
+	if err := qtx.SetMemberTokenQuota(ctx, db.SetMemberTokenQuotaParams{
+		WorkspaceID: workspaceID,
+		UserID:      userID,
+		TokenLimit:  storedLimit,
+	}); err != nil {
+		return fmt.Errorf("set workspace token quota: %w", err)
+	}
+	return nil
 }

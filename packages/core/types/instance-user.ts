@@ -1,5 +1,4 @@
-import type { MemberRole } from "./workspace";
-import type { UserTokenQuota } from "./workspace";
+import type { MemberRole, MemberTokenQuota, UserTokenQuota } from "./workspace";
 import type { AgentRuntime } from "./agent";
 
 export interface InstanceUserMembership {
@@ -54,6 +53,8 @@ export interface InstanceUserWorkspaceAccess {
 export interface InstanceUserRuntimeAccess extends AgentRuntime {
   workspace_name: string;
   assigned: boolean;
+  workspace_member: boolean;
+  token_quota?: MemberTokenQuota;
 }
 
 export interface InstanceUserAccess {

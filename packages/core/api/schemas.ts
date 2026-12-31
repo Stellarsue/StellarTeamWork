@@ -5773,6 +5773,11 @@ const InstanceUserMenuConfigSchema = z.object({
 export const InstanceUserRuntimeAccessSchema = AgentRuntimeSchema.extend({
   workspace_name: z.string().default(""),
   assigned: z.boolean().default(false),
+  workspace_member: z.boolean().default(false),
+  token_quota: z.object({
+    limit: z.number().int().nonnegative().nullable(),
+    used: z.number().int().nonnegative(),
+  }).optional(),
 }).loose();
 
 export const InstanceUserAccessSchema = z.object({

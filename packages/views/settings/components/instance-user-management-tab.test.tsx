@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
   updateInstanceUser: vi.fn(),
   deleteInstanceUser: vi.fn(),
   setInstanceUserTokenQuota: vi.fn(),
+  getInstanceUserAccess: vi.fn(),
+  updateInstanceUserRuntimeAccess: vi.fn(),
 }));
 
 vi.mock("@multica/core/api", async (importOriginal) => ({
@@ -92,6 +94,32 @@ beforeEach(() => {
   api.createInstanceUser.mockResolvedValue(USERS[0]);
   api.updateInstanceUser.mockResolvedValue(USERS[0]);
   api.deleteInstanceUser.mockResolvedValue(undefined);
+  api.getInstanceUserAccess.mockResolvedValue({ user_id: "u1", workspaces: [], runtimes: [] });
+  api.updateInstanceUserRuntimeAccess.mockResolvedValue({
+    id: "runtime-1",
+    workspace_id: "ws-1",
+    daemon_id: "daemon-1",
+    name: "Admin runtime",
+    custom_name: null,
+    runtime_mode: "local",
+    provider: "codex",
+    launch_header: "",
+    status: "online",
+    device_info: "",
+    metadata: {},
+    owner_id: "admin-user",
+    visibility: "private",
+    shared_with: ["u1"],
+    profile_id: null,
+    max_concurrent_tasks: null,
+    last_seen_at: null,
+    created_at: "",
+    updated_at: "",
+    workspace_name: "Acme",
+    assigned: true,
+    workspace_member: true,
+    token_quota: { limit: 500, used: 0 },
+  });
 });
 
 afterEach(() => {
@@ -181,5 +209,48 @@ describe("InstanceUserManagementTab", () => {
     });
     expect(screen.getByRole("alert")).toHaveTextContent("below the 600 tokens");
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  });
+
+  it("saves a runtime assignment together with its workspace token limit", async () => {
+    api.getInstanceUserAccess.mockResolvedValue({
+      user_id: "u1",
+      workspaces: [],
+      runtimes: [{
+        id: "runtime-1",
+        workspace_id: "ws-1",
+        daemon_id: "daemon-1",
+        name: "Admin runtime",
+        custom_name: null,
+        runtime_mode: "local",
+        provider: "codex",
+        launch_header: "",
+        status: "online",
+        device_info: "",
+        metadata: {},
+        owner_id: "admin-user",
+        visibility: "private",
+        shared_with: [],
+        profile_id: null,
+        max_concurrent_tasks: null,
+        last_seen_at: null,
+        created_at: "",
+        updated_at: "",
+        workspace_name: "Acme",
+        assigned: false,
+        workspace_member: false,
+      }],
+    });
+    renderPage();
+    await screen.findByText("Alice");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Alice" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Runtime allocation" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Admin runtime" }));
+    fireEvent.change(screen.getByLabelText("Workspace token limit for Admin runtime"), {
+      target: { value: "400" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save runtime allocation" }));
+    await waitFor(() => {
+      expect(api.updateInstanceUserRuntimeAccess).toHaveBeenCalledWith("u1", "runtime-1", true, 400);
+    });
   });
 });

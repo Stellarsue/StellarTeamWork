@@ -4939,12 +4939,18 @@ export class ApiClient {
     userId: string,
     runtimeId: string,
     assigned: boolean,
+    tokenLimit?: number | null,
   ): Promise<InstanceUserAccess["runtimes"][number]> {
+    const body: Record<string, unknown> = {
+      runtime_id: runtimeId,
+      assigned,
+    };
+    if (assigned && tokenLimit !== undefined) body.token_limit = tokenLimit;
     const raw = await this.fetch<unknown>(
       `/api/instance/users/${encodeURIComponent(userId)}/runtime-access`,
       {
         method: "PUT",
-        body: JSON.stringify({ runtime_id: runtimeId, assigned }),
+        body: JSON.stringify(body),
       },
     );
     return parseWithFallback(
@@ -4972,6 +4978,7 @@ export class ApiClient {
         updated_at: "",
         workspace_name: "",
         assigned,
+        workspace_member: false,
       },
       { endpoint: "PUT /api/instance/users/{userId}/runtime-access" },
     );

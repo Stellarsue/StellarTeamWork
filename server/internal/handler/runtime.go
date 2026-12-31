@@ -788,7 +788,19 @@ func (p runtimeWorkspaceAccessRevocationPlan) hasDependencies() bool {
 // returned for the caller to record once committed. actsAsMember is whether
 // the request acts as member alone (requestIsUser); an agent run another
 // person triggered never changes its runtime owner's consent.
+type runtimeAccessUpdateHook func(context.Context, *db.Queries, db.AgentRuntime) error
+
 func (h *Handler) updateRuntimeAccessIfNoDependencies(ctx context.Context, rt db.AgentRuntime, member db.Member, actsAsMember bool, req UpdateAgentRuntimeRequest, sharing paidFeature) (db.AgentRuntime, runtimeWorkspaceAccessRevocationPlan, bool, featureAdmission, error) {
+	return h.updateRuntimeAccessIfNoDependenciesWithHook(ctx, rt, member, actsAsMember, req, sharing, nil)
+}
+
+// updateRuntimeAccessIfNoDependenciesWithHook is the transactional variant for
+// callers that need to persist an adjacent access change with the runtime
+// policy. The hook runs after the runtime row is locked and before its access
+// is resolved, then the transaction commits both changes together. It also
+// runs when the runtime policy is already equal, which lets a caller update
+// only the adjacent state without opening a second transaction.
+func (h *Handler) updateRuntimeAccessIfNoDependenciesWithHook(ctx context.Context, rt db.AgentRuntime, member db.Member, actsAsMember bool, req UpdateAgentRuntimeRequest, sharing paidFeature, hook runtimeAccessUpdateHook) (db.AgentRuntime, runtimeWorkspaceAccessRevocationPlan, bool, featureAdmission, error) {
 	tx, err := h.TxStarter.Begin(ctx)
 	if err != nil {
 		return db.AgentRuntime{}, runtimeWorkspaceAccessRevocationPlan{}, false, featureAdmission{}, fmt.Errorf("begin transaction: %w", err)
@@ -800,11 +812,24 @@ func (h *Handler) updateRuntimeAccessIfNoDependencies(ctx context.Context, rt db
 	if err != nil {
 		return db.AgentRuntime{}, runtimeWorkspaceAccessRevocationPlan{}, false, featureAdmission{}, fmt.Errorf("lock runtime: %w", err)
 	}
+	if hook != nil {
+		if err := hook(ctx, qtx, lockedRuntime); err != nil {
+			return db.AgentRuntime{}, runtimeWorkspaceAccessRevocationPlan{}, false, featureAdmission{}, err
+		}
+	}
 	next, err := resolveRuntimeAccess(ctx, qtx, lockedRuntime, req)
 	if err != nil {
 		return db.AgentRuntime{}, runtimeWorkspaceAccessRevocationPlan{}, false, featureAdmission{}, err
 	}
 	if sameRuntimeAccess(lockedRuntime, next) {
+		if hook != nil {
+			if err := hook(ctx, qtx, lockedRuntime); err != nil {
+				return db.AgentRuntime{}, runtimeWorkspaceAccessRevocationPlan{}, false, featureAdmission{}, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return db.AgentRuntime{}, runtimeWorkspaceAccessRevocationPlan{}, false, featureAdmission{}, fmt.Errorf("commit transaction: %w", err)
+			}
+		}
 		return lockedRuntime, runtimeWorkspaceAccessRevocationPlan{}, false, featureAdmission{}, nil
 	}
 	if !actsAsMember || !lockedRuntime.OwnerID.Valid || lockedRuntime.OwnerID != member.UserID {
