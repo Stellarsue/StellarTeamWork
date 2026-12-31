@@ -355,6 +355,7 @@
     "zoom_out": "Zoom out",
     "zoom_in": "Zoom in",
     "reset_zoom": "Reset zoom",
+    "collapse": "Collapse panel",
     "reset_zoom_to": "Reset zoom to {{percent}}%",
     "controls_aria": "Research zoom controls",
     "searching": "Searching...",

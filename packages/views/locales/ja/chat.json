@@ -348,6 +348,7 @@
     "zoom_out": "縮小",
     "zoom_in": "拡大",
     "reset_zoom": "ズームをリセット",
+    "collapse": "パネルを折りたたむ",
     "reset_zoom_to": "ズームを {{percent}}% にリセット",
     "controls_aria": "調査ズーム操作",
     "searching": "検索中...",

@@ -355,6 +355,7 @@
     "zoom_out": "Diminuir zoom",
     "zoom_in": "Aumentar zoom",
     "reset_zoom": "Redefinir zoom",
+    "collapse": "Recolher painel",
     "reset_zoom_to": "Redefinir zoom para {{percent}}%",
     "controls_aria": "Controles de zoom da pesquisa",
     "searching": "Pesquisando...",

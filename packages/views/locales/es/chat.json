@@ -355,6 +355,7 @@
     "zoom_out": "Alejar",
     "zoom_in": "Acercar",
     "reset_zoom": "Restablecer zoom",
+    "collapse": "Contraer panel",
     "reset_zoom_to": "Restablecer zoom al {{percent}}%",
     "controls_aria": "Controles de zoom de investigación",
     "searching": "Buscando...",

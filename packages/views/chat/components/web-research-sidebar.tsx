@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Globe,
   Minus,
+  PanelRightClose,
   Plus,
   RotateCcw,
   Search,
@@ -286,7 +287,7 @@ function ResearchStep({ step, index, isLast }: { step: WebResearchStep; index: n
       <div
         className={cn(
           "absolute left-0 top-1.5 z-10 flex size-4 items-center justify-center rounded-full border bg-background",
-          step.status === "complete" ? "border-brand/50 text-brand" : "border-amber-400/60 text-amber-500",
+          step.status === "complete" ? "border-brand/50 text-brand" : "border-warning/60 text-warning",
         )}
         aria-hidden="true"
       >
@@ -324,7 +325,15 @@ function ResearchStep({ step, index, isLast }: { step: WebResearchStep; index: n
   );
 }
 
-export function WebResearchSidebar({ steps, taskId }: { steps: WebResearchStep[]; taskId?: string | null }) {
+export function WebResearchSidebar({
+  steps,
+  taskId,
+  onCollapse,
+}: {
+  steps: WebResearchStep[];
+  taskId?: string | null;
+  onCollapse?: () => void;
+}) {
   const { t } = useT("chat");
   const [zoom, setZoom] = useState(1);
   const clampedZoom = Math.max(0.8, Math.min(1.4, zoom));
@@ -334,9 +343,9 @@ export function WebResearchSidebar({ steps, taskId }: { steps: WebResearchStep[]
   }, [taskId]);
 
   return (
-    <aside className="flex h-full min-h-0 flex-col bg-sidebar" aria-label={t(($) => $.research.panel_label)}>
-      <div className="flex shrink-0 items-center gap-2 border-b border-sidebar-border/70 px-3 py-2.5">
-        <div className="flex size-7 items-center justify-center rounded-md bg-brand/10 text-brand">
+    <aside className="flex h-full min-h-0 flex-col bg-background" aria-label={t(($) => $.research.panel_label)}>
+      <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-3 py-2.5">
+        <div className="flex size-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
           <Search className="size-3.5" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
@@ -345,25 +354,39 @@ export function WebResearchSidebar({ steps, taskId }: { steps: WebResearchStep[]
             {t(($) => $.research.searches, { count: steps.length })} · {t(($) => $.research.sources, { count: sourceCount })}
           </p>
         </div>
-        <div className="flex items-center gap-0.5" aria-label={t(($) => $.research.controls_aria)}>
-          <Button type="button" variant="ghost" size="icon-xs" title={t(($) => $.research.zoom_out)} aria-label={t(($) => $.research.zoom_out)} onClick={() => setZoom((value) => Math.max(0.8, value - 0.1))}>
-            <Minus aria-hidden="true" />
-          </Button>
-          <button
-            type="button"
-            title={t(($) => $.research.reset_zoom)}
-            aria-label={t(($) => $.research.reset_zoom_to, { percent: Math.round(clampedZoom * 100) })}
-            onClick={() => setZoom(1)}
-            className="min-w-10 rounded px-1 text-[11px] font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-          >
-            {Math.round(clampedZoom * 100)}%
-          </button>
-          <Button type="button" variant="ghost" size="icon-xs" title={t(($) => $.research.zoom_in)} aria-label={t(($) => $.research.zoom_in)} onClick={() => setZoom((value) => Math.min(1.4, value + 0.1))}>
-            <Plus aria-hidden="true" />
-          </Button>
-          <Button type="button" variant="ghost" size="icon-xs" title={t(($) => $.research.reset_zoom)} aria-label={t(($) => $.research.reset_zoom)} onClick={() => setZoom(1)}>
-            <RotateCcw aria-hidden="true" />
-          </Button>
+        <div className="ml-auto flex items-center gap-0.5">
+          {onCollapse ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              title={t(($) => $.research.collapse)}
+              aria-label={t(($) => $.research.collapse)}
+              onClick={onCollapse}
+            >
+              <PanelRightClose aria-hidden="true" />
+            </Button>
+          ) : null}
+          <div className="flex items-center gap-0.5" aria-label={t(($) => $.research.controls_aria)}>
+            <Button type="button" variant="ghost" size="icon-xs" title={t(($) => $.research.zoom_out)} aria-label={t(($) => $.research.zoom_out)} onClick={() => setZoom((value) => Math.max(0.8, value - 0.1))}>
+              <Minus aria-hidden="true" />
+            </Button>
+            <button
+              type="button"
+              title={t(($) => $.research.reset_zoom)}
+              aria-label={t(($) => $.research.reset_zoom_to, { percent: Math.round(clampedZoom * 100) })}
+              onClick={() => setZoom(1)}
+              className="min-w-10 rounded-md px-1 text-[11px] font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+            >
+              {Math.round(clampedZoom * 100)}%
+            </button>
+            <Button type="button" variant="ghost" size="icon-xs" title={t(($) => $.research.zoom_in)} aria-label={t(($) => $.research.zoom_in)} onClick={() => setZoom((value) => Math.min(1.4, value + 0.1))}>
+              <Plus aria-hidden="true" />
+            </Button>
+            <Button type="button" variant="ghost" size="icon-xs" title={t(($) => $.research.reset_zoom)} aria-label={t(($) => $.research.reset_zoom)} onClick={() => setZoom(1)}>
+              <RotateCcw aria-hidden="true" />
+            </Button>
+          </div>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-3 py-3">

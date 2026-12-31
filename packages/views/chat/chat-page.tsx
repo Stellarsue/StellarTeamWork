@@ -754,7 +754,7 @@ export function ChatPage() {
               motionEnabled={researchMotionEnabled}
               contentClassName="h-full p-0"
             >
-              <WebResearchSidebar steps={researchSteps} taskId={researchTaskId} />
+              <WebResearchSidebar steps={researchSteps} taskId={researchTaskId} onCollapse={toggleResearchSidebar} />
             </AnimatedRightSidebar>
           </ResizablePanel>
         </ResizablePanelGroup>

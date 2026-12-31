@@ -355,6 +355,7 @@
     "zoom_out": "Zoom arrière",
     "zoom_in": "Zoom avant",
     "reset_zoom": "Réinitialiser le zoom",
+    "collapse": "Réduire le panneau",
     "reset_zoom_to": "Réinitialiser le zoom à {{percent}} %",
     "controls_aria": "Contrôles de zoom de la recherche",
     "searching": "Recherche en cours...",

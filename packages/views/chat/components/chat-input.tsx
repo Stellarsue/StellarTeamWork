@@ -65,10 +65,10 @@ const EMPTY_UPLOADS: DraftUpload[] = [];
 /** Editor identity for the chat composer — see the editorKey note below. */
 const CHAT_COMPOSER_EDITOR_KEY = "chat-composer";
 const CHAT_COMPOSER_CONTROL_CLASS =
-  "size-8 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground @min-[34rem]/chat-composer:size-9";
+  "size-8 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground";
 const CHAT_COMPOSER_SEND_CLASS = cn(
   COMPOSER_SEND_CLASS,
-  "size-8 @min-[34rem]/chat-composer:size-9",
+  "size-8",
 );
 
 function attachmentReferenceUrls(attachment: Attachment): string[] {
@@ -1146,7 +1146,7 @@ export function ChatInput({
           // composer without a definite height (percentage max-height would
           // then resolve to none).
           CHAT_COLUMN,
-          "@container/chat-composer relative flex min-h-14 max-h-96 flex-col rounded-4xl border border-surface-border bg-surface shadow-surface transition-[border-color,box-shadow] focus-within:border-foreground/25 focus-within:ring-2 focus-within:ring-ring/20",
+          "@container/chat-composer relative flex min-h-14 max-h-96 flex-col rounded-full border border-border/70 bg-background shadow-surface transition-[border-color,box-shadow] focus-within:border-foreground/20 focus-within:ring-1 focus-within:ring-ring/20",
           // Visual + interaction lock when there's no agent. We don't
           // toggle ContentEditor's editable mode (Tiptap can't switch
           // cleanly post-mount, and the prop has been removed); instead
@@ -1257,7 +1257,7 @@ export function ChatInput({
           <ChatInputVoiceOverlay voice={voice} />
           <div
             data-slot="chat-input-row"
-            className="flex items-stretch gap-1 px-2 py-[9px] @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
+            className="flex items-stretch gap-1 px-2 py-2 @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
           >
             <div
               aria-hidden={voice.showStrip || undefined}
@@ -1341,7 +1341,7 @@ function ChatInputVoiceOverlay({ voice }: { voice: ComposerVoice }) {
             opacity: 0,
             transition: { duration: reduceMotion ? 0 : UI_MOTION_DURATION.micro, ease: UI_EASE_IN },
           }}
-          className="absolute inset-0 z-10 flex items-center rounded-4xl bg-surface px-2.5"
+          className="absolute inset-0 z-10 flex items-center rounded-full bg-background px-2.5"
         >
           <VoiceStrip voice={voice} />
         </motion.div>

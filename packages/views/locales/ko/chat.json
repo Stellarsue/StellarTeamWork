@@ -348,6 +348,7 @@
     "zoom_out": "축소",
     "zoom_in": "확대",
     "reset_zoom": "확대/축소 재설정",
+    "collapse": "패널 접기",
     "reset_zoom_to": "{{percent}}%로 확대/축소 재설정",
     "controls_aria": "리서치 확대/축소 컨트롤",
     "searching": "검색 중...",

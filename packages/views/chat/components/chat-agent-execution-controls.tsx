@@ -138,7 +138,7 @@ function ChatAgentExecutionControlsInner({
           <button
             type="button"
             // eslint-disable-next-line no-restricted-syntax -- circular compact chat model trigger
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid aria-expanded:bg-muted motion-reduce:transition-none @min-[34rem]/chat-composer:h-9 @min-[34rem]/chat-composer:w-auto @min-[34rem]/chat-composer:justify-start @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid aria-expanded:bg-muted motion-reduce:transition-none @min-[34rem]/chat-composer:h-8 @min-[34rem]/chat-composer:w-auto @min-[34rem]/chat-composer:justify-start @min-[34rem]/chat-composer:gap-1.5 @min-[34rem]/chat-composer:px-2.5"
             aria-label={settingsLabel}
             title={settingsLabel}
           />

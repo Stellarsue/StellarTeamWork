@@ -348,6 +348,7 @@
     "zoom_out": "缩小",
     "zoom_in": "放大",
     "reset_zoom": "重置缩放",
+    "collapse": "收起面板",
     "reset_zoom_to": "重置缩放至 {{percent}}%",
     "controls_aria": "研究链缩放控制",
     "searching": "搜索中...",

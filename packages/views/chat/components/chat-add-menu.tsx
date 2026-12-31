@@ -67,7 +67,7 @@ export function ChatAddMenu({
               disabled={disabled}
               label={t(($) => $.input.add_tooltip)}
               // eslint-disable-next-line no-restricted-syntax -- circular chat composer action button
-              className="size-8 rounded-full text-foreground hover:bg-muted @min-[34rem]/chat-composer:size-9"
+              className="size-8 rounded-full text-foreground hover:bg-muted"
             >
               <Plus />
             </IconButton>
