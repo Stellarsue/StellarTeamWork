@@ -77,5 +77,8 @@
   "conversation_to_task_transcript": "會話記錄",
   "conversation_to_task_user": "使用者",
   "conversation_to_task_assistant": "助理",
-  "conversation_to_task_no_messages": "找不到可讀取的訊息。"
+  "conversation_to_task_no_messages": "找不到可讀取的訊息。",
+  "conversation_to_task_view_label": "目標工作面板",
+  "conversation_to_task_view_placeholder": "選擇工作面板",
+  "conversation_to_task_view_empty": "沒有可新增任務的手動工作面板，請先建立手動檢視。"
 }

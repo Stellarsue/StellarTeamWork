@@ -77,5 +77,8 @@
   "conversation_to_task_transcript": "会话记录",
   "conversation_to_task_user": "用户",
   "conversation_to_task_assistant": "助手",
-  "conversation_to_task_no_messages": "没有找到可读取的消息。"
+  "conversation_to_task_no_messages": "没有找到可读取的消息。",
+  "conversation_to_task_view_label": "目标工作面板",
+  "conversation_to_task_view_placeholder": "选择工作面板",
+  "conversation_to_task_view_empty": "没有可添加任务的手动工作面板，请先创建手动视图。"
 }

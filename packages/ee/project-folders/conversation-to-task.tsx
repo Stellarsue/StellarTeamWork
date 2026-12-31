@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, Loader2, MessageSquare, Square } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@multica/ui/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -18,8 +19,10 @@ import { DropdownMenuItem } from "@multica/ui/components/ui/dropdown-menu";
 import { api } from "@multica/core/api";
 import { useCreateIssue } from "@multica/core/issues/mutations";
 import { chatSessionsOptions } from "@multica/core/chat/queries";
+import { issueViewEverywhereOptions } from "@multica/core/issue-views/queries";
 import { projectListOptions } from "@multica/core/projects/queries";
 import type { ChatMessage, ChatSession, LocalCodexMessageRecord, LocalCodexThreadRecord } from "@multica/core/types";
+import type { IssueView } from "@multica/core/api/schemas";
 import type { SidebarFolder } from "@multica/core/projects/folder-tree";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useFoldersT } from "./i18n";
@@ -41,6 +44,24 @@ type ConversationMessages = readonly (Pick<ChatMessage, "role" | "content"> | Lo
 interface LoadedConversation {
   source: ConversationSource;
   messages: ConversationMessages;
+}
+
+/** Channel-created chats are platform records and are not user conversations. */
+export function isPlatformTaskRecord(session: Pick<ChatSession, "channel_source">): boolean {
+  return Boolean(session.channel_source);
+}
+
+export function selectableIssueViews(
+  views: readonly IssueView[],
+  projectIds: ReadonlySet<string>,
+): IssueView[] {
+  return views
+    .filter(
+      (view) =>
+        view.assignment_mode === "manual" &&
+        (view.scope_type !== "project" || (typeof view.scope_id === "string" && projectIds.has(view.scope_id))),
+    )
+    .sort((left, right) => left.name.localeCompare(right.name));
 }
 
 interface ConversationToTaskDialogState {
@@ -139,6 +160,7 @@ function ConversationToTaskDialog({ folder, onClose }: { folder: SidebarFolder; 
   const createIssue = useCreateIssue();
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [selectionInitialized, setSelectionInitialized] = useState(false);
+  const [selectedViewId, setSelectedViewId] = useState("");
   const [converting, setConverting] = useState(false);
 
   const { data: folderData, isPending: foldersPending } = useQuery(projectFolderListOptions(workspaceId));
@@ -150,6 +172,7 @@ function ConversationToTaskDialog({ folder, onClose }: { folder: SidebarFolder; 
     queryKey: ["local-codex", "remote-threads", workspaceId],
     queryFn: async () => (await api.listLocalCodexThreads()).threads,
   });
+  const { data: issueViews = [], isPending: issueViewsPending } = useQuery(issueViewEverywhereOptions(workspaceId));
 
   const projectById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
   const projectIds = useMemo(
@@ -161,16 +184,27 @@ function ConversationToTaskDialog({ folder, onClose }: { folder: SidebarFolder; 
       ),
     [folder.id, folderData?.filed, projectById],
   );
+  const targetViews = useMemo(
+    () => selectableIssueViews(issueViews, projectIds),
+    [issueViews, projectIds],
+  );
+  const selectedView = targetViews.find((view) => view.id === selectedViewId) ?? targetViews[0];
   const sources = useMemo<ConversationSource[]>(() => {
     const chatSources = chatSessions
-      .filter((session) => session.status !== "archived" && session.project_id && projectIds.has(session.project_id))
+      .filter(
+        (session) =>
+          session.status !== "archived" &&
+          !isPlatformTaskRecord(session) &&
+          session.project_id &&
+          projectIds.has(session.project_id),
+      )
       .map((session) => toChatSource(session, projectById.get(session.project_id! )?.title ?? folder.name, t));
     const localSources = localThreads
-      .filter((thread) => thread.project_id && projectIds.has(thread.project_id))
+      .filter((thread) => !thread.archived && thread.project_id && projectIds.has(thread.project_id))
       .map((thread) => toLocalCodexSource(thread, projectById.get(thread.project_id!)?.title ?? folder.name, t));
     return [...chatSources, ...localSources].sort((left, right) => left.title.localeCompare(right.title));
   }, [chatSessions, folder.name, localThreads, projectById, projectIds, t]);
-  const loading = foldersPending || projectsPending || chatSessionsPending || localThreadsPending;
+  const loading = foldersPending || projectsPending || chatSessionsPending || localThreadsPending || issueViewsPending;
   const selectedSources = sources.filter((source) => selectedKeys.has(source.key));
   const busy = converting || createIssue.isPending;
 
@@ -180,6 +214,11 @@ function ConversationToTaskDialog({ folder, onClose }: { folder: SidebarFolder; 
       setSelectionInitialized(true);
     }
   }, [loading, selectionInitialized, sources]);
+
+  useEffect(() => {
+    if (selectedViewId && targetViews.some((view) => view.id === selectedViewId)) return;
+    setSelectedViewId(targetViews[0]?.id ?? "");
+  }, [selectedViewId, targetViews]);
 
   const toggle = (key: string) => {
     setSelectedKeys((current) => {
@@ -211,11 +250,12 @@ function ConversationToTaskDialog({ folder, onClose }: { folder: SidebarFolder; 
         })),
       );
       for (const detail of details) {
-        await createIssue.mutateAsync({
+        const issue = await createIssue.mutateAsync({
           title: detail.source.title,
           description: formatTranscript(detail.source, detail.messages, t),
           project_id: detail.source.projectId,
         });
+        if (selectedView) await api.addIssueToView(selectedView.id, issue.id);
         created += 1;
       }
       toast.success(t("conversation_to_task_created", { count: String(created) }));
@@ -252,6 +292,37 @@ function ConversationToTaskDialog({ folder, onClose }: { folder: SidebarFolder; 
           </div>
         ) : (
           <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label htmlFor="conversation-to-task-view" className="text-caption font-medium">
+                {t("conversation_to_task_view_label")}
+              </label>
+              <Select
+                items={targetViews.map((view) => ({ value: view.id, label: view.name }))}
+                value={selectedView?.id ?? ""}
+                onValueChange={(value) => value && setSelectedViewId(value)}
+              >
+                <SelectTrigger
+                  id="conversation-to-task-view"
+                  className="w-full"
+                  disabled={busy || targetViews.length === 0}
+                  aria-label={t("conversation_to_task_view_label")}
+                >
+                  <SelectValue placeholder={t("conversation_to_task_view_placeholder")}>
+                    {() => selectedView?.name ?? t("conversation_to_task_view_placeholder")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {targetViews.map((view) => (
+                    <SelectItem key={view.id} value={view.id}>
+                      {view.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {targetViews.length === 0 && (
+                <p className="text-caption text-muted-foreground">{t("conversation_to_task_view_empty")}</p>
+              )}
+            </div>
             <div className="flex items-center justify-between gap-3">
               <span className="text-caption text-muted-foreground">
                 {t("conversation_to_task_selected", { count: String(selectedSources.length) })}
@@ -282,7 +353,7 @@ function ConversationToTaskDialog({ folder, onClose }: { folder: SidebarFolder; 
           <Button
             type="button"
             size="sm"
-            disabled={loading || selectedSources.length === 0 || busy}
+            disabled={loading || selectedSources.length === 0 || !selectedView || busy}
             onClick={() => void convert()}
           >
             {createIssue.isPending && <Loader2 className="size-3.5 animate-spin" />}

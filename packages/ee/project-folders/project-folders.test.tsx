@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { ApiError, setApiInstance } from "@multica/core/api";
 import type { ApiClient } from "@multica/core/api/client";
-import { EMPTY_PROJECT } from "@multica/core/api/schemas";
+import { EMPTY_PROJECT, IssueViewSchema } from "@multica/core/api/schemas";
 import { useSidebarTreeStore } from "@multica/core/issues/stores/sidebar-tree-store";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@multica/ui/components/ui/dropdown-menu";
@@ -16,6 +16,7 @@ import { registerEE } from "../index";
 import { projectFoldersExtension } from "./components";
 import { folderKeys, useDeleteFolder, type ProjectFolderList } from "./data";
 import { useFolderDialogStore, useProjectFoldersState } from "./state";
+import { isPlatformTaskRecord, selectableIssueViews } from "./conversation-to-task";
 
 const ws = vi.hoisted(() => ({ handlers: new Map<string, () => void>() }));
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws" }));
@@ -119,6 +120,41 @@ it("lists folders by name and files only projects in folders that still exist", 
       body: JSON.stringify({ project_id: "p1", folder_id: null }),
     }),
   );
+});
+
+it("excludes platform channel records from conversation conversion", () => {
+  expect(isPlatformTaskRecord({ channel_source: undefined })).toBe(false);
+  expect(
+    isPlatformTaskRecord({
+      channel_source: { channel_type: "slack", installation_id: "install-1", route_revision: 1 },
+    }),
+  ).toBe(true);
+});
+
+it("only offers manual views that can contain folder projects", () => {
+  const views = [
+    IssueViewSchema.parse({ id: "workspace", name: "Workspace board", assignment_mode: "manual" }),
+    IssueViewSchema.parse({
+      id: "project-in-folder",
+      name: "Growth board",
+      scope_type: "project",
+      scope_id: "p1",
+      assignment_mode: "manual",
+    }),
+    IssueViewSchema.parse({
+      id: "project-outside-folder",
+      name: "Other board",
+      scope_type: "project",
+      scope_id: "p9",
+      assignment_mode: "manual",
+    }),
+    IssueViewSchema.parse({ id: "filter", name: "Filtered", assignment_mode: "filter" }),
+  ];
+
+  expect(selectableIssueViews(views, new Set(["p1"])).map((view) => view.id)).toEqual([
+    "project-in-folder",
+    "workspace",
+  ]);
 });
 
 it("moves a project between folders from its menu", async () => {

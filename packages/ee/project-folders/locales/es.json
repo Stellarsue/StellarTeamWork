@@ -77,5 +77,8 @@
   "conversation_to_task_transcript": "Conversation transcript",
   "conversation_to_task_user": "User",
   "conversation_to_task_assistant": "Assistant",
-  "conversation_to_task_no_messages": "No readable messages were found."
+  "conversation_to_task_no_messages": "No readable messages were found.",
+  "conversation_to_task_view_label": "Panel de trabajo de destino",
+  "conversation_to_task_view_placeholder": "Selecciona un panel de trabajo",
+  "conversation_to_task_view_empty": "No hay paneles de trabajo manuales disponibles. Crea primero una vista manual."
 }
