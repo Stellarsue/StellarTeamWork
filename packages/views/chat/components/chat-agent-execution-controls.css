@@ -45,11 +45,12 @@
   opacity: 0;
   pointer-events: none;
   filter: blur(3px);
+  transform-origin: left center;
   will-change: transform, opacity;
 }
 
 .chat-reasoning-slider [data-slot="slider-range"]::before {
-  left: -88%;
+  right: -88%;
   width: 88%;
   background-image:
     radial-gradient(
@@ -77,7 +78,7 @@
 }
 
 .chat-reasoning-slider [data-slot="slider-range"]::after {
-  left: -72%;
+  right: -72%;
   width: 72%;
   background-image:
     radial-gradient(
@@ -103,19 +104,21 @@
     opacity: 0;
     transform: translate3d(0, 8%, 0) scaleX(0.92);
   }
-  14% {
-    opacity: 0.68;
+  18% {
+    opacity: 0.14;
+    transform: translate3d(-55%, 1%, 0) scaleX(0.84) scaleY(0.82);
   }
-  55% {
-    opacity: 0.52;
-    transform: translate3d(118%, -5%, 0) scaleX(1.04);
+  30% {
+    opacity: 0.72;
+    transform: translate3d(-82%, -2%, 0) scaleX(0.72) scaleY(0.7);
   }
-  84% {
-    opacity: 0.32;
+  62% {
+    opacity: 0.34;
+    transform: translate3d(-156%, -5%, 0) scaleX(0.4) scaleY(0.48);
   }
   100% {
     opacity: 0;
-    transform: translate3d(220%, 4%, 0) scaleX(1.08);
+    transform: translate3d(-248%, 4%, 0) scaleX(0.12) scaleY(0.22);
   }
 }
 
@@ -124,19 +127,21 @@
     opacity: 0;
     transform: translate3d(0, -7%, 0) scaleX(0.88);
   }
-  20% {
-    opacity: 0.56;
+  22% {
+    opacity: 0.1;
+    transform: translate3d(-58%, -2%, 0) scaleX(0.74) scaleY(0.78);
   }
-  60% {
-    opacity: 0.43;
-    transform: translate3d(150%, 5%, 0) scaleX(1.06);
+  38% {
+    opacity: 0.54;
+    transform: translate3d(-96%, 1%, 0) scaleX(0.58) scaleY(0.62);
   }
-  86% {
-    opacity: 0.26;
+  68% {
+    opacity: 0.24;
+    transform: translate3d(-172%, 5%, 0) scaleX(0.3) scaleY(0.4);
   }
   100% {
     opacity: 0;
-    transform: translate3d(300%, -3%, 0) scaleX(1.1);
+    transform: translate3d(-272%, -3%, 0) scaleX(0.1) scaleY(0.18);
   }
 }
 
