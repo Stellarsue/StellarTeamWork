@@ -56,6 +56,11 @@ import { resolveClickIntent, useOptionalNavigation } from "../../navigation";
 import { createLogger } from "@multica/core/logger";
 import { removeChatMessageFromCaches } from "@multica/core/realtime";
 import { useLocale, useT } from "../../i18n";
+import {
+  PANEL_ROW_CLASS,
+  panelRowAnchor,
+  panelRowStateClass,
+} from "../../layout/panel-nav";
 import { CHAT_SESSION_ROW_HEIGHT, SessionHistoryList } from "./session-history-list";
 import { SessionRenameInput } from "./session-rename-input";
 
@@ -422,13 +427,13 @@ export function ChatThreadList({
           e.preventDefault();
           setContextMenu({ open: true, point: { x: e.clientX, y: e.clientY }, sessionId: session.id });
         }}
+        {...panelRowAnchor(isCurrent)}
         className={cn(
           // Fixed height so nothing (hover actions, confirm prompts) can change
           // the row size and make the list jump. Content is vertically centered.
-          "group/row relative flex h-11 min-w-0 cursor-default items-center rounded-lg px-3 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-ring",
-          isCurrent
-            ? "bg-surface-selected text-surface-selected-foreground"
-            : "hover:bg-surface-hover",
+          PANEL_ROW_CLASS,
+          panelRowStateClass(isCurrent),
+          "group/row relative h-11 cursor-default",
           isConfirmingAction && "bg-destructive/5 hover:bg-destructive/5",
         )}
       >
@@ -489,7 +494,7 @@ export function ChatThreadList({
                 {unread > 99 ? "99+" : unread}
               </span>
             )}
-            <span className="ml-auto shrink-0 text-micro text-muted-foreground">{timeText}</span>
+            <span className="ml-auto shrink-0 text-micro text-faint-foreground">{timeText}</span>
           </div>
 
           {isConfirmingAction && (
@@ -540,7 +545,7 @@ export function ChatThreadList({
             changes the row height (which was making the list jump). Keyboard
             focus reveals them too, so they are reachable without a mouse. */}
         {!isConfirmingAction && !isRenaming && (
-          <div className="absolute inset-y-0 right-1 hidden items-center gap-0.5 rounded-md bg-gradient-to-l from-accent from-40% to-transparent pl-10 pr-1 [@media(hover:hover)]:group-hover/row:flex [@media(hover:hover)]:group-focus-within/row:flex">
+          <div className="absolute inset-y-0 right-1 hidden items-center gap-0.5 rounded-nav-item bg-gradient-to-l from-nav-item-hover from-40% to-transparent pl-10 pr-1 [@media(hover:hover)]:group-hover/row:flex [@media(hover:hover)]:group-focus-within/row:flex">
             {rowActions.map((action) => (
               <RowAction
                 key={action.key}
@@ -636,15 +641,16 @@ export function ChatThreadList({
       <div
         key={folder.id}
         className={cn(
-          "flex min-h-9 items-center gap-1 rounded-lg px-1",
-          isActive && "bg-surface-selected",
+          PANEL_ROW_CLASS,
+          panelRowStateClass(isActive),
+          "group/row relative min-h-9",
         )}
       >
         <button
           type="button"
           aria-expanded={!collapsed}
           onClick={() => toggleFolder(folder.id)}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-caption font-medium text-foreground outline-none transition-colors hover:bg-surface-hover focus-visible:ring-1 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch text-left text-caption font-medium outline-none after:absolute after:inset-0 after:rounded-nav-item focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
           {collapsed ? (
             <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -657,14 +663,14 @@ export function ChatThreadList({
             <FolderOpen aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-          <span className="shrink-0 tabular-nums text-micro text-muted-foreground">{count}</span>
+          <span className="shrink-0 tabular-nums text-caption text-faint-foreground">{count}</span>
         </button>
         {onStartNewChatInFolder && view !== "archived" && (
           <button
             type="button"
             aria-label={t(($) => $.window.new_chat_tooltip)}
             onClick={() => onStartNewChatInFolder(folder.id)}
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+            className="relative z-10 inline-flex size-7 shrink-0 items-center justify-center rounded-nav-item text-muted-foreground outline-none transition-colors hover:bg-nav-item-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
           >
             <Plus aria-hidden className="size-3.5" />
           </button>
@@ -694,7 +700,7 @@ export function ChatThreadList({
               item.kind === "folder" ? (
                 renderFolderHeader(item.folder)
               ) : item.kind === "section" ? (
-                <div className="px-2 py-2 text-caption font-medium text-muted-foreground">
+                <div className="px-3 py-2 text-caption font-medium text-muted-foreground">
                   {item.label}
                 </div>
               ) : (
@@ -751,7 +757,11 @@ export function ChatThreadList({
     <button
       type="button"
       onClick={() => setView("archived")}
-      className="mt-1 flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-caption text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+      className={cn(
+        PANEL_ROW_CLASS,
+        panelRowStateClass(false),
+        "mt-1 text-caption text-muted-foreground",
+      )}
     >
       <span className="flex size-9 shrink-0 items-center justify-center">
         <Archive className="size-4" />
@@ -768,7 +778,7 @@ export function ChatThreadList({
   if (historySessions.length === 0 && !folderTreeEnabled) {
     return (
       <>
-        <div className="px-3 py-1.5 text-caption text-muted-foreground">
+        <div className="px-3 py-2 text-caption text-muted-foreground">
           {t(($) => $.window.no_previous)}
         </div>
         {archivedEntry}
@@ -780,7 +790,7 @@ export function ChatThreadList({
     <>
       {folderTreeEnabled ? (
         <div className="flex h-full min-h-0 flex-col">
-          <div className="mb-2 flex shrink-0 items-center gap-2 px-2 py-1 text-caption font-medium text-muted-foreground">
+          <div className="mb-2 flex shrink-0 items-center gap-2 px-3 py-1 text-caption font-medium text-muted-foreground">
             <Folder aria-hidden className="size-3.5" />
             <span className="min-w-0 flex-1 truncate">{t(($) => $.folders.title)}</span>
             {onCreateFolder && (

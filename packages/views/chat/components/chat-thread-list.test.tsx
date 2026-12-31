@@ -165,6 +165,15 @@ describe("ChatThreadList folder tree", () => {
     expect(row?.querySelector("[data-testid^='avatar-']")).not.toBeInTheDocument();
   });
 
+  it("uses the shared panel navigation state for the selected session", () => {
+    renderList("s1");
+
+    const row = screen.getByText("Chat s1").closest("[data-chat-thread-row]");
+    expect(row).toHaveAttribute("data-mc", "nav-item");
+    expect(row).toHaveAttribute("data-active", "true");
+    expect(row).toHaveClass("bg-nav-item-active");
+  });
+
   it("groups independent chat folders and exposes folder creation and chat actions", () => {
     const onStartNewChatInFolder = vi.fn();
     const onCreateFolder = vi.fn();
