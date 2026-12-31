@@ -30,6 +30,7 @@ import {
   AlertTriangle,
   ArrowUp,
   ArrowUpRight,
+  Download,
   FileText,
   Pencil,
   RotateCw,
@@ -1372,25 +1373,83 @@ function imageResultSource(image: TraceImageResult): string | null {
   return null;
 }
 
+function imageFileExtension(mediaType: string): string {
+  const subtype = mediaType.toLowerCase().split("/")[1]?.split(/[+;]/)[0] ?? "png";
+  if (subtype === "jpeg") return "jpg";
+  return /^[a-z0-9]+$/.test(subtype) ? subtype : "png";
+}
+
+function TimelineImageDownload({
+  src,
+  index,
+  mediaType,
+}: {
+  src: string;
+  index: number;
+  mediaType: string;
+}) {
+  const { t } = useT("chat");
+  return (
+    <a
+      href={src}
+      download={`generated-image-${index + 1}.${imageFileExtension(mediaType)}`}
+      aria-label={t(($) => $.message_list.image_download)}
+      className="absolute right-2 bottom-2 inline-flex size-8 items-center justify-center rounded-button border border-border/70 bg-background/90 text-foreground opacity-100 shadow-sm backdrop-blur-sm transition-opacity duration-150 ease-ui-out hover:bg-muted focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 motion-reduce:transition-none"
+    >
+      <Download aria-hidden="true" className="size-4" />
+    </a>
+  );
+}
+
 function TimelineImageResults({ images }: { images: TraceImageResult[] }) {
   const { t } = useT("agents");
   return images.length > 0 ? (
-    <div className="space-y-2" data-testid="chat-image-results">
+    <div className="flex flex-col items-start gap-2" data-testid="chat-image-results">
       {images.map((image, index) => {
         const src = imageResultSource(image);
         if (!src) return null;
         return (
-          <figure key={`${src.slice(0, 80)}:${index}`} className="max-w-full">
+          <figure
+            key={`${src.slice(0, 80)}:${index}`}
+            className="group relative w-fit max-w-full overflow-hidden rounded-md"
+          >
             <img
               src={src}
               alt={t(($) => $.transcript.image_result)}
-              className="max-h-[32rem] max-w-full rounded-md border object-contain"
+              className="block max-h-[32rem] max-w-full rounded-md border object-contain"
             />
+            <TimelineImageDownload src={src} index={index} mediaType={image.mediaType} />
           </figure>
         );
       })}
     </div>
   ) : null;
+}
+
+function isImageGenerationTool(item: ChatTimelineItem): boolean {
+  if (item.type !== "tool_use") return false;
+  return /(?:image[_-]?generation|generate[_-]?image|image[_-]?gen|dall[ée]|gpt[_-]?image|draw)/i.test(
+    item.tool ?? "",
+  );
+}
+
+function TimelineImageGenerationLoading() {
+  const { t } = useT("chat");
+  const label = t(($) => $.message_list.image_generating);
+  return (
+    <div
+      data-testid="chat-image-generation-loading"
+      role="status"
+      aria-label={label}
+      className="relative isolate flex aspect-[16/9] w-full max-w-[40rem] items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/30"
+    >
+      <Skeleton className="absolute inset-0 rounded-none opacity-70" aria-hidden="true" />
+      <div className="relative flex items-center gap-2 rounded-full border border-border/60 bg-background/85 px-3 py-1.5 text-caption text-muted-foreground shadow-sm backdrop-blur-sm">
+        <Skeleton className="size-2 rounded-full" aria-hidden="true" />
+        <span>{label}</span>
+      </div>
+    </div>
+  );
 }
 
 function TimelineView({
@@ -1408,17 +1467,23 @@ function TimelineView({
   settledContent?: string;
   sourceId?: string;
 }) {
-  const { imageItems, imageResults } = useMemo(() => {
+  const { imageItems, imageResults, imageGenerationPending } = useMemo(() => {
     const imageItems = new Set<ChatTimelineItem>();
     const imageResults: TraceImageResult[] = [];
+    let imageGenerationCalls = 0;
     for (const item of items) {
+      if (isImageGenerationTool(item)) imageGenerationCalls += 1;
       const image = item.type === "tool_result" ? readImageResult(item.output) : null;
       if (image && imageResultSource(image)) {
         imageItems.add(item);
         imageResults.push(image);
       }
     }
-    return { imageItems, imageResults };
+    return {
+      imageItems,
+      imageResults,
+      imageGenerationPending: imageGenerationCalls > imageResults.length,
+    };
   }, [items]);
 
   // Keep image tool results out of the collapsed process fold. They remain
@@ -1497,6 +1562,7 @@ function TimelineView({
         />
       )}
       <TimelineImageResults images={imageResults} />
+      {isStreaming && imageGenerationPending && <TimelineImageGenerationLoading />}
       {narration.length > 0 && (
         <RichContent
           key={`narration:${narration[0]!.seq}`}

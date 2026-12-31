@@ -742,6 +742,7 @@
       "rag": "RAG",
       "device": "本设备",
       "user_management": "用户管理",
+      "admin_settings": "管理员设置",
       "tools": "工具",
       "runtime_access": "运行时访问"
     },

@@ -126,6 +126,8 @@
     "copied_toast": "コピーしました",
     "copy_failed_toast": "コピーに失敗しました",
     "loading_older": "古いメッセージを読み込み中…",
+    "image_generating": "画像を生成中…",
+    "image_download": "画像をダウンロード",
     "quick_actions_heading": "フォローアップ質問",
     "quick_actions_aria": "フォローアップの候補",
     "quick_actions_regenerate": "候補を再生成",

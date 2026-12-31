@@ -371,7 +371,7 @@ export function SettingsPage({
       ? [
           {
             key: "account" as const,
-            label: t(($) => $.page.groups.user_management),
+            label: t(($) => $.page.groups.admin_settings),
             subgroups: [{ key: "account", entries: accountEntries as SettingsEntry[] }],
           },
         ]

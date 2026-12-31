@@ -509,7 +509,7 @@ describe("SettingsPage information architecture", () => {
     ).toBeInTheDocument();
   });
 
-  it("places desktop account settings in a user management group", () => {
+  it("places desktop account settings in an admin settings group", () => {
     renderWithI18n(
       <SettingsPage
         extraAccountTabs={[
@@ -522,7 +522,7 @@ describe("SettingsPage information architecture", () => {
         ]}
       />,
     );
-    const accounts = screen.getByRole("region", { name: "User management" });
+    const accounts = screen.getByRole("region", { name: "Admin settings" });
     expect(within(accounts).getByRole("link", { name: "Accounts" })).toBeInTheDocument();
   });
 

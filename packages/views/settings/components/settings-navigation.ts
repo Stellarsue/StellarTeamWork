@@ -94,6 +94,12 @@ export function resolveSettingsLocation(
         return { tab, section, integration };
       }
       return { tab: "apps", section: "accounts", integration: null };
+    case "menu-management":
+      // The standalone menu page moved into the per-account editor on All
+      // users. Keep old bookmarks useful when the host exposes that page.
+      return options.accountTabs?.includes("instance-users")
+        ? { tab: "instance-users", section: null, integration: null }
+        : { tab: "profile", section: null, integration: null };
     case "apps":
       if (isPersonalComposioCallback(params)) {
         return { tab: "apps", section: "accounts", integration: null };

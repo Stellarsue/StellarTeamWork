@@ -126,6 +126,8 @@
     "copied_toast": "복사했습니다",
     "copy_failed_toast": "복사 실패",
     "loading_older": "이전 메시지를 불러오는 중…",
+    "image_generating": "이미지 생성 중…",
+    "image_download": "이미지 다운로드",
     "quick_actions_heading": "후속 질문",
     "quick_actions_aria": "추천 후속 질문",
     "quick_actions_regenerate": "제안 다시 생성",

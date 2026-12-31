@@ -748,6 +748,7 @@
       "rag": "RAG",
       "device": "This device",
       "user_management": "User management",
+      "admin_settings": "Admin settings",
       "tools": "Tools",
       "runtime_access": "Runtime access"
     },

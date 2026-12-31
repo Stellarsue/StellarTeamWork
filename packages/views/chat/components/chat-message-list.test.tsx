@@ -592,8 +592,36 @@ describe("ChatMessageList tool rows (#8835 regression)", () => {
     expect(image).toHaveAttribute("src", "data:image/png;base64,AAAA");
     expect(container.querySelector("[data-testid='chat-image-results']")).toBeInTheDocument();
     expect(screen.getByText("Here is the image.")).toBeInTheDocument();
+    const download = screen.getByRole("link", { name: "Download image" });
+    expect(download).toHaveAttribute("download", "generated-image-1.png");
+    expect(download).toHaveAttribute("href", "data:image/png;base64,AAAA");
     fireEvent.click(screen.getByText("2 steps"));
     expect(screen.getByText("Preparing the image.")).toBeInTheDocument();
+  });
+
+  it("shows the image-generation waiting card while the image tool is still running", async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(chatKeys.taskMessages(TASK_ID), [
+      taskMsg(0, "tool_use", {
+        tool: "image_generation",
+        input: { prompt: "a red kite over the sea" },
+      }),
+    ]);
+
+    render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <QueryClientProvider client={qc}>
+          <ChatMessageList
+            messages={[]}
+            pendingTask={{ task_id: TASK_ID, status: "running" }}
+            availability="online"
+          />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+
+    expect(await screen.findByRole("status", { name: "Generating image…" })).toBeInTheDocument();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   // An HTTP-proxy MCP tool (treg's `call`) passes `query` as an object of URL

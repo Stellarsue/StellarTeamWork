@@ -137,6 +137,8 @@
     "copied_toast": "Скопировано",
     "copy_failed_toast": "Не удалось скопировать",
     "loading_older": "Загрузка более ранних сообщений…",
+    "image_generating": "Создание изображения…",
+    "image_download": "Скачать изображение",
     "quick_actions_heading": "Дополнительные вопросы",
     "quick_actions_aria": "Предложенные вопросы",
     "quick_actions_regenerate": "Обновить предложения",

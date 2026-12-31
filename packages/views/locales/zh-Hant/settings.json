@@ -742,6 +742,7 @@
       "rag": "RAG",
       "device": "本裝置",
       "user_management": "使用者管理",
+      "admin_settings": "管理員設定",
       "tools": "工具",
       "runtime_access": "執行環境存取"
     },

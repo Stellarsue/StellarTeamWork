@@ -102,6 +102,19 @@ describe("settings location", () => {
     });
   });
 
+  it("moves the retired menu management page to All users", () => {
+    expect(resolve("tab=menu-management", { accountTabs: ["instance-users"] })).toEqual({
+      tab: "instance-users",
+      section: null,
+      integration: null,
+    });
+    expect(resolve("tab=menu-management")).toEqual({
+      tab: "profile",
+      section: null,
+      integration: null,
+    });
+  });
+
   it("keeps only the connect result when a settings link moves to the Apps page", () => {
     expect(movedAppsHref("/acme/apps", new URLSearchParams("tab=apps"))).toBe("/acme/apps");
     expect(

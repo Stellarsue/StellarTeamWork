@@ -131,6 +131,8 @@
     "copied_toast": "Copié",
     "copy_failed_toast": "Échec de la copie",
     "loading_older": "Chargement des messages plus anciens…",
+    "image_generating": "Génération de l’image…",
+    "image_download": "Télécharger l’image",
     "quick_actions_heading": "Questions de suivi",
     "quick_actions_aria": "Suggestions pour continuer",
     "quick_actions_regenerate": "Régénérer les suggestions",

@@ -1,9 +1,8 @@
 "use client";
 
-import { ListTree, Search, UserRound, Users } from "@multica/ui/icons";
+import { Search, UserRound, Users } from "@multica/ui/icons";
 import {
   InstanceUserManagementTab,
-  MenuManagementTab,
   RagDebugTab,
   SettingsPage,
 } from "@multica/views/settings";
@@ -29,13 +28,6 @@ export function WebSettingsPage() {
           icon: Users,
           instanceAdminOnly: true,
           content: <InstanceUserManagementTab />,
-        },
-        {
-          value: "menu-management",
-          label: t(($) => $.page.tabs.menu_management),
-          icon: ListTree,
-          adminOnly: true,
-          content: <MenuManagementTab />,
         },
       ]}
       extraWorkspaceTabs={[

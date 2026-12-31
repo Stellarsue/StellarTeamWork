@@ -131,6 +131,8 @@
     "copied_toast": "Copied",
     "copy_failed_toast": "Copy failed",
     "loading_older": "Loading older messages...",
+    "image_generating": "Generating image…",
+    "image_download": "Download image",
     "quick_actions_heading": "Follow-up questions",
     "quick_actions_aria": "Suggested follow-ups",
     "quick_actions_regenerate": "Regenerate suggestions",

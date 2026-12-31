@@ -126,6 +126,8 @@
     "copied_toast": "已複製",
     "copy_failed_toast": "複製失敗",
     "loading_older": "正在載入更早的訊息…",
+    "image_generating": "正在生成圖片…",
+    "image_download": "下載圖片",
     "quick_actions_heading": "後續提問",
     "quick_actions_aria": "後續提問建議",
     "quick_actions_regenerate": "重新生成建議",

@@ -748,6 +748,7 @@
       "rag": "RAG",
       "device": "Este dispositivo",
       "user_management": "Gerenciamento de contas",
+      "admin_settings": "Configurações de administração",
       "tools": "Tools",
       "runtime_access": "Acesso aos runtimes"
     },

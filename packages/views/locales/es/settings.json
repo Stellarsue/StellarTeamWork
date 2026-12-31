@@ -748,6 +748,7 @@
       "rag": "RAG",
       "device": "Aplicación de escritorio",
       "user_management": "Gestión de cuentas",
+      "admin_settings": "Configuración de administración",
       "tools": "Tools",
       "runtime_access": "Acceso a runtimes"
     },

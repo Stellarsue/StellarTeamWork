@@ -760,6 +760,7 @@
       "rag": "RAG",
       "device": "Это устройство",
       "user_management": "Управление аккаунтами",
+      "admin_settings": "Настройки администратора",
       "tools": "Tools",
       "runtime_access": "Доступ к средам выполнения"
     },

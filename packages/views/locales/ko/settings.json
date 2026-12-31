@@ -742,6 +742,7 @@
       "rag": "RAG",
       "device": "이 기기",
       "user_management": "계정 관리",
+      "admin_settings": "관리자 설정",
       "tools": "Tools",
       "runtime_access": "런타임 액세스"
     },
