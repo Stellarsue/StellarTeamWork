@@ -253,4 +253,75 @@ describe("InstanceUserManagementTab", () => {
       expect(api.updateInstanceUserRuntimeAccess).toHaveBeenCalledWith("u1", "runtime-1", true, 400);
     });
   });
+
+  it("shows a direct searchable runtime list", async () => {
+    api.getInstanceUserAccess.mockResolvedValue({
+      user_id: "u1",
+      workspaces: [],
+      runtimes: [
+        {
+          id: "runtime-1",
+          workspace_id: "ws-1",
+          daemon_id: "daemon-1",
+          name: "Admin runtime",
+          custom_name: null,
+          runtime_mode: "local",
+          provider: "codex",
+          launch_header: "",
+          status: "online",
+          device_info: "",
+          metadata: {},
+          owner_id: "admin-user",
+          visibility: "private",
+          shared_with: [],
+          profile_id: null,
+          max_concurrent_tasks: null,
+          last_seen_at: null,
+          created_at: "",
+          updated_at: "",
+          workspace_name: "Acme",
+          assigned: false,
+          workspace_member: true,
+          token_quota: { limit: null, used: 0 },
+        },
+        {
+          id: "runtime-2",
+          workspace_id: "ws-2",
+          daemon_id: "daemon-2",
+          name: "OpenCode desktop",
+          custom_name: null,
+          runtime_mode: "local",
+          provider: "opencode",
+          launch_header: "",
+          status: "online",
+          device_info: "",
+          metadata: {},
+          owner_id: "owner-2",
+          visibility: "private",
+          shared_with: [],
+          profile_id: null,
+          max_concurrent_tasks: null,
+          last_seen_at: null,
+          created_at: "",
+          updated_at: "",
+          workspace_name: "LifeProject",
+          assigned: true,
+          workspace_member: true,
+          token_quota: { limit: null, used: 0 },
+        },
+      ],
+    });
+    renderPage();
+    await screen.findByText("Alice");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Alice" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Runtime allocation" }));
+
+    expect(await screen.findByText("Admin runtime")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 assigned")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", {
+      name: "Search runtimes, providers, or workspaces",
+    }), { target: { value: "life" } });
+    expect(screen.getByText("OpenCode desktop")).toBeInTheDocument();
+    expect(screen.queryByText("Admin runtime")).not.toBeInTheDocument();
+  });
 });

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Ban, CheckCircle2, Loader2, Pencil, Plus, RotateCcw, Save, Shield, Trash2, UserRound } from "@multica/ui/icons";
+import { Ban, CheckCircle2, Loader2, Pencil, Plus, RotateCcw, Save, Search, Shield, Trash2, UserRound } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
 import { Label } from "@multica/ui/components/ui/label";
@@ -31,6 +31,7 @@ import {
 import { api } from "@multica/core/api";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { runtimeDisplayLabel } from "@multica/core/runtimes";
 import { parseTokenLimitInput, remainingAccountTokens } from "@multica/core/workspace";
 import { workspaceKeys } from "@multica/core/workspace/queries";
 import {
@@ -92,10 +93,6 @@ function menuConfigEqual(left: AccountMenuConfig, right: AccountMenuConfig) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function runtimeName(runtime: InstanceUserAccess["runtimes"][number]) {
-  return runtime.custom_name?.trim() || runtime.name || runtime.provider || "Runtime";
-}
-
 interface RuntimeAssignmentDraft {
   assigned: boolean;
   tokenLimit: string;
@@ -150,6 +147,7 @@ export function InstanceUserManagementTab() {
   const [menuSaving, setMenuSaving] = useState(false);
   const [runtimeBusyId, setRuntimeBusyId] = useState<string | null>(null);
   const [runtimeDrafts, setRuntimeDrafts] = useState<Record<string, RuntimeAssignmentDraft>>({});
+  const [runtimeSearch, setRuntimeSearch] = useState("");
 
   const accessQuery = useQuery({
     queryKey: editTarget
@@ -214,6 +212,29 @@ export function InstanceUserManagementTab() {
     : defaultAccountMenuConfig();
   const menuDirty = Boolean(selectedMenuWorkspace && !menuConfigEqual(savedMenuDraft, menuDraft));
 
+  const runtimeRows = useMemo(() => {
+    const runtimes = accessQuery.data?.runtimes ?? [];
+    const needle = runtimeSearch.trim().toLocaleLowerCase();
+    return runtimes
+      .filter((runtime) => {
+        if (!needle) return true;
+        return [
+          runtimeDisplayLabel(runtime),
+          runtime.workspace_name,
+          runtime.provider,
+        ].some((value) => value?.toLocaleLowerCase().includes(needle));
+      })
+      .sort((left, right) => {
+        const labelOrder = runtimeDisplayLabel(left).localeCompare(runtimeDisplayLabel(right));
+        return labelOrder || left.workspace_name.localeCompare(right.workspace_name) || left.id.localeCompare(right.id);
+      });
+  }, [accessQuery.data?.runtimes, runtimeSearch]);
+
+  const runtimeAssignedCount = useMemo(
+    () => (accessQuery.data?.runtimes ?? []).filter((runtime) => runtime.assigned).length,
+    [accessQuery.data?.runtimes],
+  );
+
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: instanceUserKeys.all });
     if (wsId) {
@@ -260,6 +281,7 @@ export function InstanceUserManagementTab() {
     setMenuWorkspaceId("");
     setMenuDraft(defaultAccountMenuConfig());
     setRuntimeDrafts({});
+    setRuntimeSearch("");
   };
 
   useEffect(() => {
@@ -984,97 +1006,145 @@ export function InstanceUserManagementTab() {
                       <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                       {t(($) => $.instance_users.runtime_loading)}
                     </div>
+                  ) : accessQuery.isError ? (
+                    <div className="flex items-center justify-between gap-3 py-8">
+                      <p role="alert" className="text-caption text-destructive">
+                        {t(($) => $.instance_users.runtime_load_failed)}
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void accessQuery.refetch()}
+                      >
+                        {t(($) => $.instance_users.runtime_retry)}
+                      </Button>
+                    </div>
                   ) : accessQuery.data?.runtimes.length ? (
-                    <SettingsCard>
-                      {accessQuery.data.runtimes.map((runtime) => {
-                        const isOwner = runtime.owner_id === editTarget.id;
-                        const isPublic = runtime.visibility === "public";
-                        const draft = runtimeDraftFor(runtime);
-                        const parsedLimit = parseTokenLimitInput(draft.tokenLimit);
-                        const maxLimit = runtimeQuotaLimitFor(runtime);
-                        const quotaTooHigh = parsedLimit.valid && parsedLimit.value !== null && maxLimit !== null && parsedLimit.value > maxLimit;
-                        const currentLimit = runtime.token_quota?.limit ?? null;
-                        const hasChanges = draft.assigned !== runtime.assigned || (
-                          draft.assigned && parsedLimit.valid && parsedLimit.value !== currentLimit
-                        );
-                        const publicForMember = isPublic && runtime.workspace_member;
-                        return (
-                          <div key={runtime.id} className="flex flex-col gap-3 border-b border-surface-border px-4 py-3 last:border-b-0 sm:flex-row sm:items-start">
-                            <div className="flex min-w-0 flex-1 items-start gap-3">
-                              <Switch
-                                checked={draft.assigned}
-                                disabled={isOwner || publicForMember || runtimeBusyId === runtime.id}
-                                onCheckedChange={(checked) => setRuntimeDrafts((current) => ({
-                                  ...current,
-                                  [runtime.id]: { ...draft, assigned: checked === true },
-                                }))}
-                                aria-label={runtimeName(runtime)}
-                                title={isOwner ? t(($) => $.instance_users.runtime_owner_locked) : undefined}
-                              />
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-body font-medium">{runtimeName(runtime)}</p>
-                                <p className="truncate text-caption text-muted-foreground">
-                                  {runtime.workspace_name}
-                                  {isOwner ? ` · ${t(($) => $.instance_users.runtime_owner)}` : ""}
-                                </p>
-                                <p className="text-micro text-muted-foreground">
-                                  {publicForMember
-                                    ? t(($) => $.instance_users.runtime_public)
-                                    : draft.assigned
-                                      ? t(($) => $.instance_users.runtime_assigned)
-                                      : !runtime.workspace_member
-                                        ? t(($) => $.instance_users.runtime_workspace_required)
-                                        : t(($) => $.instance_users.runtime_unassigned)}
-                                </p>
+                    <div className="space-y-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <div className="relative min-w-0 flex-1">
+                          <Search
+                            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <Input
+                            value={runtimeSearch}
+                            onChange={(event) => setRuntimeSearch(event.target.value)}
+                            placeholder={t(($) => $.instance_users.runtime_search_placeholder)}
+                            aria-label={t(($) => $.instance_users.runtime_search_placeholder)}
+                            className="h-9 pl-9"
+                          />
+                        </div>
+                        <p className="shrink-0 text-caption text-muted-foreground">
+                          {t(($) => $.instance_users.runtime_summary, {
+                            assigned: runtimeAssignedCount,
+                            total: accessQuery.data.runtimes.length,
+                          })}
+                        </p>
+                      </div>
+                      <SettingsCard className="max-h-80 overflow-y-auto">
+                        {runtimeRows.length ? (
+                          runtimeRows.map((runtime) => {
+                            const label = runtimeDisplayLabel(runtime);
+                            const isOwner = runtime.owner_id === editTarget.id;
+                            const isPublic = runtime.visibility === "public";
+                            const draft = runtimeDraftFor(runtime);
+                            const parsedLimit = parseTokenLimitInput(draft.tokenLimit);
+                            const maxLimit = runtimeQuotaLimitFor(runtime);
+                            const quotaTooHigh = parsedLimit.valid && parsedLimit.value !== null && maxLimit !== null && parsedLimit.value > maxLimit;
+                            const currentLimit = runtime.token_quota?.limit ?? null;
+                            const hasChanges = draft.assigned !== runtime.assigned || (
+                              draft.assigned && parsedLimit.valid && parsedLimit.value !== currentLimit
+                            );
+                            const publicForMember = isPublic && runtime.workspace_member;
+                            return (
+                              <div key={runtime.id} className="flex flex-col gap-3 border-b border-surface-border px-4 py-3 last:border-b-0 sm:flex-row sm:items-start">
+                                <div className="flex min-w-0 flex-1 items-start gap-3">
+                                  <Switch
+                                    checked={draft.assigned}
+                                    disabled={isOwner || publicForMember || runtimeBusyId === runtime.id}
+                                    onCheckedChange={(checked) => setRuntimeDrafts((current) => ({
+                                      ...current,
+                                      [runtime.id]: { ...draft, assigned: checked === true },
+                                    }))}
+                                    aria-label={label}
+                                    title={isOwner ? t(($) => $.instance_users.runtime_owner_locked) : undefined}
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-body font-medium">{label}</p>
+                                    {runtime.workspace_name ? (
+                                      <p className="truncate text-caption text-muted-foreground">
+                                        {runtime.workspace_name}
+                                      </p>
+                                    ) : null}
+                                    <p className="text-micro text-muted-foreground">
+                                      {publicForMember
+                                        ? t(($) => $.instance_users.runtime_public)
+                                        : draft.assigned
+                                          ? t(($) => $.instance_users.runtime_assigned)
+                                          : !runtime.workspace_member
+                                            ? t(($) => $.instance_users.runtime_workspace_required)
+                                            : t(($) => $.instance_users.runtime_unassigned)}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-2 sm:w-52 sm:shrink-0">
+                                  <div className="min-w-0 flex-1">
+                                    <Input
+                                      inputMode="numeric"
+                                      value={draft.tokenLimit}
+                                      disabled={isOwner || runtimeBusyId === runtime.id}
+                                      onChange={(event) => setRuntimeDrafts((current) => ({
+                                        ...current,
+                                        [runtime.id]: { ...draft, tokenLimit: event.target.value },
+                                      }))}
+                                      placeholder={t(($) => $.instance_users.runtime_quota_placeholder)}
+                                      aria-label={t(($) => $.instance_users.runtime_quota_input, { name: label })}
+                                      aria-invalid={!parsedLimit.valid || quotaTooHigh}
+                                      className="h-8"
+                                    />
+                                    <p className="mt-1 text-micro text-muted-foreground">
+                                      {maxLimit === null
+                                        ? t(($) => $.instance_users.runtime_quota_unlimited)
+                                        : t(($) => $.instance_users.runtime_quota_available, { available: formatTokens(maxLimit) })}
+                                    </p>
+                                    {!parsedLimit.valid ? (
+                                      <p role="alert" className="mt-1 text-micro text-destructive">
+                                        {t(($) => $.instance_users.invalid_quota)}
+                                      </p>
+                                    ) : quotaTooHigh ? (
+                                      <p role="alert" className="mt-1 text-micro text-destructive">
+                                        {t(($) => $.instance_users.runtime_quota_exceeded, { available: formatTokens(maxLimit) })}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={isOwner || runtimeBusyId === runtime.id || !hasChanges || !parsedLimit.valid || quotaTooHigh}
+                                    onClick={() => void saveRuntimeAssignment(runtime, draft)}
+                                  >
+                                    {runtimeBusyId === runtime.id
+                                      ? <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                                      : <Save className="size-4" aria-hidden="true" />}
+                                    <span className="sr-only">{t(($) => $.instance_users.runtime_save)}</span>
+                                  </Button>
+                                </div>
                               </div>
-                            </div>
-                            <div className="flex items-start gap-2 sm:w-52 sm:shrink-0">
-                              <div className="min-w-0 flex-1">
-                                <Input
-                                  inputMode="numeric"
-                                  value={draft.tokenLimit}
-                                  disabled={isOwner || runtimeBusyId === runtime.id}
-                                  onChange={(event) => setRuntimeDrafts((current) => ({
-                                    ...current,
-                                    [runtime.id]: { ...draft, tokenLimit: event.target.value },
-                                  }))}
-                                  placeholder={t(($) => $.instance_users.runtime_quota_placeholder)}
-                                  aria-label={t(($) => $.instance_users.runtime_quota_input, { name: runtimeName(runtime) })}
-                                  aria-invalid={!parsedLimit.valid || quotaTooHigh}
-                                  className="h-8"
-                                />
-                                <p className="mt-1 text-micro text-muted-foreground">
-                                  {maxLimit === null
-                                    ? t(($) => $.instance_users.runtime_quota_unlimited)
-                                    : t(($) => $.instance_users.runtime_quota_available, { available: formatTokens(maxLimit) })}
-                                </p>
-                                {!parsedLimit.valid ? (
-                                  <p role="alert" className="mt-1 text-micro text-destructive">
-                                    {t(($) => $.instance_users.invalid_quota)}
-                                  </p>
-                                ) : quotaTooHigh ? (
-                                  <p role="alert" className="mt-1 text-micro text-destructive">
-                                    {t(($) => $.instance_users.runtime_quota_exceeded, { available: formatTokens(maxLimit) })}
-                                  </p>
-                                ) : null}
-                              </div>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={isOwner || runtimeBusyId === runtime.id || !hasChanges || !parsedLimit.valid || quotaTooHigh}
-                                onClick={() => void saveRuntimeAssignment(runtime, draft)}
-                              >
-                                {runtimeBusyId === runtime.id
-                                  ? <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                                  : <Save className="size-4" aria-hidden="true" />}
-                                <span className="sr-only">{t(($) => $.instance_users.runtime_save)}</span>
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </SettingsCard>
+                            );
+                          })
+                        ) : (
+                          <p className="px-4 py-8 text-caption text-muted-foreground">
+                            {t(($) => $.instance_users.runtime_search_empty)}
+                          </p>
+                        )}
+                      </SettingsCard>
+                      <p className="text-caption leading-5 text-muted-foreground">
+                        {t(($) => $.instance_users.runtime_save_hint)}
+                      </p>
+                    </div>
                   ) : (
                     <p className="py-8 text-caption text-muted-foreground">{t(($) => $.instance_users.runtime_empty)}</p>
                   )}
