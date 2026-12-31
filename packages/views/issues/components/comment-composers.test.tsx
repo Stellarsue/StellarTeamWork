@@ -144,11 +144,13 @@ vi.mock("../../editor", async () => ({
       onSubmit,
       onReady,
       quickActionMenu,
+      className,
     }: {
       defaultValue?: string;
       value?: string;
       onUpdate?: (markdown: string) => void;
       placeholder?: string;
+      className?: string;
       onUploadFile?: (file: File, uploadId: string) => Promise<UploadResult | null>;
       onUploadingChange?: (uploading: boolean) => void;
       onSubmit?: () => void;
@@ -231,6 +233,7 @@ vi.mock("../../editor", async () => ({
     return (
       <textarea
         data-testid="editor"
+        className={className}
         value={editorValue}
         placeholder={placeholder}
         onChange={(event) => {
@@ -667,7 +670,10 @@ describe("comment composers", () => {
     expect(composer).toHaveClass("rounded-2xl");
     expect(screen.getByTestId("reply-composer-shell").parentElement).toHaveClass("px-3", "py-2");
     activateComposer("reply-composer-shell");
-    expect(screen.getByPlaceholderText("Leave a reply...")).toBeInTheDocument();
+    const editor = screen.getByPlaceholderText("Leave a reply...");
+    expect(editor).toBeInTheDocument();
+    expect(editor).toHaveClass("whitespace-pre-wrap", "break-words");
+    expect(composer?.querySelector(".border-t")).toBeNull();
     expect(screen.getByRole("button", { name: "Attach file" })).toBeInTheDocument();
     expect(container.querySelectorAll("button")).toHaveLength(1);
     act(() => screen.getByTestId("editor").focus());

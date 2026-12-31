@@ -388,6 +388,7 @@ function ReplyInput({
           <ContentEditor
             ref={editorRef}
             {...(draftKey ? { value: persistedDraft ?? content } : { defaultValue: initialDraft })}
+            className="whitespace-pre-wrap break-words"
             onReady={lazy.onReady}
             placeholder={placeholderText}
             submitShortcut={sendShortcut}
@@ -442,7 +443,7 @@ function ReplyInput({
           <StorageLimitNotice refusal={storageRefusal} onDismiss={dismissStorageRefusal} className="mt-1" />
         )}
         {expanded && <ComposerToolbar
-          className="mt-0 border-t border-surface-border/70 px-3 py-2 animate-in fade-in slide-in-from-top-1 duration-150"
+          className="mt-0 px-3 py-2 animate-in fade-in slide-in-from-top-1 duration-150"
           voice={voice}
           hasRecipients={showsTriggerChips}
           recipients={<CommentTriggerChips
